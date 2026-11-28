@@ -66,6 +66,25 @@ class TestLinkedInWorkplaceTypeDetection:
         assert detected == "onsite"
 
     @pytest.mark.parametrize(
+        "location",
+        [
+            "Home Based - EMEA",
+            "Remote - EMEA",
+            "Remote - Global",
+        ],
+    )
+    def test_emea_and_global_remote_locations_detected_as_remote(self, linkedin_scraper, location):
+        assert linkedin_scraper.detect_workplace_type(
+            title="Senior QA Engineer",
+            location=location,
+            description="Fully remote software QA engineering role.",
+        ) == "remote"
+
+    def test_americas_location_is_blocked_unless_broad_scope(self, linkedin_scraper):
+        assert linkedin_scraper.is_location_blocked("Home Based - Americas") is True
+        assert linkedin_scraper.is_location_blocked("EMEA, Americas") is False
+
+    @pytest.mark.parametrize(
         "description",
         [
             "This is a pan-European remote role open for all EU residents.",

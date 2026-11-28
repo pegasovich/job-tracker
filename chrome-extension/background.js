@@ -250,7 +250,7 @@ async function handleAnswerScreeningQuestion(params) {
     try {
       const result = await callGeminiApi(apiKey, model, prompt);
       if (result && result.text) {
-        return { success: true, text: result.text, modelUsed: model };
+        return { success: true, text: stripCodeFences(result.text), modelUsed: model };
       }
     } catch (err) {
       if (!firstError) firstError = err;
@@ -416,8 +416,12 @@ ${(vacancyText || "").substring(0, 6000)}
 Return only the final application message.`;
 }
 
+function stripCodeFences(text) {
+  return (text || "").trim().replace(/^```(?:[\w-]+)?\s*|\s*```$/g, "").trim();
+}
+
 function cleanCoverLetterResponse(text) {
-  let cleanText = (text || "").trim().replace(/^```(?:[\w-]+)?\s*|\s*```$/g, "").trim();
+  let cleanText = stripCodeFences(text);
   const draftHeading = /(?:^|\n)\s*(?:[-*•]\s*)?(?:\*{0,2})?(?:draft(?:\s+\d+)?|final(?:\s+answer)?|готов(?:ый|ий)\s+вариант|текст\s+отклика)\s*:?\s*(?:\*{0,2})\s*/i;
   const draftMatch = draftHeading.exec(cleanText);
   if (draftMatch) {
@@ -481,6 +485,7 @@ if (typeof module !== "undefined" && module.exports) {
     resolveResponseLanguage,
     buildCoverLetterPrompt,
     buildScreeningQuestionPrompt,
+    stripCodeFences,
     cleanCoverLetterResponse
   };
 }

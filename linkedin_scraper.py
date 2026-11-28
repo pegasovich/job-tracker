@@ -96,10 +96,15 @@ class LinkedInJobScraper:
                     logger.warning(f"Неожиданный статус ответа {resp.status} для {url}")
                     return None
             except urllib.error.HTTPError as e:
-                if e.code == 429:
+                try:
+                    retry_after = e.headers.get("Retry-After") if e.headers else None
+                    err_code = e.code
+                    err_reason = e.reason
+                finally:
+                    e.close()
+                if err_code == 429:
                     self.last_hit_rate_limit = True
                     if attempt < max_retries:
-                        retry_after = e.headers.get("Retry-After") if e.headers else None
                         # Адаптивное быстрое ожидание: ~10-15 сек (вместо затяжных 40-110 сек)
                         wait_seconds = base_wait * (attempt + 1) + random.uniform(1.0, 3.0)
                         if retry_after and retry_after.isdigit():
@@ -116,7 +121,7 @@ class LinkedInJobScraper:
                             f"Запрос пропущен (будет повторен в следующем цикле): {url}"
                         )
                 else:
-                    logger.error(f"HTTP ошибка {e.code} при запросе {url}: {e.reason}")
+                    logger.error(f"HTTP ошибка {err_code} при запросе {url}: {err_reason}")
                 return None
             except Exception as e:
                 logger.error(f"Ошибка запроса {url}: {e}")
@@ -322,10 +327,13 @@ class LinkedInJobScraper:
         loc = (location or "").strip()
         if not loc:
             return False
-        # UK-only remote roles are domestic to the UK. Ireland and broad scopes
-        # remain eligible when explicitly included in the location label.
+        # UK-only and Americas-only remote roles are domestic to those regions.
+        # Ireland and broad scopes remain eligible when explicitly included.
         uk_only = re.search(r'\b(?:united kingdom|uk|england|scotland|wales|northern ireland)\b', loc, re.IGNORECASE)
         if uk_only and not LinkedInJobScraper.has_eligible_remote_scope(loc):
+            return True
+        americas_only = re.search(r'\bamericas\b', loc, re.IGNORECASE)
+        if americas_only and not LinkedInJobScraper.has_eligible_remote_scope(loc):
             return True
         blocked_list = getattr(config, "LINKEDIN_BLOCKED_LOCATIONS", [])
         for pattern in blocked_list:
@@ -511,9 +519,12 @@ class LinkedInJobScraper:
         has_general_remote = "remote" in d_clean
 
         # 7. Decision logic considering location and candidate in Ireland
-        loc_clean = re.sub(r'\(?\s*remote\s*\)?', '', loc, flags=re.IGNORECASE).strip(' ,-')
+        loc_clean = re.sub(r'\(?\s*(?:remote|home[\s-]+based)\s*\)?', '', loc, flags=re.IGNORECASE).strip(' ,-')
         loc_clean_no_ni = loc_clean.replace("northern ireland", "").strip(' ,-')
-        is_generic_remote = loc_clean in ["", "remote", "worldwide", "anywhere", "europe", "european union", "eu"]
+        is_generic_remote = loc_clean in [
+            "", "remote", "worldwide", "anywhere", "global",
+            "europe", "european union", "eu", "emea", "europe, middle east and africa",
+        ]
         is_ireland_generic = (loc_clean == "ireland")
         is_irish_city = bool("ireland" in loc_clean_no_ni and loc_clean_no_ni != "ireland")
 

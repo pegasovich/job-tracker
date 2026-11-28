@@ -175,3 +175,38 @@ class TestGreenhouseScraper:
             assert jobs[0]["title"] == "Senior SDET - Automation"
             assert jobs[0]["id"] == "gh_affirm_7994549005"
 
+    def test_greenhouse_rejects_americas_hybrid_and_foreign_country_remote(self):
+        """Greenhouse must reject Americas-only, hybrid-in-description, and foreign-country remote roles."""
+        scraper = GreenhouseJobScraper(companies=["canonical"])
+        resp = {
+            "jobs": [
+                {
+                    "id": 1,
+                    "title": "QA Engineer",
+                    "location": {"name": "Home Based - Americas"},
+                    "content": "<p>Remote QA role for Americas timezones.</p>",
+                },
+                {
+                    "id": 2,
+                    "title": "QA Engineer",
+                    "location": {"name": "Remote - Germany"},
+                    "content": "<p>Software QA engineer working remotely.</p>",
+                },
+                {
+                    "id": 3,
+                    "title": "QA Engineer (Remote)",
+                    "location": {"name": "Dublin, Ireland"},
+                    "content": "<p>Hybrid role requiring 3 days a week in the office.</p>",
+                },
+                {
+                    "id": 4,
+                    "title": "QA Engineer",
+                    "location": {"name": "Home Based - EMEA"},
+                    "content": "<p>Fully remote across EMEA.</p>",
+                },
+            ]
+        }
+        with patch.object(scraper, "_fetch_company_jobs", return_value=resp):
+            jobs = scraper.search_jobs(remote_only=True, qa_only=True)
+            assert [j["id"] for j in jobs] == ["gh_canonical_4"]
+

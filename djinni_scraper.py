@@ -86,8 +86,22 @@ class DjinniJobScraper:
                         company = item.get("hiringOrganization", {}).get("name", "Unknown Company")
                         job_url = item.get("url", "")
                         date_posted = item.get("datePosted", "")
-                        description = item.get("description", "")
-                        is_remote = item.get("jobLocationType") == "TELECOMMUTE" or "remote" in description.lower()
+                        raw_description = item.get("description", "")
+                        description = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", raw_description))).strip()
+                        has_onsite_or_hybrid = bool(
+                            re.search(r"\b(?:hybrid|on[- ]site|onsite|not\s+(?:a\s+)?remote|no\s+remote)\b", f"{title} {description}", re.IGNORECASE)
+                        )
+                        has_explicit_remote = bool(
+                            re.search(
+                                r"\b(?:fully\s+remote|100%\s+remote|work\s+(?:from\s+home|remotely)|remote\s+(?:work|role|position|job)|віддалено)\b",
+                                f"{title} {description}",
+                                re.IGNORECASE,
+                            )
+                        )
+                        is_remote = (
+                            item.get("jobLocationType") == "TELECOMMUTE"
+                            or (has_explicit_remote and not has_onsite_or_hybrid)
+                        )
 
                         # Region / Countries parsing (safely extract from dict or list)
                         loc_requirements = item.get("applicantLocationRequirements")
@@ -124,7 +138,10 @@ class DjinniJobScraper:
 
                         # Look for salary in description or HTML
                         salary = ""
-                        sal_m = re.search(r'(\$[\d,\s–-]+\b|\b\d+k\b)', title + " " + description[:200])
+                        sal_m = re.search(
+                            r'(\$\d[\d,]*(?:\.\d+)?\s*(?:k|K)?(?:\s*[-–]\s*\$?\d[\d,]*(?:\.\d+)?\s*(?:k|K)?)?|\b\d+k\b)',
+                            title + " " + description[:200],
+                        )
                         if sal_m:
                             salary = sal_m.group(1).strip()
 

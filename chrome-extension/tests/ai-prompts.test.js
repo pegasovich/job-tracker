@@ -6,6 +6,7 @@ const {
   detectTextLanguage,
   buildCoverLetterPrompt,
   buildScreeningQuestionPrompt,
+  stripCodeFences,
   cleanCoverLetterResponse
 } = require("../background.js");
 
@@ -71,4 +72,9 @@ test("buildScreeningQuestionPrompt includes open job posting and matches questio
 
 test("cleanCoverLetterResponse strips markdown fences and draft headings", () => {
   assert.equal(cleanCoverLetterResponse("```text\nFinal Answer:\nHello world\n```"), "Hello world");
+});
+
+test("stripCodeFences removes outer markdown fences without altering prose", () => {
+  assert.equal(stripCodeFences("```markdown\nI automated API tests with PyTest.\n```"), "I automated API tests with PyTest.");
+  assert.equal(stripCodeFences("Final choice: Python and Playwright."), "Final choice: Python and Playwright.");
 });

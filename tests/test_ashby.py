@@ -152,3 +152,44 @@ class TestAshbyScraper:
             assert "Ashby (Direct ATS)" in text
             assert "€85,000" in text
             assert "Открыть вакансию на Ashby" in text
+
+    def test_ashby_rejects_blocked_iso_country_codes_and_hybrid_descriptions(self):
+        scraper = AshbyJobScraper(companies=["synthesia"])
+        resp = {
+            "jobs": [
+                {
+                    "id": "gb-iso",
+                    "title": "Senior QA Engineer",
+                    "location": "Remote",
+                    "isRemote": True,
+                    "address": {"postalAddress": {"addressCountry": "GB"}},
+                    "descriptionPlain": "Remote QA role.",
+                },
+                {
+                    "id": "de-remote",
+                    "title": "Senior QA Engineer",
+                    "location": "Remote - Germany",
+                    "isRemote": True,
+                    "address": {"postalAddress": {"addressCountry": "DE"}},
+                    "descriptionPlain": "Remote QA role.",
+                },
+                {
+                    "id": "hybrid-desc",
+                    "title": "Senior QA Engineer",
+                    "location": "Remote - Europe",
+                    "isRemote": True,
+                    "descriptionPlain": "Hybrid role with 2 days per week in the office.",
+                },
+                {
+                    "id": "emea-ok",
+                    "title": "Senior QA Engineer",
+                    "location": "Remote - EMEA",
+                    "isRemote": True,
+                    "address": {"postalAddress": {"addressCountry": "GB"}},
+                    "descriptionPlain": "Fully remote across EMEA.",
+                },
+            ]
+        }
+        with patch.object(scraper, "_fetch_company_jobs", return_value=resp):
+            jobs = scraper.search_jobs(remote_only=True, qa_only=True)
+            assert [j["id"] for j in jobs] == ["ashby_synthesia_emea-ok"]

@@ -87,6 +87,8 @@ class AshbyJobScraper:
     ) -> List[Dict[str, Any]]:
         target_companies = companies or self.companies
         all_jobs = []
+        from linkedin_scraper import LinkedInJobScraper
+        classifier = LinkedInJobScraper(location="Ireland")
 
         for company in target_companies:
             data = self._fetch_company_jobs(company)
@@ -104,7 +106,12 @@ class AshbyJobScraper:
                 if qa_only and not self.is_qa_title(title):
                     continue
 
-                parsed = self._parse_single_job(job, company_fallback=company, remote_only=remote_only)
+                parsed = self._parse_single_job(
+                    job,
+                    company_fallback=company,
+                    remote_only=remote_only,
+                    classifier=classifier,
+                )
                 if parsed:
                     all_jobs.append(parsed)
                     company_jobs_count += 1
@@ -116,6 +123,7 @@ class AshbyJobScraper:
         job: Dict[str, Any],
         company_fallback: str,
         remote_only: bool = True,
+        classifier: Optional[Any] = None,
     ) -> Optional[Dict[str, Any]]:
         job_id = job.get("id")
         if not job_id:
@@ -132,12 +140,17 @@ class AshbyJobScraper:
         postal_addr = address_obj.get("postalAddress") or {}
         country = (postal_addr.get("addressCountry") or "").strip()
 
-        # Check geographic block on location name or country
+        # Check geographic block on location name or country (including ISO codes like GB/US/CA)
         from linkedin_scraper import LinkedInJobScraper
         if remote_only and loc_name and LinkedInJobScraper.is_location_blocked(loc_name):
             return None
-        if remote_only and country and LinkedInJobScraper.is_location_blocked(country):
-            return None
+        blocked_country_codes = (
+            getattr(config, "BLOCKED_DOMESTIC_COUNTRY_CODES", set()) if config else set()
+        )
+        has_eligible_scope = LinkedInJobScraper.has_eligible_remote_scope(loc_name)
+        if remote_only and country and not has_eligible_scope:
+            if country.lower() in blocked_country_codes or LinkedInJobScraper.is_location_blocked(country):
+                return None
 
         # Remote / workplace classification
         text_for_remote = f"{title} {loc_name} {workplace_type_raw}".lower()
@@ -154,16 +167,6 @@ class AshbyJobScraper:
         if remote_only and not is_remote:
             return None
 
-        if is_remote:
-            workplace_type = "remote"
-            location = f"Remote ({loc_name})" if loc_name and "remote" not in loc_name.lower() else (loc_name or "Remote")
-        elif workplace_type_raw == "hybrid" or "hybrid" in text_for_remote:
-            workplace_type = "hybrid"
-            location = loc_name or "Hybrid"
-        else:
-            workplace_type = "onsite"
-            location = loc_name or "On-Site"
-
         # Content cleaning
         description = job.get("descriptionPlain") or ""
         if not description:
@@ -174,6 +177,22 @@ class AshbyJobScraper:
         # Reject jobs with domestic US/foreign regional restrictions in description
         if remote_only and LinkedInJobScraper.is_description_blocked(description):
             return None
+
+        active_classifier = classifier if classifier is not None else LinkedInJobScraper(location="Ireland")
+        title_hint = f"{title} (Remote)" if is_remote and "remote" not in title.lower() else title
+        detected = active_classifier.detect_workplace_type(title_hint, loc_name or ("Remote" if is_remote else ""), description)
+        if remote_only and detected != "remote":
+            return None
+
+        if is_remote and (not remote_only or detected == "remote"):
+            workplace_type = detected if detected in ("remote", "hybrid", "onsite") else "remote"
+            location = f"Remote ({loc_name})" if loc_name and "remote" not in loc_name.lower() else (loc_name or "Remote")
+        elif workplace_type_raw == "hybrid" or detected == "hybrid" or "hybrid" in text_for_remote:
+            workplace_type = "hybrid"
+            location = loc_name or "Hybrid"
+        else:
+            workplace_type = "onsite"
+            location = loc_name or "On-Site"
 
         # Check for salary mentions in text or description
         salary = ""
