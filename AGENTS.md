@@ -34,7 +34,7 @@ This file gives coding agents (Codex, Antigravity, Cursor, Claude Code, Copilot)
 | `gmail_jira_sync.py` | Gmail message classification, Jira matching/status updates, direct Gmail links, and PDF proof attachments. |
 | `configure_github_secrets.py` | One-time local OAuth consent and secure `gh secret set` helper; never prints credentials. |
 | `.github/workflows/tests.yml` | CI quality gate on push/PR: runs `node --test chrome-extension/tests/universal-autofill.test.js` and `pytest --cov=. --cov-report=term-missing`. |
-| `tests/` | Pytest suite (361 tests). `conftest.py` provides `memory_db`, `sample_job`, `linkedin_scraper`, and `notifier_*` fixtures. |
+| `tests/` | Pytest suite (373 tests). `conftest.py` provides `memory_db`, `sample_job`, `linkedin_scraper`, and `notifier_*` fixtures. |
 
 ---
 
@@ -64,17 +64,17 @@ This file gives coding agents (Codex, Antigravity, Cursor, Claude Code, Copilot)
    - The existing external cron-job.org scheduler dispatches `tracker_cron.yml` every 30 minutes; that workflow calls `gmail_jira_sync.yml` as a reusable job. Do not add a second Gmail schedule. See `docs/GMAIL_JIRA_SETUP.md` for credential setup and manual backfill.
    - The sync is inactive until repository secrets `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET`, `GMAIL_REFRESH_TOKEN`, `JIRA_EMAIL`, and `JIRA_API_TOKEN` are configured. Use `configure_github_secrets.py`; never paste secrets into chat or commit them.
    - GitHub Actions secrets are repository-side, not workstation-side. Once configured, a new computer needs no local OAuth JSON or Jira token to run the existing automation; use the setup helper only for reconfiguration or credential rotation.
-   - The workflow requests only Gmail `gmail.readonly`; it must never mark, move, label, or send messages.
+   - The workflow requests only Gmail `gmail.readonly`; it must never mark, move, label, or send messages. It filters out Gmail promotions/social tabs and mailing-list headers (`List-Id`, `Precedence: list|junk`), pins GitHub Actions by commit SHA and Python dependencies by SHA256 (`--require-hashes`), and suppresses raw exception tracebacks on unexpected errors.
    - Never log message content, Gmail IDs, or credentials. The Actions cache contains only a UTC last-run cursor; do not commit Gmail state to the repository.
-   - Before adding an email update, check Jira comments for the message/thread link. Attach a PDF proof and keep the direct Gmail thread URL.
-   - Only update status when the message clearly supports a known JA status. Do not guess when the employer or role match is ambiguous; report an aggregate manual-review count.
+   - Before adding an email update, check Jira comments for `Gmail message ID:` (falling back to thread link + subject + date only for legacy comments without message IDs). Attach a PDF proof and keep the direct Gmail thread URL.
+   - Only update status when the message clearly supports a known JA status without regressing to an earlier pipeline stage. Do not guess when the employer or role match is ambiguous (including tied role scores); report an aggregate manual-review count.
 
 ---
 
 ## 4. Common Commands
 
 ```bash
-# Run Python unit test suite (362 tests)
+# Run Python unit test suite (373 tests)
 pytest -q
 
 # Run full Python test suite with coverage (CI gate)

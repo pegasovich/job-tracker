@@ -3,7 +3,7 @@
 [![Tests & Quality Gate](https://github.com/pegasovich/job-tracker/actions/workflows/tests.yml/badge.svg)](https://github.com/pegasovich/job-tracker/actions/workflows/tests.yml)
 ![Python Version](https://img.shields.io/badge/python-3.12%20%7C%203.13-blue.svg)
 ![Test Framework](https://img.shields.io/badge/tested_with-pytest-0A9EDC.svg)
-![Test Count](https://img.shields.io/badge/tests-361%20passed-brightgreen.svg)
+![Test Count](https://img.shields.io/badge/tests-373%20passed-brightgreen.svg)
 ![Code Coverage](https://img.shields.io/badge/coverage-core%2090%25%2B-brightgreen.svg)
 ![CI/CD](https://img.shields.io/badge/CI%2FCD-GitHub%20Actions-2088FF.svg)
 
@@ -11,7 +11,7 @@ An automated, multi-source job intelligence engine engineered for **QA & SDET pr
 
 The platform continuously aggregates, parses, filters, deduplicates, and alerts on verified openings across **direct ATS systems, curated remote portals, and APIs**, eliminating recruiter noise, domestic residency restrictions, and misleading "remote" listings.
 
-Built with a production-grade **Test Automation Framework (TAF)** and an automated **CI/CD Quality Gate** (361 Python unit & parameterized tests) ensuring zero regressions during continuous rule tuning.
+Built with a production-grade **Test Automation Framework (TAF)** and an automated **CI/CD Quality Gate** (373 Python unit & parameterized tests) ensuring zero regressions during continuous rule tuning.
 
 See [AGENTS.md](./AGENTS.md) for a concise architecture & invariants guide for AI coding assistants, and the [changelog](./CHANGELOG.md) for notable fixes and updates.
 
@@ -127,6 +127,7 @@ Web scrapers and regex filters operate in volatile environments where target DOM
 ```
 job-tracker/
 ├── .github/workflows/
+│   ├── gmail_jira_sync.yml    # Reusable Gmail -> Jira evidence & status sync (SHA/hash-pinned)
 │   ├── tests.yml              # CI/CD: Pytest + coverage + extension Node tests on push/PR
 │   └── tracker_cron.yml       # Scheduled 24/7 cloud execution & jobs_seen.db Git sync
 ├── chrome-extension/          # Manifest V3 AI Job Application Assistant
@@ -140,16 +141,19 @@ job-tracker/
 │   ├── tests/                 # Node unit tests for universal-autofill.js
 │   ├── icons/                 # Extension icons
 │   └── README.md              # Extension installation and usage guide
-├── tests/                     # 361 Pytest unit & parameterized tests
+├── tests/                     # 373 Pytest unit & parameterized tests
 │   ├── conftest.py            # Pytest fixtures (tmp_path DB, test clients, dummy jobs)
 │   ├── test_filters.py        # Workplace/geo/Polish/rotation/guard rules
 │   ├── test_database.py       # SQLite persistence, merge_from, sync & rotation cursor tests
+│   ├── test_gmail_jira_sync.py # Gmail -> Jira classification, matching & log-safety tests
 │   ├── test_notifier.py       # Telegram API client, escaping & source badge tests
 │   ├── test_new_remote_sources.py # Jobicy, Remote OK, WorkRemotely.eu, TechJobs.ie & language tests
 │   ├── test_view_db.py        # DB CLI stats & safe CSV/HTML export tests
 │   └── test_*.py              # Per-scraper parsing and filtering tests
 ├── AGENTS.md                  # Architecture, invariants & quick context for AI assistants
 ├── CHANGELOG.md               # Notable project updates
+├── gmail_jira_sync.py         # Gmail -> Jira application update & PDF evidence sync
+├── configure_github_secrets.py # One-time local OAuth + GitHub secret setup helper
 ├── main.py                    # Main orchestrator, shared filter/delivery pipeline & rotation
 ├── config.py                  # Search queries, regional targets, rate limits & filter patterns
 ├── database.py                # SQLite storage layer with safe merge & rotation state
@@ -177,6 +181,7 @@ job-tracker/
 ├── view_db.py                 # Database CLI inspector, search & safe CSV/HTML exporter
 ├── telegram_notifier.py       # Telegram Bot API notification engine
 ├── pytest.ini                 # Pytest configuration & test discovery settings
+├── requirements-gmail-sync.txt # Hash-pinned ReportLab PDF dependency for Gmail sync
 └── requirements-dev.txt       # Test dependencies (pytest, pytest-cov, flake8)
 ```
 
@@ -184,7 +189,7 @@ job-tracker/
 Every `git push` and Pull Request automatically triggers the test pipeline:
 1. Provisions an Ubuntu runner on Python 3.12.
 2. Installs runtime and testing dependencies with pip caching.
-3. Runs all **361 tests** with coverage collection (`pytest --cov=. --cov-report=term-missing`).
+3. Runs all **373 tests** with coverage collection (`pytest --cov=. --cov-report=term-missing`).
 4. Enforces the Quality Gate before merging.
 
 ### Gmail → Jira Application Updates
@@ -225,7 +230,7 @@ ADZUNA_APP_KEY=your_adzuna_app_key
 
 ### 3. Running the Test Suite
 ```bash
-# Run all 361 tests
+# Run all 373 tests
 pytest -q
 
 # Run with coverage report
@@ -259,7 +264,7 @@ The platform includes an automated cloud workflow (`.github/workflows/tracker_cr
    * **Schedule:** Every 30 minutes (or custom cron `15,45 * * * *`)
    * **Headers:**
      * `Accept: application/vnd.github+json`
-     * `Authorization: Bearer <GITHUB_TOKEN>` (token with `workflow` scope, e.g. from `gh auth token`)
+     * `Authorization: Bearer <GITHUB_TOKEN>` (fine-grained PAT scoped only to this repository with `Actions: Read and write`; avoid broad `gh auth token` credentials)
      * `Content-Type: application/json`
      * `X-GitHub-Api-Version: 2022-11-28`
      * `User-Agent: cron-job-org`
@@ -296,7 +301,7 @@ Located in [`chrome-extension/`](./chrome-extension/): A lightweight Manifest V3
 ## 🛠 Tech Stack
 
 * **Language:** Python 3.12
-* **Testing Framework:** Pytest 9, Pytest-Cov, Unittest.Mock (361 Python automated tests) + Node test runner (Chrome extension)
+* **Testing Framework:** Pytest 9, Pytest-Cov, Unittest.Mock (373 Python automated tests) + Node test runner (Chrome extension)
 * **CI/CD:** GitHub Actions 24/7 Cloud Automation & Quality Gate
 * **Persistence:** SQLite3 (idempotent schemas, Git-backed sync via `merge_from`)
 * **Networking & Parsing:** Standard library (`urllib.request`, `html.parser`, `xml.etree.ElementTree`, `json`)
@@ -340,7 +345,7 @@ ADZUNA_APP_KEY=your_adzuna_app_key
 ### 4. Verify Local Tests
 ```bash
 pytest -q
-# Expecting: 277 passed
+# Expecting: 373 passed
 ```
 
 ### 5. Load the Chrome Extension on Laptop

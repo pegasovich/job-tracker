@@ -16,6 +16,8 @@ tracker.log
 .env
 *.local.json
 *.local.js
+client_secret*.json
+*credentials*.json
 
 # Testing & Coverage
 .pytest_cache/
