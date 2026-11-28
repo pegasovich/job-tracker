@@ -58,3 +58,19 @@ def test_rate_limit_403_is_retried_but_permission_403_is_not():
     assert sync.is_retryable_http_error(403, rate_limit)
     assert not sync.is_retryable_http_error(403, permission)
     assert sync.is_retryable_http_error(503, b"")
+
+
+def test_druva_role_filled_email_is_matched_as_rejection_with_role():
+    subject = "Thank You for Considering Druva - Role has been filled"
+    body = (
+        "We’re excited that you were interested in the Senior Staff Engineer, QA role at Druva! "
+        "The position was a popular one and we had a large pool of qualified applicants. "
+        "The team has moved forward with another candidate that was further along in the process."
+    )
+
+    event = sync.classify_email(subject, body)
+
+    assert event is not None
+    assert event.target_status == "Rejected"
+    assert sync.find_company(f"{subject}\n{body}", "no-reply@druva.com", []) == "Druva"
+    assert sync.find_role(subject, body) == "Senior Staff Engineer, QA"

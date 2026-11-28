@@ -43,6 +43,7 @@ GMAIL_SEARCH_TERMS = (
 REJECTION_PATTERNS = (
     r"not moving forward", r"won't be moving forward", r"will not proceed",
     r"going forward with other candidates", r"proceeding with other candidates",
+    r"moved forward with another candidate", r"(?:role|position) (?:has been|was) filled",
     r"not selected", r"application was unsuccessful", r"we regret to inform",
     r"not a fit", r"not the right fit", r"not a match", r"does not meet (?:the )?requirements", r"did not meet (?:the )?requirements",
     r"не підійшли", r"не підійшли один одному", r"не відповідає вимогам", r"не відповідає вимогам цієї ролі",
@@ -494,6 +495,7 @@ def find_company(text: str, sender: str, issues: list[dict[str, Any]]) -> str:
 def find_role(subject: str, body: str) -> str:
     text = f"{subject}\n{body}"
     patterns = (
+        r"\binterested in (?:the|our|a)\s+([^.;\n]{4,90}?)\s+role\b",
         r"(?:position|vacancy|job title)\s*(?:of|for|as|is|:|–|-)\s*[\"'“]?([^\n.;,]{4,90})",
         r"\brole\s+(?:of|for|as|:)\s*[\"'“]?([^\n.;,]{4,90})",
         r"(?:application|applied|applying)\s+(?:for|to)\s+(?:(?:the|our|a)\s+)?(?:(?:role|position)\s+(?:of|as)\s+)?([A-Z][^\n.;,]{3,90}?)(?:\s+(?:at|with)\s+[A-Z]|$)",
