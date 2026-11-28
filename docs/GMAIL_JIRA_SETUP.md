@@ -2,6 +2,8 @@
 
 The `gmail_jira_sync.yml` workflow runs as a reusable job inside `tracker_cron.yml` whenever the existing cron-job.org schedule dispatches the job tracker (every 30 minutes). Both run on GitHub-hosted runners, so this PC does not need to stay on. There is no second Gmail schedule. A Gmail-only manual run is also available in the repository's **Actions** tab.
 
+For this repository, setup has already been completed and the first backfill has run. Repository Actions secrets live in GitHub, not on a particular computer. A new workstation or agent does not need the OAuth JSON file or Jira token to use the existing automation; run the credential setup below only for a new repository or credential rotation.
+
 ## What it does
 
 - Reads recent incoming Gmail messages that match application, interview, assessment, offer, or rejection wording. It ignores ordinary job-alert newsletters.

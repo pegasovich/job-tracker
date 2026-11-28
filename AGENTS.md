@@ -63,6 +63,7 @@ This file gives coding agents (Codex, Antigravity, Cursor, Claude Code, Copilot)
 7. **Gmail → Jira Sync Privacy & Idempotency:**
    - The existing external cron-job.org scheduler dispatches `tracker_cron.yml` every 30 minutes; that workflow calls `gmail_jira_sync.yml` as a reusable job. Do not add a second Gmail schedule. See `docs/GMAIL_JIRA_SETUP.md` for credential setup and manual backfill.
    - The sync is inactive until repository secrets `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET`, `GMAIL_REFRESH_TOKEN`, `JIRA_EMAIL`, and `JIRA_API_TOKEN` are configured. Use `configure_github_secrets.py`; never paste secrets into chat or commit them.
+   - GitHub Actions secrets are repository-side, not workstation-side. Once configured, a new computer needs no local OAuth JSON or Jira token to run the existing automation; use the setup helper only for reconfiguration or credential rotation.
    - The workflow requests only Gmail `gmail.readonly`; it must never mark, move, label, or send messages.
    - Never log message content, Gmail IDs, or credentials. The Actions cache contains only a UTC last-run cursor; do not commit Gmail state to the repository.
    - Before adding an email update, check Jira comments for the message/thread link. Attach a PDF proof and keep the direct Gmail thread URL.
