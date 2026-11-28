@@ -127,6 +127,15 @@ def safe_error_reason(payload: bytes) -> str:
     return ", ".join(reasons)
 
 
+def is_retryable_http_error(status: int, payload: bytes) -> bool:
+    if status in (429, 500, 502, 503, 504):
+        return True
+    if status == 403:
+        reasons = set(safe_error_reason(payload).split(", "))
+        return bool(reasons & {"rateLimitExceeded", "userRateLimitExceeded"})
+    return False
+
+
 def http_request(
     url: str,
     *,
@@ -136,20 +145,25 @@ def http_request(
     timeout: int = 40,
 ) -> tuple[int, bytes, dict[str, str]]:
     request = urllib.request.Request(url, data=data, headers=headers or {}, method=method)
-    for attempt in range(4):
+    for attempt in range(6):
         try:
             with urllib.request.urlopen(request, timeout=timeout) as response:
                 return response.status, response.read(), dict(response.headers.items())
         except urllib.error.HTTPError as exc:
-            if exc.code in (429, 500, 502, 503, 504) and attempt < 3:
+            error_payload = exc.read()
+            rate_limited = exc.code == 403 and bool(
+                set(safe_error_reason(error_payload).split(", "))
+                & {"rateLimitExceeded", "userRateLimitExceeded"}
+            )
+            if is_retryable_http_error(exc.code, error_payload) and attempt < 5:
                 retry_after = exc.headers.get("Retry-After", "")
                 try:
                     delay = min(30, max(1, int(retry_after)))
                 except ValueError:
-                    delay = 2 ** attempt
+                    delay = min(30, 2 ** (attempt + 1 if rate_limited else attempt))
                 time.sleep(delay)
                 continue
-            reason = safe_error_reason(exc.read())
+            reason = safe_error_reason(error_payload)
             detail = f" (reason: {reason})" if reason else ""
             raise SafeRequestError(f"{request_context(url)} failed with HTTP status {exc.code}{detail}") from None
         except (urllib.error.URLError, TimeoutError) as exc:

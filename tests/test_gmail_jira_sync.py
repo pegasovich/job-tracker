@@ -49,3 +49,12 @@ def test_safe_error_reason_ignores_unsafe_reason_values():
     payload = json.dumps({"error": {"errors": [{"reason": "permission denied for user@example.com"}]}}).encode()
 
     assert sync.safe_error_reason(payload) == ""
+
+
+def test_rate_limit_403_is_retried_but_permission_403_is_not():
+    rate_limit = json.dumps({"error": {"errors": [{"reason": "rateLimitExceeded"}]}}).encode()
+    permission = json.dumps({"error": {"errors": [{"reason": "domainPolicy"}]}}).encode()
+
+    assert sync.is_retryable_http_error(403, rate_limit)
+    assert not sync.is_retryable_http_error(403, permission)
+    assert sync.is_retryable_http_error(503, b"")
