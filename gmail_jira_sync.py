@@ -102,6 +102,31 @@ def request_context(url: str) -> str:
     return "External API request"
 
 
+def safe_error_reason(payload: bytes) -> str:
+    """Extract only stable API reason codes; never surface server message text."""
+    try:
+        data = json.loads(payload.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        return ""
+
+    error = data.get("error", {}) if isinstance(data, dict) else {}
+    candidates: list[Any] = []
+    if isinstance(error, str):
+        candidates.append(error)
+    elif isinstance(error, dict):
+        candidates.append(error.get("status"))
+        entries = error.get("errors", [])
+        if isinstance(entries, list):
+            candidates.extend(item.get("reason") for item in entries if isinstance(item, dict))
+
+    reasons: list[str] = []
+    for candidate in candidates:
+        value = str(candidate or "")
+        if re.fullmatch(r"[A-Za-z][A-Za-z0-9_.-]{0,79}", value) and value not in reasons:
+            reasons.append(value)
+    return ", ".join(reasons)
+
+
 def http_request(
     url: str,
     *,
@@ -124,7 +149,9 @@ def http_request(
                     delay = 2 ** attempt
                 time.sleep(delay)
                 continue
-            raise SafeRequestError(f"{request_context(url)} failed with HTTP status {exc.code}") from None
+            reason = safe_error_reason(exc.read())
+            detail = f" (reason: {reason})" if reason else ""
+            raise SafeRequestError(f"{request_context(url)} failed with HTTP status {exc.code}{detail}") from None
         except (urllib.error.URLError, TimeoutError) as exc:
             if attempt < 3:
                 time.sleep(2 ** attempt)

@@ -1,3 +1,5 @@
+import json
+
 import gmail_jira_sync as sync
 
 
@@ -26,3 +28,24 @@ def test_request_context_labels_jira_attachment_upload_without_issue_key():
 
     assert context == "Jira proof attachment upload"
     assert "JA-123" not in context
+
+
+def test_safe_error_reason_extracts_codes_without_server_messages():
+    payload = json.dumps({
+        "error": {
+            "status": "PERMISSION_DENIED",
+            "message": "Private message subject should not be logged",
+            "errors": [{"reason": "insufficientPermissions", "message": "Private detail"}],
+        }
+    }).encode()
+
+    reason = sync.safe_error_reason(payload)
+
+    assert reason == "PERMISSION_DENIED, insufficientPermissions"
+    assert "Private" not in reason
+
+
+def test_safe_error_reason_ignores_unsafe_reason_values():
+    payload = json.dumps({"error": {"errors": [{"reason": "permission denied for user@example.com"}]}}).encode()
+
+    assert sync.safe_error_reason(payload) == ""
