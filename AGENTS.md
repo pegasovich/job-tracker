@@ -30,11 +30,11 @@ This file gives coding agents (Codex, Antigravity, Cursor, Claude Code, Copilot)
 | `view_db.py` | CLI inspector (`--limit`, `--search`, `--csv`, `--html`) for `jobs_seen.db`. |
 | `chrome-extension/` | Manifest V3 extension: `background.js` (Gemini API cover letters), `content.js` / `content.css` (DOU/Djinni/LinkedIn/ATS button injection), `popup.html` / `popup.js`, `universal-autofill.js` (frame-aware contact/address autofill), `tests/universal-autofill.test.js`. |
 | `.github/workflows/tracker_cron.yml` | Cloud runner triggered via `workflow_dispatch` every ~30 min (external scheduler). Runs `python main.py` and merges/commits `jobs_seen.db` back to `main` (`[skip ci]`). |
-| `.github/workflows/gmail_jira_sync.yml` | GitHub-hosted Gmail → Jira sync every 30 min. Reads application-related messages with Gmail read-only OAuth; updates project `JA`, adds Gmail links and PDF email evidence. |
+| `.github/workflows/gmail_jira_sync.yml` | Reusable/manual GitHub-hosted Gmail → Jira sync. `tracker_cron.yml` invokes it on each cron-job.org dispatch (every 30 min); it has no separate schedule. Reads application-related messages with Gmail read-only OAuth; updates project `JA`, adds Gmail links and PDF email evidence. |
 | `gmail_jira_sync.py` | Gmail message classification, Jira matching/status updates, direct Gmail links, and PDF proof attachments. |
 | `configure_github_secrets.py` | One-time local OAuth consent and secure `gh secret set` helper; never prints credentials. |
 | `.github/workflows/tests.yml` | CI quality gate on push/PR: runs `node --test chrome-extension/tests/universal-autofill.test.js` and `pytest --cov=. --cov-report=term-missing`. |
-| `tests/` | Pytest suite (351 tests). `conftest.py` provides `memory_db`, `sample_job`, `linkedin_scraper`, and `notifier_*` fixtures. |
+| `tests/` | Pytest suite (355 tests). `conftest.py` provides `memory_db`, `sample_job`, `linkedin_scraper`, and `notifier_*` fixtures. |
 
 ---
 
@@ -61,6 +61,8 @@ This file gives coding agents (Codex, Antigravity, Cursor, Claude Code, Copilot)
    - Autofill is user-triggered only (`activeTab` + `optional_host_permissions`), supports accessible child frames, and **never** auto-submits forms.
    - Cover letter prompts enforce truthful non-hallucinating positioning and paste-ready text output only.
 7. **Gmail → Jira Sync Privacy & Idempotency:**
+   - The existing external cron-job.org scheduler dispatches `tracker_cron.yml` every 30 minutes; that workflow calls `gmail_jira_sync.yml` as a reusable job. Do not add a second Gmail schedule. See `docs/GMAIL_JIRA_SETUP.md` for credential setup and manual backfill.
+   - The sync is inactive until repository secrets `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET`, `GMAIL_REFRESH_TOKEN`, `JIRA_EMAIL`, and `JIRA_API_TOKEN` are configured. Use `configure_github_secrets.py`; never paste secrets into chat or commit them.
    - The workflow requests only Gmail `gmail.readonly`; it must never mark, move, label, or send messages.
    - Never log message content, Gmail IDs, or credentials. The Actions cache contains only a UTC last-run cursor; do not commit Gmail state to the repository.
    - Before adding an email update, check Jira comments for the message/thread link. Attach a PDF proof and keep the direct Gmail thread URL.
@@ -71,7 +73,7 @@ This file gives coding agents (Codex, Antigravity, Cursor, Claude Code, Copilot)
 ## 4. Common Commands
 
 ```bash
-# Run Python unit test suite (351 tests)
+# Run Python unit test suite (355 tests)
 pytest -q
 
 # Run full Python test suite with coverage (CI gate)

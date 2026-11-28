@@ -1,6 +1,6 @@
 # Gmail → Jira sync
 
-The `gmail_jira_sync.yml` GitHub Actions workflow runs every 30 minutes on GitHub's hosted runner. It does not need this PC to stay on. A manual run is also available in the repository's **Actions** tab.
+The `gmail_jira_sync.yml` workflow runs as a reusable job inside `tracker_cron.yml` whenever the existing cron-job.org schedule dispatches the job tracker (every 30 minutes). Both run on GitHub-hosted runners, so this PC does not need to stay on. There is no second Gmail schedule. A Gmail-only manual run is also available in the repository's **Actions** tab.
 
 ## What it does
 
@@ -34,9 +34,9 @@ The helper creates these repository secrets: `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SE
 
 ## Start and backfill
 
-After secrets are saved, open **Actions → Gmail to Jira application sync → Run workflow** to start the first run immediately. The default first-run lookback is 365 days. To rescan a different period, set `force_lookback_days` to the desired number; duplicates are skipped when Jira already contains the same message ID or proof filename.
+After secrets are saved, the next cron-job.org dispatch will run Gmail sync automatically. To start it immediately without waiting, open **Actions → Gmail to Jira application sync → Run workflow**. The default first-run lookback is 365 days. To rescan a different period, set `force_lookback_days` to the desired number; duplicates are skipped when Jira already contains the same message ID or proof filename.
 
-The schedule is `*/30 * * * *` (every 30 minutes, UTC). GitHub can delay scheduled workflows during high load. The Gmail and Jira API requests run only on GitHub-hosted runners.
+The 30-minute cadence is owned by the existing cron-job.org job, which dispatches `tracker_cron.yml`; the Gmail workflow itself has no schedule, so it cannot create duplicate timer runs. The Gmail and Jira API requests run only on GitHub-hosted runners.
 
 ## Implementation notes
 
