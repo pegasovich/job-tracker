@@ -101,3 +101,20 @@ python main.py --test --dry-run
 - Include documentation updates with the implementation in the same commit. Before finishing, confirm the docs are committed and pushed along with the code, and mention the documentation change in the handoff.
 - Unless the user explicitly asks for read-only analysis or not to push, **always commit and push to `origin/main` automatically** once code/doc changes are verified by passing tests (`pytest -q`, plus `node --test chrome-extension/tests/universal-autofill.test.js` if `chrome-extension/` changed).
 - Before committing/pushing, run `git fetch origin` and fast-forward (`git merge --ff-only origin/main`) so automated `jobs_seen.db` commits from `tracker_cron.yml` do not cause push conflicts; stage only the intended project files explicitly.
+
+---
+
+## 6. Cross-Machine Handoff & Backlog for Next Agent
+
+- **New-PC bootstrap:** Cloud automation (`tracker_cron.yml` + `gmail_jira_sync.yml`) and all 7 repository secrets already run on GitHub-hosted runners; no local OAuth JSON, Jira token, or `.env` is needed unless running `main.py` locally or rotating credentials. On a fresh machine:
+  1. `git fetch origin && git merge --ff-only origin/main` (always pull before work because `tracker_cron.yml` updates `jobs_seen.db` every ~30 minutes).
+  2. Install dev deps (`pip install -r requirements-dev.txt`), optional hash-pinned PDF deps (`pip install --require-hashes --no-deps -r requirements-gmail-sync.txt`), and Node.js 22+ for Chrome extension tests.
+  3. Load `chrome-extension/` unpacked in Chrome; extension settings sync with the user's Chrome profile.
+- **Pending user-side security hardening (requires manual account/GitHub UI actions if requested):**
+  - `pegasovich/job-tracker` is `PUBLIC`; Actions run logs/summaries are public (keep strict sanitization in `gmail_jira_sync.py`, or switch repo visibility to `Private`).
+  - `JIRA_API_TOKEN` is currently an account-level token; prefer an Atlassian Scoped API token or dedicated project-`JA`-only account on next rotation via `configure_github_secrets.py`.
+  - `GMAIL_REFRESH_TOKEN` holds `gmail.readonly` on the personal mailbox; optional isolation is forwarding job emails to a dedicated mailbox.
+  - Ensure the external `cron-job.org` webhook uses a Fine-grained PAT limited strictly to `pegasovich/job-tracker` (`Actions: Read and write`).
+- **Recommended next engineering tasks:**
+  - Increase `gmail_jira_sync.py` coverage (currently 53%): add unit tests for `http_request()` retry/429 paths, `email_body_text()` HTML parsing, `build_pdf()`, and `main()` orchestration.
+  - Monitor `gmail_jira_sync.yml` runs on GitHub Actions after the SHA/hash-pinning update to confirm smooth `reportlab` hash installation and cache cursor reuse.

@@ -331,10 +331,12 @@ python -m venv .venv
 # Install dependencies
 pip install -r requirements.txt
 pip install -r requirements-dev.txt
+# Optional: if running or testing Gmail PDF export locally
+pip install --require-hashes --no-deps -r requirements-gmail-sync.txt
 ```
 
 ### 3. Configure Local Credentials
-Create a `.env` file in the project root:
+Create a `.env` file in the project root (only needed if running `main.py` locally; cloud secrets already live in GitHub Actions):
 ```env
 TELEGRAM_BOT_TOKEN=your_telegram_bot_token
 TELEGRAM_CHAT_ID=your_telegram_chat_id
@@ -346,6 +348,9 @@ ADZUNA_APP_KEY=your_adzuna_app_key
 ```bash
 pytest -q
 # Expecting: 373 passed
+
+# If Node.js 22+ is installed, also run Chrome extension tests:
+node --test chrome-extension/tests/*.test.js
 ```
 
 ### 5. Load the Chrome Extension on Laptop
@@ -355,8 +360,8 @@ pytest -q
 4. Click the extension icon ✨ in Chrome and confirm your Gemini API key and profile details are saved (settings automatically sync if signed into the same Chrome profile).
 
 ### 6. Cloud Automation (24/7 Monitoring)
-* **Zero laptop dependencies:** The tracker is already scheduled in the cloud via `cron-job.org` calling the GitHub Actions `workflow_dispatch` API every 30 minutes.
-* It runs 24/7 even when your laptop is turned off or asleep.
+* **Zero laptop dependencies:** Both the job tracker (`tracker_cron.yml`) and Gmail → Jira sync (`gmail_jira_sync.yml`) run in the cloud every 30 minutes via `cron-job.org` calling `workflow_dispatch`.
+* GitHub repository secrets (`TELEGRAM_*`, `GMAIL_*`, `JIRA_*`) stay on GitHub — no OAuth JSON or Jira API token is needed on the new laptop unless rotating credentials (see [`docs/GMAIL_JIRA_SETUP.md`](./docs/GMAIL_JIRA_SETUP.md)).
 * Any seen jobs are automatically synchronized and merged back into `jobs_seen.db`.
 
 ---
