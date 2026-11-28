@@ -1,0 +1,870 @@
+"""Sync explicit employer email updates into the Job Applications Jira project.
+
+This script is intended for a scheduled GitHub Actions runner. It deliberately
+does not store message IDs or email content in the repository; only a timestamp
+cursor is kept in the Actions cache. Jira comments and PDF attachments are the
+idempotency record for each message.
+"""
+
+from __future__ import annotations
+
+import base64
+import html
+import json
+import os
+import re
+import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from dataclasses import dataclass
+from datetime import datetime, timedelta, timezone
+from email.utils import parsedate_to_datetime
+from html.parser import HTMLParser
+from io import BytesIO
+from pathlib import Path
+from typing import Any
+from xml.sax.saxutils import escape
+
+
+GMAIL_API = "https://gmail.googleapis.com/gmail/v1/users/me"
+GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token"
+DEFAULT_JIRA_BASE_URL = "https://pegasovich.atlassian.net"
+DEFAULT_PROJECT_KEY = "JA"
+GMAIL_SEARCH_TERMS = (
+    "{subject:application subject:interview subject:rejection subject:offer "
+    "subject:thank subject:відгук subject:вакансію subject:заявку "
+    '"application received" "thank you for applying" "not moving forward" '
+    '"thank you for your interest" "дякуємо за відгук" "не підійшли" '
+    '"співбесіда" "відмовили"}'
+)
+
+REJECTION_PATTERNS = (
+    r"not moving forward", r"won't be moving forward", r"will not proceed",
+    r"going forward with other candidates", r"proceeding with other candidates",
+    r"not selected", r"application was unsuccessful", r"we regret to inform",
+    r"not a fit", r"not the right fit", r"not a match", r"does not meet (?:the )?requirements", r"did not meet (?:the )?requirements",
+    r"не підійшли", r"не підійшли один одному", r"не відповідає вимогам", r"не відповідає вимогам цієї ролі",
+    r"продовжити з іншими кандидатами", r"інших кандидатів", r"не готові продовжити",
+    r"не пройшли відбір", r"відмов(?:а|или|лено)", r"не подош[её]л", r"не подходим друг другу", r"не соответству(?:ете|ет) требованиям",
+    r"продолжить с другими кандидатами", r"не готовы продолжить",
+)
+OFFER_PATTERNS = (r"formal job offer", r"pleased to offer you", r"offer letter", r"пропонуємо вам роботу", r"пропозиція про роботу")
+ASSESSMENT_PATTERNS = (r"take[- ]home (?:test|assignment)", r"technical assessment", r"coding challenge", r"complete (?:the )?assessment", r"test task", r"тестове завдання", r"тестовое задание")
+SCREENING_PATTERNS = (r"screening call", r"initial call", r"recruiter call", r"introductory call", r"первинн\w+ дзвін", r"коротк\w+ дзвін")
+INTERVIEW_PATTERNS = (r"invite you to (?:an? )?interview", r"invitation to interview", r"schedule an interview", r"interview availability", r"technical interview", r"запрошуємо на співбесіду", r"запросити на співбесіду", r"запросить на интервью", r"приглашаем на собеседование")
+APPLICATION_PATTERNS = (
+    r"we received your application", r"application has been received", r"application received",
+    r"thank you for applying", r"thank you for your application", r"thanks for applying", r"thanks for your application",
+    r"received your (?:application|cv|resume)", r"ми отримали твій відгук", r"отримали вашу заявку",
+    r"отримали ваш відгук", r"дякуємо за відгук", r"дякуємо за вашу заявку",
+    r"получили вашу заявку", r"получили ваш отклик", r"спасибо за отклик", r"заявка получена",
+)
+
+
+class SafeRequestError(RuntimeError):
+    """HTTP error that does not include potentially sensitive response bodies."""
+
+
+def http_request(
+    url: str,
+    *,
+    method: str = "GET",
+    headers: dict[str, str] | None = None,
+    data: bytes | None = None,
+    timeout: int = 40,
+) -> tuple[int, bytes, dict[str, str]]:
+    request = urllib.request.Request(url, data=data, headers=headers or {}, method=method)
+    for attempt in range(4):
+        try:
+            with urllib.request.urlopen(request, timeout=timeout) as response:
+                return response.status, response.read(), dict(response.headers.items())
+        except urllib.error.HTTPError as exc:
+            if exc.code in (429, 500, 502, 503, 504) and attempt < 3:
+                retry_after = exc.headers.get("Retry-After", "")
+                try:
+                    delay = min(30, max(1, int(retry_after)))
+                except ValueError:
+                    delay = 2 ** attempt
+                time.sleep(delay)
+                continue
+            raise SafeRequestError(f"HTTP request failed with status {exc.code}") from None
+        except (urllib.error.URLError, TimeoutError) as exc:
+            if attempt < 3:
+                time.sleep(2 ** attempt)
+                continue
+            raise SafeRequestError(f"HTTP request failed ({type(exc).__name__})") from None
+    raise SafeRequestError("HTTP request failed after retries")
+
+
+def json_request(url: str, *, method: str = "GET", headers: dict[str, str] | None = None, body: Any = None) -> dict[str, Any]:
+    request_headers = {"Accept": "application/json"}
+    if headers:
+        request_headers.update(headers)
+    raw = None
+    if body is not None:
+        raw = json.dumps(body, ensure_ascii=False).encode("utf-8")
+        request_headers["Content-Type"] = "application/json; charset=utf-8"
+    status, payload, _ = http_request(url, method=method, headers=request_headers, data=raw)
+    if not 200 <= status < 300:
+        raise SafeRequestError(f"HTTP request failed with status {status}")
+    if not payload:
+        return {}
+    try:
+        return json.loads(payload.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        raise SafeRequestError("API returned invalid JSON") from None
+
+
+def required_env(name: str) -> str:
+    value = os.environ.get(name, "").strip()
+    if not value:
+        raise RuntimeError(f"Missing required GitHub Actions secret: {name}")
+    return value
+
+
+def get_google_access_token() -> str:
+    form = urllib.parse.urlencode({
+        "client_id": required_env("GMAIL_CLIENT_ID"),
+        "client_secret": required_env("GMAIL_CLIENT_SECRET"),
+        "refresh_token": required_env("GMAIL_REFRESH_TOKEN"),
+        "grant_type": "refresh_token",
+    }).encode("ascii")
+    status, payload, _ = http_request(
+        GOOGLE_TOKEN_URL,
+        method="POST",
+        headers={"Content-Type": "application/x-www-form-urlencoded", "Accept": "application/json"},
+        data=form,
+    )
+    if status != 200:
+        raise SafeRequestError(f"Gmail OAuth refresh failed with status {status}")
+    try:
+        access_token = json.loads(payload.decode("utf-8")).get("access_token")
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        access_token = None
+    if not access_token:
+        raise SafeRequestError("Gmail OAuth refresh returned no access token")
+    return access_token
+
+
+def gmail_headers(token: str) -> dict[str, str]:
+    return {"Authorization": f"Bearer {token}", "Accept": "application/json"}
+
+
+def gmail_get(path: str, token: str, query: dict[str, str] | None = None) -> dict[str, Any]:
+    url = f"{GMAIL_API}/{path.lstrip('/')}"
+    if query:
+        url += "?" + urllib.parse.urlencode(query)
+    return json_request(url, headers=gmail_headers(token))
+
+
+def list_gmail_messages(token: str, query: str) -> list[dict[str, str]]:
+    messages: list[dict[str, str]] = []
+    page_token = ""
+    while True:
+        params = {"q": query, "maxResults": "500"}
+        if page_token:
+            params["pageToken"] = page_token
+        response = gmail_get("messages", token, params)
+        messages.extend(response.get("messages", []))
+        page_token = response.get("nextPageToken", "")
+        if not page_token:
+            break
+        if len(messages) >= 5000:
+            raise RuntimeError("Gmail query returned more than 5,000 candidates; cursor was not advanced")
+    return messages
+
+
+def decode_gmail_data(value: str) -> str:
+    if not value:
+        return ""
+    padded = value + "=" * (-len(value) % 4)
+    return base64.urlsafe_b64decode(padded.encode("ascii")).decode("utf-8", errors="replace")
+
+
+class VisibleHtmlParser(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.output: list[str] = []
+        self.skip_depth = 0
+        self.links: list[str] = []
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        attrs_map = dict(attrs)
+        if tag in ("script", "style", "head"):
+            self.skip_depth += 1
+        elif not self.skip_depth and tag == "a" and attrs_map.get("href"):
+            self.links.append(str(attrs_map["href"]))
+        elif not self.skip_depth and tag in ("br", "p", "div", "li", "tr", "blockquote"):
+            self.output.append("\n")
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag in ("script", "style", "head") and self.skip_depth:
+            self.skip_depth -= 1
+        elif not self.skip_depth and tag in ("p", "div", "li", "tr", "blockquote"):
+            self.output.append("\n")
+        elif not self.skip_depth and tag == "a" and self.links:
+            self.output.append(f" ({self.links.pop()})")
+
+    def handle_data(self, data: str) -> None:
+        if not self.skip_depth:
+            self.output.append(data)
+
+
+def payload_bodies(payload: dict[str, Any]) -> tuple[list[str], list[str]]:
+    plain: list[str] = []
+    rich: list[str] = []
+
+    def visit(part: dict[str, Any]) -> None:
+        mime = str(part.get("mimeType", "")).lower()
+        body = part.get("body", {}) or {}
+        decoded = decode_gmail_data(body.get("data", ""))
+        if decoded:
+            if mime == "text/plain":
+                plain.append(decoded)
+            elif mime == "text/html":
+                rich.append(decoded)
+        for child in part.get("parts", []) or []:
+            visit(child)
+
+    visit(payload)
+    return plain, rich
+
+
+def email_body_text(message: dict[str, Any]) -> str:
+    payload = message.get("payload", {}) or {}
+    plain, rich = payload_bodies(payload)
+    if plain:
+        text = "\n\n".join(plain)
+    elif rich:
+        parser = VisibleHtmlParser()
+        parser.feed("\n".join(rich))
+        text = "".join(parser.output)
+    else:
+        text = str(message.get("snippet", ""))
+    text = html.unescape(text).replace("\r", "")
+    text = re.sub(r"[\t\u00a0 ]+", " ", text)
+    text = re.sub(r"\n[ ]+", "\n", text)
+    text = re.sub(r"\n{3,}", "\n\n", text)
+    return text.strip()
+
+
+def email_headers(message: dict[str, Any]) -> dict[str, str]:
+    headers = message.get("payload", {}).get("headers", []) or []
+    return {str(item.get("name", "")).lower(): str(item.get("value", "")) for item in headers}
+
+
+def parse_date(message: dict[str, Any]) -> datetime:
+    internal = message.get("internalDate")
+    if internal:
+        try:
+            return datetime.fromtimestamp(int(internal) / 1000, timezone.utc)
+        except (ValueError, OSError):
+            pass
+    header = email_headers(message).get("date", "")
+    if header:
+        try:
+            parsed = parsedate_to_datetime(header)
+            if parsed.tzinfo is None:
+                parsed = parsed.replace(tzinfo=timezone.utc)
+            return parsed.astimezone(timezone.utc)
+        except (TypeError, ValueError, OverflowError):
+            pass
+    return datetime.now(timezone.utc)
+
+
+@dataclass
+class EmailEvent:
+    target_status: str
+    event_name: str
+    reason: str
+
+
+def has_pattern(text: str, patterns: tuple[str, ...]) -> bool:
+    return any(re.search(pattern, text, flags=re.IGNORECASE) for pattern in patterns)
+
+
+def classify_email(subject: str, body: str) -> EmailEvent | None:
+    text = f"{subject}\n{body}".lower()
+    if has_pattern(text, REJECTION_PATTERNS):
+        return EmailEvent("Rejected", "Application rejected", "The employer declined the application or confirmed that it is proceeding with other candidates.")
+    if has_pattern(text, OFFER_PATTERNS):
+        return EmailEvent("Offer", "Offer received", "The employer communicated an offer.")
+    if has_pattern(text, ASSESSMENT_PATTERNS):
+        return EmailEvent("Assessment", "Assessment requested", "The employer requested a technical assessment or test task.")
+    if has_pattern(text, SCREENING_PATTERNS):
+        return EmailEvent("Screening", "Screening requested", "The recruiter requested an initial screening call.")
+    if has_pattern(text, INTERVIEW_PATTERNS):
+        return EmailEvent("Interview", "Interview invitation", "The employer invited the candidate to an interview.")
+    if has_pattern(text, APPLICATION_PATTERNS):
+        return EmailEvent("Applied / Waiting", "Application received", "The employer confirmed receipt of the application and will review the candidate's profile.")
+    return None
+
+
+def normalize(value: str) -> str:
+    value = value.casefold().replace("&", " and ")
+    value = re.sub(r"[^\w]+", " ", value, flags=re.UNICODE)
+    return re.sub(r"\s+", " ", value).strip()
+
+
+def adf_to_text(node: Any) -> str:
+    output: list[str] = []
+    if isinstance(node, dict):
+        if node.get("type") == "text":
+            output.append(str(node.get("text", "")))
+            for mark in node.get("marks", []) or []:
+                href = mark.get("attrs", {}).get("href")
+                if href:
+                    output.append(f" {href}")
+        for child in node.get("content", []) or []:
+            output.append(adf_to_text(child))
+        if node.get("type") in ("paragraph", "heading", "listItem", "blockquote"):
+            output.append("\n")
+    elif isinstance(node, list):
+        output.extend(adf_to_text(item) for item in node)
+    elif isinstance(node, str):
+        output.append(node)
+    return "".join(output)
+
+
+def make_adf(paragraphs: list[list[dict[str, Any]]]) -> dict[str, Any]:
+    content: list[dict[str, Any]] = []
+    for paragraph in paragraphs:
+        content.append({"type": "paragraph", "content": paragraph or [{"type": "text", "text": ""}]})
+    return {"type": "doc", "version": 1, "content": content}
+
+
+def text_node(text: str, link: str | None = None) -> dict[str, Any]:
+    node: dict[str, Any] = {"type": "text", "text": text}
+    if link:
+        node["marks"] = [{"type": "link", "attrs": {"href": link}}]
+    return node
+
+
+def jira_client() -> tuple[str, dict[str, str]]:
+    base = os.environ.get("JIRA_BASE_URL", DEFAULT_JIRA_BASE_URL).strip().rstrip("/")
+    if not base.startswith("https://"):
+        raise RuntimeError("JIRA_BASE_URL must use HTTPS")
+    email = required_env("JIRA_EMAIL")
+    token = required_env("JIRA_API_TOKEN")
+    credentials = base64.b64encode(f"{email}:{token}".encode("utf-8")).decode("ascii")
+    return base, {"Authorization": f"Basic {credentials}", "Accept": "application/json"}
+
+
+def jira_json(base: str, auth: dict[str, str], path: str, *, method: str = "GET", body: Any = None) -> dict[str, Any]:
+    return json_request(f"{base}/rest/api/3/{path.lstrip('/')}", method=method, headers=auth, body=body)
+
+
+def fetch_jira_issues(base: str, auth: dict[str, str], project: str) -> list[dict[str, Any]]:
+    issues: list[dict[str, Any]] = []
+    page_token = ""
+    while True:
+        body: dict[str, Any] = {
+            "jql": f"project = {project} ORDER BY created DESC",
+            "fields": ["summary", "description", "status", "attachment", "comment", "statuscategorychangedate", "updated"],
+            "maxResults": 100,
+        }
+        if page_token:
+            body["nextPageToken"] = page_token
+        result = jira_json(base, auth, "search/jql", method="POST", body=body)
+        issues.extend(result.get("issues", []))
+        page_token = result.get("nextPageToken", "") or ""
+        if not page_token:
+            break
+    return issues
+
+
+def get_issue_comments(base: str, auth: dict[str, str], issue_key: str) -> list[dict[str, Any]]:
+    result = jira_json(base, auth, f"issue/{urllib.parse.quote(issue_key)}/comment?maxResults=100")
+    return result.get("comments", [])
+
+
+def find_company(text: str, sender: str, issues: list[dict[str, Any]]) -> str:
+    normalized_text = normalize(f"{text}\n{sender}")
+    known: list[str] = []
+    for issue in issues:
+        summary = issue.get("fields", {}).get("summary", "")
+        company = re.split(r"\s+[—–]\s+|\s+-\s+", summary, maxsplit=1)[0].strip()
+        if company and company not in known:
+            known.append(company)
+    matches = [name for name in known if len(normalize(name)) >= 3 and normalize(name) in normalized_text]
+    if matches:
+        return max(matches, key=lambda value: len(normalize(value)))
+
+    signature_patterns = (
+        r"(?:recruiting team|recruitment team|talent acquisition team|рекрутинг команда|команда рекрутингу)\s+([\w&.'-]+(?:\s+[\w&.'-]+){0,3})",
+        r"(?:відділ рекрутингу|відділу рекрутингу|команда найму)\s+([\w&.'-]+(?:\s+[\w&.'-]+){0,3})",
+    )
+    for pattern in signature_patterns:
+        found = re.search(pattern, text, flags=re.IGNORECASE)
+        if found:
+            return re.split(r"[.!?\n,;]", found.group(1))[0].strip()
+
+    subject_match = re.search(r"\b(?:at|with|в|у)\s+([A-Z][\w&.'-]+(?:\s+[A-Z][\w&.'-]+){0,2})", text)
+    if subject_match:
+        return re.split(r"[.!?\n,;]", subject_match.group(1))[0].strip()
+
+    sender_match = re.search(r"@([a-z0-9.-]+)", sender, flags=re.IGNORECASE)
+    if sender_match:
+        domain_parts = sender_match.group(1).lower().split(".")
+        ignored = {"gmail", "googlemail", "yahoo", "outlook", "hotmail", "live", "icloud", "peopleforce", "greenhouse", "lever", "ashbyhq", "workday", "smartrecruiters", "linkedin", "indeed", "djinni", "recruitee", "bamboohr", "workable", "personio", "reply"}
+        company_part = next((part for part in domain_parts if part not in ignored and len(part) > 2), "")
+        if company_part and company_part not in {"com", "net", "org", "io", "co", "uk", "ie"}:
+            return company_part.replace("-", " ").title()
+    return ""
+
+
+def find_role(subject: str, body: str) -> str:
+    text = f"{subject}\n{body}"
+    patterns = (
+        r"(?:position|vacancy|job title)\s*(?:of|for|as|is|:|–|-)\s*[\"'“]?([^\n.;,]{4,90})",
+        r"\brole\s+(?:of|for|as|:)\s*[\"'“]?([^\n.;,]{4,90})",
+        r"(?:application|applied|applying)\s+(?:for|to)\s+(?:(?:the|our|a)\s+)?(?:(?:role|position)\s+(?:of|as)\s+)?([A-Z][^\n.;,]{3,90}?)(?:\s+(?:at|with)\s+[A-Z]|$)",
+        r"(?:відгук|заявк\w*)\s+(?:на\s+)?(?:ваканс\w*|посад\w*)\s*[:—-]?\s*([^\n.;,]{4,90})",
+    )
+    for pattern in patterns:
+        match = re.search(pattern, text, flags=re.IGNORECASE)
+        if not match:
+            continue
+        role = re.split(r"\s+(?:at|with|у компанії|в компанії|в Honeytech)\s+", match.group(1), maxsplit=1, flags=re.IGNORECASE)[0]
+        role = role.strip(" \t\r\n\"'“”()[]-:,.!")
+        role = re.sub(r"^(?:the|our)\s+", "", role, flags=re.IGNORECASE)
+        role = re.sub(r"\s+(?:role|position|vacancy)$", "", role, flags=re.IGNORECASE)
+        if normalize(role) not in {"the role", "this role", "the position", "vacancy", "job", "position", "роль", "вакансія"} and len(role) >= 4:
+            return role
+    return ""
+
+
+def email_match_data(message: dict[str, Any]) -> dict[str, Any]:
+    headers = email_headers(message)
+    subject = headers.get("subject", "(no subject)")
+    body = email_body_text(message)
+    sender = headers.get("from", "")
+    received = parse_date(message)
+    thread_id = str(message.get("threadId", ""))
+    message_id = str(message.get("id", ""))
+    event = classify_email(subject, body)
+    link = f"https://mail.google.com/mail/u/0/#all/{thread_id}" if thread_id else ""
+    text = f"{subject}\n{body}"
+    company = find_company(text, sender, [])
+    role = find_role(subject, body)
+    return {
+        "id": message_id,
+        "thread_id": thread_id,
+        "subject": subject,
+        "sender": sender,
+        "recipient": headers.get("to", ""),
+        "date": received,
+        "body": body,
+        "event": event,
+        "gmail_url": link,
+        "company": company,
+        "role": role,
+    }
+
+
+def issue_text(issue: dict[str, Any]) -> str:
+    fields = issue.get("fields", {})
+    comments = fields.get("comment", {}).get("comments", []) or []
+    comment_text = "\n".join(adf_to_text(comment.get("body", {})) for comment in comments)
+    return "\n".join((str(fields.get("summary", "")), adf_to_text(fields.get("description", {})), comment_text))
+
+
+def select_issue(email: dict[str, Any], issues: list[dict[str, Any]]) -> dict[str, Any] | None:
+    message_id = email["id"]
+    gmail_url = email["gmail_url"]
+    exact = [
+        issue
+        for issue in issues
+        if (message_id and message_id in issue_text(issue))
+        or (gmail_url and gmail_url in issue_text(issue))
+    ]
+    if len(exact) == 1:
+        return exact[0]
+    if len(exact) > 1:
+        return None
+
+    company = email["company"]
+    if not company:
+        return None
+    company_key = normalize(company)
+    candidates = []
+    for issue in issues:
+        summary = str(issue.get("fields", {}).get("summary", ""))
+        company_in_summary = normalize(summary).startswith(company_key)
+        if company_in_summary:
+            candidates.append(issue)
+    if not candidates:
+        return None
+    role = normalize(email["role"])
+    if role:
+        role_tokens = [token for token in role.split() if len(token) > 2]
+        scored = []
+        for issue in candidates:
+            candidate_text = normalize(issue_text(issue))
+            score = sum(token in candidate_text for token in role_tokens)
+            if score:
+                scored.append((score, issue))
+        if scored:
+            return max(scored, key=lambda pair: pair[0])[1]
+        if len(candidates) > 1:
+            return None
+    if len(candidates) == 1:
+        return candidates[0]
+    # Multiple roles for this employer and no role in the email: do not guess.
+    return None
+
+
+def build_pdf(email: dict[str, Any], event: EmailEvent) -> bytes:
+    try:
+        from reportlab.lib import colors
+        from reportlab.lib.enums import TA_LEFT
+        from reportlab.lib.pagesizes import A4
+        from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
+        from reportlab.lib.units import mm
+        from reportlab.pdfbase import pdfmetrics
+        from reportlab.pdfbase.ttfonts import TTFont
+        from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+    except ImportError as exc:
+        raise RuntimeError("PDF dependency missing; install requirements-gmail-sync.txt") from exc
+
+    font_candidates = (
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+        "/usr/share/fonts/truetype/dejavu/DejaVuSansCondensed.ttf",
+        r"C:\Windows\Fonts\arial.ttf",
+    )
+    bold_candidates = (
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+        "/usr/share/fonts/truetype/dejavu/DejaVuSansCondensed-Bold.ttf",
+        r"C:\Windows\Fonts\arialbd.ttf",
+    )
+    regular = next((path for path in font_candidates if Path(path).is_file()), "")
+    bold = next((path for path in bold_candidates if Path(path).is_file()), regular)
+    if not regular:
+        raise RuntimeError("No Unicode font found for generating an email evidence PDF")
+    if "EmailEvidence" not in pdfmetrics.getRegisteredFontNames():
+        pdfmetrics.registerFont(TTFont("EmailEvidence", regular))
+    if "EmailEvidenceBold" not in pdfmetrics.getRegisteredFontNames():
+        pdfmetrics.registerFont(TTFont("EmailEvidenceBold", bold))
+
+    buffer = BytesIO()
+    doc = SimpleDocTemplate(buffer, pagesize=A4, rightMargin=18 * mm, leftMargin=18 * mm, topMargin=16 * mm, bottomMargin=16 * mm)
+    styles = getSampleStyleSheet()
+    title_style = ParagraphStyle("EmailEvidenceTitle", parent=styles["Title"], fontName="EmailEvidenceBold", fontSize=16, leading=21, textColor=colors.HexColor("#172B4D"), alignment=TA_LEFT, spaceAfter=10)
+    meta_style = ParagraphStyle("EmailEvidenceMeta", parent=styles["BodyText"], fontName="EmailEvidence", fontSize=9, leading=13, splitLongWords=True)
+    body_style = ParagraphStyle("EmailEvidenceBody", parent=styles["BodyText"], fontName="EmailEvidence", fontSize=10, leading=14, splitLongWords=True, spaceAfter=3)
+    small_style = ParagraphStyle("EmailEvidenceSmall", parent=styles["BodyText"], fontName="EmailEvidence", fontSize=8, leading=11, textColor=colors.HexColor("#555555"), splitLongWords=True)
+
+    safe_url = html.escape(email["gmail_url"], quote=True)
+    rows = [
+        [Paragraph("<b>Event</b>", meta_style), Paragraph(escape(event.event_name), meta_style)],
+        [Paragraph("<b>Employer</b>", meta_style), Paragraph(escape(email["company"] or "Not identified"), meta_style)],
+        [Paragraph("<b>Role</b>", meta_style), Paragraph(escape(email["role"] or "Not stated in this email"), meta_style)],
+        [Paragraph("<b>Received</b>", meta_style), Paragraph(escape(email["date"].strftime("%Y-%m-%d %H:%M UTC")), meta_style)],
+        [Paragraph("<b>From</b>", meta_style), Paragraph(escape(email["sender"]), meta_style)],
+        [Paragraph("<b>To</b>", meta_style), Paragraph(escape(email["recipient"]), meta_style)],
+        [Paragraph("<b>Subject</b>", meta_style), Paragraph(escape(email["subject"]), meta_style)],
+        [Paragraph("<b>Message ID</b>", meta_style), Paragraph(escape(email["id"]), meta_style)],
+        [Paragraph("<b>Gmail</b>", meta_style), Paragraph(f'<link href="{safe_url}" color="#0052CC">Open original email thread</link>', meta_style)],
+    ]
+    table = Table(rows, colWidths=[28 * mm, 145 * mm], hAlign="LEFT")
+    table.setStyle(TableStyle([
+        ("VALIGN", (0, 0), (-1, -1), "TOP"),
+        ("BACKGROUND", (0, 0), (0, -1), colors.HexColor("#F4F5F7")),
+        ("GRID", (0, 0), (-1, -1), 0.35, colors.HexColor("#DFE1E6")),
+        ("LEFTPADDING", (0, 0), (-1, -1), 7),
+        ("RIGHTPADDING", (0, 0), (-1, -1), 7),
+        ("TOPPADDING", (0, 0), (-1, -1), 6),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
+    ]))
+
+    story: list[Any] = [
+        Paragraph("Email evidence", title_style),
+        Paragraph("Status rationale: " + escape(event.reason), meta_style),
+        Spacer(1, 8),
+        table,
+        Spacer(1, 14),
+        Paragraph("Original email body", title_style),
+    ]
+    for paragraph in re.split(r"\n\s*\n", email["body"]):
+        visible = "<br/>".join(escape(line) for line in paragraph.splitlines())
+        if visible.strip():
+            story.append(Paragraph(visible, body_style))
+            story.append(Spacer(1, 3))
+    story.append(Spacer(1, 8))
+    story.append(Paragraph("This PDF preserves the message headers and visible email body for review. The Gmail link opens the original thread for accounts with access.", small_style))
+    doc.build(story)
+    return buffer.getvalue()
+
+
+def add_comment(base: str, auth: dict[str, str], issue_key: str, email: dict[str, Any], event: EmailEvent, status_changed: bool) -> None:
+    marker = f"Gmail message ID: {email['id']}"
+    rows = [
+        [text_node(f"Email update: {event.event_name}")],
+        [text_node(f"Received: {email['date'].strftime('%d %b %Y %H:%M UTC')}")],
+        [text_node(f"From: {email['sender']}")],
+        [text_node(f"To: {email['recipient']}")],
+        [text_node(f"Subject: {email['subject']}")],
+        [text_node(f"Employer: {email['company'] or 'Not identified'}")],
+        [text_node(f"Role: {email['role'] or 'Not stated in this email'}")],
+        [text_node(f"Status updated to {event.target_status}. " if status_changed else f"Current status remains unchanged. "), text_node(event.reason)],
+        [text_node("Evidence: "), text_node("Open email in Gmail", email["gmail_url"])],
+        [text_node(marker)],
+    ]
+    jira_json(base, auth, f"issue/{urllib.parse.quote(issue_key)}/comment", method="POST", body={"body": make_adf(rows)})
+
+
+def attachment_names(issue: dict[str, Any]) -> set[str]:
+    return {str(item.get("filename", "")) for item in issue.get("fields", {}).get("attachment", []) or []}
+
+
+def upload_pdf(base: str, auth: dict[str, str], issue_key: str, filename: str, data: bytes) -> None:
+    boundary = "----gmail-jira-sync-" + base64.urlsafe_b64encode(os.urandom(18)).decode("ascii").rstrip("=")
+    safe_filename = filename.replace('"', "_").replace("\r", "_").replace("\n", "_")
+    body = (
+        f"--{boundary}\r\n"
+        f'Content-Disposition: form-data; name="file"; filename="{safe_filename}"\r\n'
+        "Content-Type: application/pdf\r\n\r\n"
+    ).encode("utf-8") + data + f"\r\n--{boundary}--\r\n".encode("ascii")
+    headers = dict(auth)
+    headers.update({"X-Atlassian-Token": "no-check", "Content-Type": f"multipart/form-data; boundary={boundary}"})
+    url = f"{base}/rest/api/3/issue/{urllib.parse.quote(issue_key)}/attachments"
+    status, _, _ = http_request(url, method="POST", headers=headers, data=body)
+    if status not in (200, 201):
+        raise SafeRequestError(f"Jira attachment upload failed with status {status}")
+
+
+def transition_issue(base: str, auth: dict[str, str], issue_key: str, target_status: str) -> bool:
+    result = jira_json(base, auth, f"issue/{urllib.parse.quote(issue_key)}/transitions")
+    transitions = result.get("transitions", [])
+    match = next((t for t in transitions if t.get("to", {}).get("name") == target_status), None)
+    if not match:
+        return False
+    jira_json(base, auth, f"issue/{urllib.parse.quote(issue_key)}/transitions", method="POST", body={"transition": {"id": match["id"]}})
+    return True
+
+
+def create_issue(
+    base: str,
+    auth: dict[str, str],
+    project: str,
+    email: dict[str, Any],
+    event: EmailEvent,
+    review_reason: str = "",
+) -> dict[str, Any]:
+    company = email["company"] or "Employer to verify"
+    role = email["role"] or ("Application update (role to verify)" if review_reason else "Job application (role not stated)")
+    summary = f"{company} — {role}"
+    if review_reason:
+        summary += f" ({email['date'].strftime('%d %b %Y')})"
+    description_lines = [
+        f"Employer: {email['company'] or 'Not identified in this email'}",
+        f"Role: {email['role'] or 'Not stated in the employer email; not inferred.'}",
+        f"Email event: {event.event_name}",
+        f"Received: {email['date'].strftime('%Y-%m-%d %H:%M UTC')}",
+        f"Gmail message ID: {email['id']}",
+    ]
+    if review_reason:
+        description_lines.append(f"Manual review required: {review_reason}")
+    paragraphs = [[text_node(line)] for line in description_lines]
+    paragraphs.append([text_node("Evidence: "), text_node("Open email in Gmail", email["gmail_url"])])
+    result = jira_json(base, auth, "issue", method="POST", body={
+        "fields": {
+            "project": {"key": project},
+            "issuetype": {"name": "Task"},
+            "summary": summary[:250],
+            "description": make_adf(paragraphs),
+            **({"labels": ["email-needs-review"]} if review_reason else {}),
+        }
+    })
+    key = result.get("key")
+    if not key:
+        raise SafeRequestError("Jira did not return the created issue key")
+    return {"key": key, "fields": {"summary": summary, "description": make_adf(paragraphs), "status": {"name": ""}, "attachment": [], "statuscategorychangedate": ""}}
+
+
+def issue_has_message(issue: dict[str, Any], comments: list[dict[str, Any]], email: dict[str, Any]) -> bool:
+    message_id = email["id"]
+    for comment in comments:
+        comment_text = adf_to_text(comment.get("body", {}))
+        if message_id and message_id in comment_text:
+            return True
+        if email["gmail_url"] and email["gmail_url"] in comment_text:
+            same_subject = normalize(email["subject"]) in normalize(comment_text)
+            date_tokens = (email["date"].strftime("%Y-%m-%d"), email["date"].strftime("%d %b %Y"))
+            same_date = any(token in comment_text for token in date_tokens)
+            if same_subject and same_date:
+                return True
+    return False
+
+
+def state_path() -> Path:
+    return Path(os.environ.get("GMAIL_STATE_PATH", ".gmail-jira-state/state.json"))
+
+
+def find_search_start(now: datetime) -> datetime:
+    force_days = os.environ.get("GMAIL_FORCE_LOOKBACK_DAYS", "").strip()
+    try:
+        initial_days = max(1, min(3650, int(force_days))) if force_days else max(1, min(3650, int(os.environ.get("GMAIL_INITIAL_LOOKBACK_DAYS", "365"))))
+    except ValueError:
+        initial_days = 365
+    path = state_path()
+    if not force_days and path.is_file():
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+            saved = datetime.fromisoformat(str(data.get("last_sync", "")).replace("Z", "+00:00"))
+            if saved.tzinfo is None:
+                saved = saved.replace(tzinfo=timezone.utc)
+            return max(saved.astimezone(timezone.utc) - timedelta(days=1), now - timedelta(days=3650))
+        except (OSError, ValueError, json.JSONDecodeError):
+            pass
+    return now - timedelta(days=initial_days)
+
+
+def save_cursor(now: datetime) -> None:
+    path = state_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({"last_sync": now.astimezone(timezone.utc).isoformat()}, indent=2) + "\n", encoding="utf-8")
+
+
+def date_query(start: datetime) -> str:
+    # Gmail's documented date form is YYYY/MM/DD. find_search_start applies an
+    # overlap to make transient runs recoverable.
+    return f"after:{start.strftime('%Y/%m/%d')} -in:sent {GMAIL_SEARCH_TERMS}"
+
+
+def update_one_email(
+    base: str,
+    auth: dict[str, str],
+    project: str,
+    email: dict[str, Any],
+    issues: list[dict[str, Any]],
+    counts: dict[str, int],
+) -> None:
+    event: EmailEvent | None = email["event"]
+    if not event:
+        counts["ignored"] += 1
+        return
+
+    # Match known company names in the tracker before using the email signature.
+    email["company"] = find_company(f"{email['subject']}\n{email['body']}", email["sender"], issues)
+    issue = select_issue(email, issues)
+    if issue is None:
+        company_count = sum(normalize(str(i.get("fields", {}).get("summary", ""))).startswith(normalize(email["company"])) for i in issues)
+        review_reason = ""
+        if not email["company"]:
+            review_reason = "The employer could not be identified reliably from the sender, subject, or signature."
+        elif company_count:
+            review_reason = "Several roles for this employer are tracked, but this email does not state a role that can be matched safely."
+        issue = create_issue(base, auth, project, email, event, review_reason)
+        issues.insert(0, issue)
+        counts["created"] += 1
+        if review_reason:
+            counts["needs_review"] += 1
+        # The default project status is not assumed; transition explicitly.
+        transitioned = transition_issue(base, auth, issue["key"], event.target_status)
+        issue["fields"]["status"] = {"name": event.target_status if transitioned else ""}
+        issue["fields"]["statuscategorychangedate"] = email["date"].isoformat() if transitioned else ""
+        if transitioned:
+            counts["status_updated"] += 1
+
+    issue_key = issue.get("key", "")
+    if not issue_key:
+        counts["needs_review"] += 1
+        return
+    comments = get_issue_comments(base, auth, issue_key)
+    filename = f"gmail-{email['thread_id']}-{email['id']}-evidence.pdf"
+    pdf_exists = filename in attachment_names(issue)
+    if issue_has_message(issue, comments, email):
+        if not pdf_exists:
+            pdf = build_pdf(email, event)
+            upload_pdf(base, auth, issue_key, filename, pdf)
+            counts["pdf_attached"] += 1
+        counts["already_recorded"] += 1
+        return
+
+    fields = issue.get("fields", {})
+    current_status = str(fields.get("status", {}).get("name", ""))
+    changed_at = str(fields.get("statuscategorychangedate", "") or "")
+    status_changed = False
+    if current_status != event.target_status:
+        may_change = True
+        if changed_at:
+            try:
+                status_date = datetime.fromisoformat(changed_at.replace("Z", "+00:00"))
+                if status_date.tzinfo is None:
+                    status_date = status_date.replace(tzinfo=timezone.utc)
+                may_change = email["date"] >= status_date.astimezone(timezone.utc)
+            except ValueError:
+                may_change = False
+        if may_change:
+            status_changed = transition_issue(base, auth, issue_key, event.target_status)
+            if status_changed:
+                fields["status"] = {"name": event.target_status}
+                fields["statuscategorychangedate"] = email["date"].isoformat()
+                counts["status_updated"] += 1
+
+    add_comment(base, auth, issue_key, email, event, status_changed)
+    counts["commented"] += 1
+
+    if not pdf_exists:
+        pdf = build_pdf(email, event)
+        upload_pdf(base, auth, issue_key, filename, pdf)
+        counts["pdf_attached"] += 1
+
+
+def main() -> int:
+    now = datetime.now(timezone.utc)
+    gmail_token = get_google_access_token()
+    # Validate Gmail access without logging mailbox details.
+    gmail_get("profile", gmail_token)
+    base, auth = jira_client()
+    project = os.environ.get("JIRA_PROJECT_KEY", DEFAULT_PROJECT_KEY).strip()
+    # Validate Jira auth, while keeping returned account details out of logs.
+    jira_json(base, auth, "myself")
+
+    start = find_search_start(now)
+    query = date_query(start)
+    message_refs = list_gmail_messages(gmail_token, query)
+    detailed: list[dict[str, Any]] = []
+    for ref in message_refs:
+        if not ref.get("id"):
+            continue
+        message = gmail_get(f"messages/{urllib.parse.quote(ref['id'])}", gmail_token, {"format": "full"})
+        data = email_match_data(message)
+        if data["event"]:
+            detailed.append(data)
+    detailed.sort(key=lambda item: item["date"])
+
+    issues = fetch_jira_issues(base, auth, project)
+    counts = {"emails_seen": len(message_refs), "classified": len(detailed), "created": 0, "status_updated": 0, "commented": 0, "pdf_attached": 0, "already_recorded": 0, "needs_review": 0, "ignored": len(message_refs) - len(detailed)}
+    for email in detailed:
+        update_one_email(base, auth, project, email, issues, counts)
+
+    save_cursor(now)
+    summary = "\n".join(f"- **{label}:** {counts[key]}" for key, label in (
+        ("emails_seen", "Candidate email messages scanned"),
+        ("classified", "Recognized employer updates"),
+        ("created", "Jira cards created"),
+        ("status_updated", "Jira statuses updated"),
+        ("commented", "Jira comments added"),
+        ("pdf_attached", "PDF proofs attached"),
+        ("already_recorded", "Already recorded / skipped"),
+        ("needs_review", "Require manual review"),
+    ))
+    summary_path = os.environ.get("GITHUB_STEP_SUMMARY", "")
+    if summary_path:
+        with open(summary_path, "a", encoding="utf-8") as summary_file:
+            summary_file.write("## Gmail → Jira sync\n\n" + summary + "\n")
+    print("Gmail → Jira sync completed.")
+    print("\n".join(line.replace("**", "") for line in summary.splitlines()))
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        raise SystemExit(main())
+    except (RuntimeError, SafeRequestError) as exc:
+        print(f"Gmail → Jira sync stopped safely: {exc}", file=sys.stderr)
+        raise SystemExit(1)

@@ -1,0 +1,61 @@
+name: Gmail to Jira application sync
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+    inputs:
+      force_lookback_days:
+        description: "Optional one-time lookback window (for example 30 or 365); leave blank to resume from the saved cursor"
+        required: false
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gmail-jira-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    name: Read employer updates and sync Jira evidence
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Restore private sync cursor
+        uses: actions/cache@v4
+        with:
+          path: .gmail-jira-state
+          key: gmail-jira-state-${{ runner.os }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            gmail-jira-state-${{ runner.os }}-
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install PDF support and Unicode fonts
+        run: |
+          sudo apt-get install -y fonts-dejavu-core
+          python -m pip install --upgrade pip
+          pip install -r requirements-gmail-sync.txt
+
+      - name: Sync Gmail updates into Jira
+        env:
+          GMAIL_CLIENT_ID: ${{ secrets.GMAIL_CLIENT_ID }}
+          GMAIL_CLIENT_SECRET: ${{ secrets.GMAIL_CLIENT_SECRET }}
+          GMAIL_REFRESH_TOKEN: ${{ secrets.GMAIL_REFRESH_TOKEN }}
+          JIRA_EMAIL: ${{ secrets.JIRA_EMAIL }}
+          JIRA_API_TOKEN: ${{ secrets.JIRA_API_TOKEN }}
+          JIRA_BASE_URL: https://pegasovich.atlassian.net
+          JIRA_PROJECT_KEY: JA
+          GMAIL_INITIAL_LOOKBACK_DAYS: "365"
+          GMAIL_FORCE_LOOKBACK_DAYS: ${{ inputs.force_lookback_days || '' }}
+          GMAIL_STATE_PATH: .gmail-jira-state/state.json
+        run: python gmail_jira_sync.py

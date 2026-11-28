@@ -21,6 +21,7 @@ tracker.log
 .pytest_cache/
 .coverage
 htmlcov/
+.gmail-jira-state/
 
 # Local exports
 *.csv

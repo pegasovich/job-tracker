@@ -187,6 +187,12 @@ Every `git push` and Pull Request automatically triggers the test pipeline:
 3. Runs all **351 tests** with coverage collection (`pytest --cov=. --cov-report=term-missing`).
 4. Enforces the Quality Gate before merging.
 
+### Gmail → Jira Application Updates
+
+The separate [`gmail_jira_sync.yml`](./.github/workflows/gmail_jira_sync.yml) workflow polls Gmail every 30 minutes from a GitHub-hosted runner. It recognizes clear application receipts, screening/interview invitations, assessment requests, offers, and rejections; updates matching cards in Jira project `JA`; adds an English comment with a direct Gmail link; and attaches a PDF export of the email as evidence. Telegram conversations remain manual.
+
+Set up the required Gmail OAuth and Jira API secrets using [`docs/GMAIL_JIRA_SETUP.md`](./docs/GMAIL_JIRA_SETUP.md). The workflow uses Gmail read-only access and does not store message content or message IDs in the repository.
+
 ---
 
 ## 🚀 Quick Start

@@ -1,0 +1,46 @@
+# Gmail → Jira sync
+
+The `gmail_jira_sync.yml` GitHub Actions workflow runs every 30 minutes on GitHub's hosted runner. It does not need this PC to stay on. A manual run is also available in the repository's **Actions** tab.
+
+## What it does
+
+- Reads recent incoming Gmail messages that match application, interview, assessment, offer, or rejection wording. It ignores ordinary job-alert newsletters.
+- Adds an English Jira comment with the event, date, status rationale, and a direct link to the Gmail thread.
+- Attaches a PDF export of the email headers and visible message body so a reviewer can open the evidence even without Gmail access.
+- Moves a matched application card to `Applied / Waiting`, `Screening`, `Interview`, `Assessment`, `Offer`, or `Rejected` when the email clearly supports that status.
+- Creates a Jira task if an email clearly reports an application event but cannot be tied safely to one existing role. Such cards carry the `email-needs-review` label and state exactly what could not be identified; the script does not guess.
+- Reports only aggregate counts for manual review. Email subjects, bodies, IDs, and secrets are not written to GitHub logs or repository files.
+
+Telegram messages are outside the Gmail sync. Continue moving those Jira cards manually.
+
+The first run scans up to the previous 365 days so it can backfill recent application history. Later runs use a private Actions-cache timestamp cursor with a one-day overlap, and Jira comments plus message-specific PDF filenames are checked before writing so retries do not duplicate the same update. The cached state contains only the last-run timestamp, not Gmail message IDs or message content.
+
+## One-time credentials setup
+
+The workflow needs read-only Gmail access and a Jira API token. Do not paste either token into chat or commit credentials to the repository.
+
+1. In Google Cloud, use [Personal mode setup](https://support.google.com/cloud/answer/15544987) for the Google account that owns this mailbox. Enable the Gmail API, create an OAuth client of type **Desktop app**, and download its client JSON. Personal mode is for a single account and avoids the seven-day test-token expiry that applies to external OAuth projects left in Testing.
+2. Create an Atlassian API token for `pegasovich.atlassian.net` at [Atlassian API tokens](https://id.atlassian.com/manage-profile/security/api-tokens).
+3. Authenticate GitHub CLI with repository access. From PowerShell, run `gh auth login -h github.com`; then confirm with `gh auth status`.
+4. From the repository folder, run:
+
+   ```powershell
+   python configure_github_secrets.py --google-client-file "C:\path\to\client_secret.json"
+   ```
+
+   The helper asks for the Jira API token with hidden input, opens Google's Gmail read-only consent page, validates both connections, and saves the credentials directly as repository Actions secrets. It does not print the secret values.
+
+The helper creates these repository secrets: `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET`, `GMAIL_REFRESH_TOKEN`, `JIRA_EMAIL`, and `JIRA_API_TOKEN`.
+
+## Start and backfill
+
+After secrets are saved, open **Actions → Gmail to Jira application sync → Run workflow** to start the first run immediately. The default first-run lookback is 365 days. To rescan a different period, set `force_lookback_days` to the desired number; duplicates are skipped when Jira already contains the same message ID or proof filename.
+
+The schedule is `*/30 * * * *` (every 30 minutes, UTC). GitHub can delay scheduled workflows during high load. The Gmail and Jira API requests run only on GitHub-hosted runners.
+
+## Implementation notes
+
+- Gmail OAuth requests only `https://www.googleapis.com/auth/gmail.readonly`; the script never marks messages read, labels them, archives them, or sends mail.
+- Jira REST access is limited by the rights of the Atlassian account represented by the API token; the workflow writes only to project `JA`.
+- Evidence PDFs are generated from the message headers and visible body. They are exports, not screenshots of the Gmail interface. The PDF also includes the direct Gmail thread link.
+- Google documents the Gmail API message-list query and `gmail.readonly` scope in its [Gmail API reference](https://developers.google.com/workspace/gmail/api/reference/rest/v1/users.messages/list). Google's [Personal mode setup](https://support.google.com/cloud/answer/15544987) is intended for a single-account app; its refresh tokens do not have the seven-day testing-mode expiry.
