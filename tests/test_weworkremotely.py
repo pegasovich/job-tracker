@@ -110,6 +110,11 @@ class TestWeWorkRemotelyScraper:
         jobs = scraper.parse_feed("<not valid xml>", qa_only=True)
         assert jobs == []
 
+    def test_parse_feed_rejects_doctype_entity_expansion(self):
+        scraper = WeWorkRemotelyJobScraper()
+        xxe_xml = '<?xml version="1.0"?><!DOCTYPE rss [<!ENTITY x "boom">]><rss><channel></channel></rss>'
+        assert scraper.parse_feed(xxe_xml, qa_only=True) == []
+
     def test_fetch_feed_network_error(self):
         scraper = WeWorkRemotelyJobScraper()
         with patch("urllib.request.urlopen", side_effect=urllib.error.URLError("Network down")):

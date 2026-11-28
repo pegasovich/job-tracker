@@ -86,6 +86,29 @@ class TestRemotiveScraper:
         assert is_remotive_location_eligible("United Kingdom") is False
         assert is_remotive_location_eligible("Northern Ireland") is False
         assert is_remotive_location_eligible("Netherlands, Europe") is True
+        assert is_remotive_location_eligible("Europe (excluding Ireland)") is False
+        assert is_remotive_location_eligible("Worldwide", "Remote across Europe excluding UK and Ireland.") is False
+
+    def test_parse_single_job_rejects_blocked_description_and_ireland_exclusion(self):
+        scraper = RemotiveJobScraper()
+        blocked_desc_job = {
+            "id": 9001,
+            "url": "https://remotive.com/remote-jobs/qa/9001",
+            "title": "Senior QA Engineer",
+            "company_name": "US Stealth",
+            "candidate_required_location": "Worldwide",
+            "description": "<p>Must be authorized to work in the United States. USA base pay range: $120k.</p>",
+        }
+        excluded_ireland_job = {
+            "id": 9002,
+            "url": "https://remotive.com/remote-jobs/qa/9002",
+            "title": "Senior QA Engineer",
+            "company_name": "EuroCorp",
+            "candidate_required_location": "Europe",
+            "description": "<p>Fully remote in Europe excluding Ireland.</p>",
+        }
+        assert scraper._parse_single_job(blocked_desc_job) is None
+        assert scraper._parse_single_job(excluded_ireland_job) is None
 
     def test_parse_single_job_extracts_correct_fields(self):
         scraper = RemotiveJobScraper()

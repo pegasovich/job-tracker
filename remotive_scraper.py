@@ -66,13 +66,24 @@ BLOCKED_LOCATION_PATTERNS = [
 ]
 
 
-def is_remotive_location_eligible(location: str) -> bool:
+def is_remotive_location_eligible(location: str, description: str = "") -> bool:
     """
     Check if a Remotive candidate location allows Ireland/Europe/Worldwide candidates.
-    If location is empty, assume open.
-    If it explicitly specifies an allowed region (worldwide, europe, emea, or Ireland), return True.
+    If location is empty, assume open unless Ireland is explicitly excluded.
+    If it explicitly specifies an allowed region (worldwide, europe, emea, or Ireland), return True
+    unless Ireland is explicitly excluded in location/description.
     If it only specifies a blocked region (e.g. USA, LATAM, APAC) without allowed regions, return False.
     """
+    eligibility_text = f"{location or ''} {description or ''}"
+    if re.search(
+        r"\b(?:excluding|except)\b[^.\n;]{0,40}\b(?:republic\s+of\s+)?ireland\b|"
+        r"\boutside\s+(?:the\s+)?(?:republic\s+of\s+)?ireland\b|"
+        r"\bireland\s+(?:is\s+)?(?:excluded|not\s+eligible|not\s+allowed)\b",
+        eligibility_text,
+        re.IGNORECASE,
+    ):
+        return False
+
     if not location or not location.strip():
         return True
 
@@ -166,14 +177,18 @@ class RemotiveJobScraper:
         company = (job.get("company_name") or "Unknown Company").strip()
         candidate_loc = (job.get("candidate_required_location") or "").strip()
 
-        # Location eligibility check (e.g. discard USA-only or LATAM-only)
-        if not is_remotive_location_eligible(candidate_loc):
-            return None
-
-        # Clean HTML description
+        # Clean HTML description early for eligibility and stop-pattern checks
         raw_html = job.get("description") or ""
         clean_desc = html.unescape(re.sub(r"<[^>]+>", " ", raw_html))
         clean_desc = re.sub(r"\s+", " ", clean_desc).strip()
+
+        # Location eligibility check (e.g. discard USA-only, LATAM-only, or Europe excluding Ireland)
+        if not is_remotive_location_eligible(candidate_loc, clean_desc):
+            return None
+
+        from linkedin_scraper import LinkedInJobScraper
+        if remote_only and LinkedInJobScraper.is_description_blocked(clean_desc):
+            return None
 
         # Remotive jobs are 100% remote
         workplace_type = "remote"

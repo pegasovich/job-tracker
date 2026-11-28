@@ -20,6 +20,7 @@ import xml.etree.ElementTree as ET
 from database import compute_job_fingerprint
 from jobicy_scraper import clean_html
 from linkedin_scraper import LinkedInJobScraper
+from scraper_utils import safe_fromstring
 
 logger = logging.getLogger(__name__)
 
@@ -428,7 +429,7 @@ class ArcherJobScraper:
         if limit <= 0 or not xml_text or not xml_text.strip():
             return []
         try:
-            root = ET.fromstring(xml_text)
+            root = safe_fromstring(xml_text)
         except ET.ParseError as exc:
             logger.warning("Could not parse Archer RSS XML: %s", exc)
             return []

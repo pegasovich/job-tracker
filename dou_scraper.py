@@ -5,12 +5,13 @@ Extracts structured JobPostings via official RSS feed.
 
 import urllib.request
 import urllib.parse
-import xml.etree.ElementTree as ET
 import re
 import html
 import random
 import logging
 from typing import List, Dict, Optional
+
+from scraper_utils import safe_fromstring
 
 logger = logging.getLogger(__name__)
 
@@ -58,7 +59,7 @@ class DouJobScraper:
     def parse_feed(self, xml_content: str, limit: int = 50) -> List[Dict[str, str]]:
         jobs = []
         try:
-            root = ET.fromstring(xml_content)
+            root = safe_fromstring(xml_content)
         except Exception as e:
             logger.error(f"Failed to parse XML from DOU: {e}")
             return []

@@ -299,11 +299,25 @@ def process_linkedin_jobs(
         if db.is_seen(job_id):
             continue
 
-        # Level 0: Validate role title locally (0 HTTP requests)
-        if not scraper.is_qa_title(job.get("title", "")):
+        title = job.get("title", "")
+
+        # Level 0: Validate role title & domestic Polish/evaluator filters locally (0 HTTP requests)
+        if LinkedInJobScraper.is_non_software_quality_evaluation_role(title, ""):
+            logger.info(f"🚫 [НЕ QA РОЛЬ] Отклонена по названию: '{title}' @ {job['company']}")
+            filtered_count += 1
+            db.add_job(job)
+            continue
+
+        if not scraper.is_qa_title(title):
             logger.info(
-                f"🚫 [НЕ QA РОЛЬ] Отклонена по названию: '{job['title']}' @ {job['company']}"
+                f"🚫 [НЕ QA РОЛЬ] Отклонена по названию: '{title}' @ {job['company']}"
             )
+            filtered_count += 1
+            db.add_job(job)
+            continue
+
+        if getattr(config, "EXCLUDE_POLISH_DOMESTIC_ROLES", True) and is_polish_domestic_title(title):
+            logger.info(f"🚫 [ПОЛЬСКИЙ РЫНОК] Отклонена по названию: '{title}' @ {job['company']}")
             filtered_count += 1
             db.add_job(job)
             continue
@@ -339,6 +353,22 @@ def process_linkedin_jobs(
                 f"⏳ Пропускаем вакансию '{job['title']}' @ {job['company']} из-за лимита 429 LinkedIn "
                 "(дальнейшие запросы описаний в этом запуске остановлены)."
             )
+            continue
+
+        if LinkedInJobScraper.is_non_software_quality_evaluation_role(title, full_desc):
+            logger.info(
+                f"🚫 [ОЦЕНКА КОНТЕНТА] Отклонена по описанию: {job['title']} @ {job['company']}"
+            )
+            filtered_count += 1
+            db.add_job(job)
+            continue
+
+        if config.has_non_allowed_language_requirement(f"{title} {full_desc}"):
+            logger.info(
+                f"🚫 [ЯЗЫКОВОЕ ТРЕБОВАНИЕ] Отклонена по описанию: {job['title']} @ {job['company']}"
+            )
+            filtered_count += 1
+            db.add_job(job)
             continue
 
         snippet = full_desc[:350].rstrip() + "..." if len(full_desc) > 350 else full_desc

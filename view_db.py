@@ -17,6 +17,8 @@ import sqlite3
 import sys
 from pathlib import Path
 
+from scraper_utils import is_safe_http_url
+
 # Ensure UTF-8 output on Windows
 if sys.platform == "win32":
     if sys.stdout and hasattr(sys.stdout, "encoding") and sys.stdout.encoding.lower() != "utf-8":
@@ -173,8 +175,8 @@ def export_html(output_file: str = "jobs_seen.html"):
         safe_company = html.escape(company or "—")
         safe_loc = html.escape(location or "—")
         safe_url = (url or "").strip()
-        if safe_url.startswith(("http://", "https://")):
-            url_link = f'<a href="{html.escape(safe_url)}" target="_blank" rel="noopener noreferrer">Открыть ↗</a>'
+        if is_safe_http_url(safe_url):
+            url_link = f'<a href="{html.escape(safe_url, quote=True)}" target="_blank" rel="noopener noreferrer">Открыть ↗</a>'
         else:
             url_link = "—"
 

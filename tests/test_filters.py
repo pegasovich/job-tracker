@@ -1075,4 +1075,63 @@ class TestLinkedInRotationAndDetailGuards:
         assert memory_db.is_seen("402") is True
         notifier.send_job_alert.assert_called_once()
 
+    @patch("main.time.sleep", return_value=None)
+    def test_linkedin_jobs_rejects_polish_titles_evaluators_and_foreign_languages(
+        self, mock_sleep, memory_db, linkedin_scraper
+    ):
+        from main import process_linkedin_jobs
+
+        jobs = [
+            {
+                "id": "501",
+                "title": "Tester Manualny",
+                "company": "EuroShop",
+                "location": "Europe",
+                "url": "https://www.linkedin.com/jobs/view/501",
+            },
+            {
+                "id": "502",
+                "title": "QA Engineer",
+                "company": "DACH Corp",
+                "location": "Europe",
+                "url": "https://www.linkedin.com/jobs/view/502",
+            },
+            {
+                "id": "503",
+                "title": "QA Engineer",
+                "company": "Content Eval",
+                "location": "Europe",
+                "url": "https://www.linkedin.com/jobs/view/503",
+            },
+        ]
+
+        descriptions = {
+            "502": "Fully remote across Europe. Fluency in German is required for this role.",
+            "503": "Fully remote role for search quality evaluators doing query annotation and data labeling.",
+        }
+        notifier = MagicMock()
+        with patch.object(
+            linkedin_scraper,
+            "get_job_description",
+            side_effect=lambda job_id: descriptions[job_id],
+        ) as mock_desc:
+            new_cnt, filtered_cnt = process_linkedin_jobs(
+                jobs=jobs,
+                location="Europe",
+                scraper=linkedin_scraper,
+                db=memory_db,
+                notifier=notifier,
+                dry_run=False,
+                max_detail_fetches=8,
+            )
+
+        # 501 rejected locally before detail fetch; 502 & 503 rejected after detail fetch
+        assert mock_desc.call_count == 2
+        assert new_cnt == 0
+        assert filtered_cnt == 3
+        assert memory_db.is_seen("501") is True
+        assert memory_db.is_seen("502") is True
+        assert memory_db.is_seen("503") is True
+        notifier.send_job_alert.assert_not_called()
+
 

@@ -27,6 +27,7 @@ This file gives coding agents (Codex, Antigravity, Cursor, Claude Code, Copilot)
 | `telegram_notifier.py` | `TelegramNotifier` using Telegram Bot API HTML mode. `_SOURCE_PRESENTATIONS` maps source names to badges & link labels; escapes HTML text/URLs and adds Easy Apply screening reminder for LinkedIn alerts. |
 | `linkedin_scraper.py` | `LinkedInJobScraper` (Guest API `seeMoreJobPostings` + `jobPosting/{id}`), adaptive 429 retry (`LINKEDIN_MAX_RETRIES=1`), title/geo/workplace classifiers reused across all scrapers. |
 | `*_scraper.py` | Provider scrapers. **Enabled:** `djinni_scraper.py`, `dou_scraper.py`, `arbeitnow_scraper.py`, `greenhouse_scraper.py`, `lever_scraper.py`, `ashby_scraper.py`, `workable_scraper.py`, `smartrecruiters_scraper.py`, `himalayas_scraper.py`, `remotive_scraper.py`, `weworkremotely_scraper.py`, `jobicy_scraper.py`, `remoteok_scraper.py`, `workremotely_eu_scraper.py`, `techjobs_ie_scraper.py`, `workingnomads_scraper.py`, `irish_agencies_scraper.py` (`ReperioJobScraper`, `RealTimeJobScraper`, `ArcherJobScraper`). **Disabled (`ENABLE_* = False`):** `nofluff_scraper.py`, `justjoin_scraper.py`, `adzuna_scraper.py`. |
+| `scraper_utils.py` | Shared security helpers for external feeds (`safe_fromstring` blocking DTD/XXE payloads, `is_safe_http_url` validating `http://`/`https://` links). |
 | `view_db.py` | CLI inspector (`--limit`, `--search`, `--csv`, `--html`) for `jobs_seen.db`. |
 | `chrome-extension/` | Manifest V3 extension: `background.js` (Gemini API cover letters), `content.js` / `content.css` (DOU/Djinni/LinkedIn/ATS button injection), `popup.html` / `popup.js`, `universal-autofill.js` (frame-aware contact/address autofill), `tests/universal-autofill.test.js`, `tests/ai-prompts.test.js`. |
 | `.github/workflows/tracker_cron.yml` | Cloud runner triggered via `workflow_dispatch` every ~30 min (external scheduler). Runs `python main.py` and merges/commits `jobs_seen.db` back to `main` (`[skip ci]`). |
@@ -34,7 +35,7 @@ This file gives coding agents (Codex, Antigravity, Cursor, Claude Code, Copilot)
 | `gmail_jira_sync.py` | Gmail message classification, Jira matching/status updates, direct Gmail links, and PDF proof attachments. |
 | `configure_github_secrets.py` | One-time local OAuth consent and secure `gh secret set` helper; never prints credentials. |
 | `.github/workflows/tests.yml` | CI quality gate on push/PR: runs `node --test chrome-extension/tests/*.test.js` and `pytest --cov=. --cov-report=term-missing`. |
-| `tests/` | Pytest suite (397 tests). `conftest.py` provides `memory_db`, `sample_job`, `linkedin_scraper`, and `notifier_*` fixtures. |
+| `tests/` | Pytest suite (407 tests). `conftest.py` provides `memory_db`, `sample_job`, `linkedin_scraper`, and `notifier_*` fixtures. |
 
 ---
 
@@ -74,7 +75,7 @@ This file gives coding agents (Codex, Antigravity, Cursor, Claude Code, Copilot)
 ## 4. Common Commands
 
 ```bash
-# Run Python unit test suite (397 tests)
+# Run Python unit test suite (407 tests)
 pytest -q
 
 # Run full Python test suite with coverage (CI gate)

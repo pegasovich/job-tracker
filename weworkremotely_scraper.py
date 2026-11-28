@@ -5,12 +5,13 @@ Parses official WWR RSS feeds for curated 100% remote tech jobs.
 
 import urllib.request
 import urllib.parse
-import xml.etree.ElementTree as ET
 import re
 import html
 import random
 import logging
 from typing import List, Dict, Optional, Any
+
+from scraper_utils import safe_fromstring
 
 try:
     import config
@@ -88,7 +89,7 @@ class WeWorkRemotelyJobScraper:
     def parse_feed(self, xml_content: str, limit: int = 50, qa_only: bool = True) -> List[Dict[str, Any]]:
         jobs = []
         try:
-            root = ET.fromstring(xml_content)
+            root = safe_fromstring(xml_content)
         except Exception as e:
             logger.error(f"Failed to parse WWR RSS XML: {e}")
             return []

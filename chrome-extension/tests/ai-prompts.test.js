@@ -3,6 +3,8 @@ const assert = require("node:assert/strict");
 
 const {
   DEFAULT_RESUME_PROFILE,
+  getAvailableModels,
+  callGeminiApi,
   detectTextLanguage,
   buildCoverLetterPrompt,
   buildScreeningQuestionPrompt,
@@ -77,4 +79,43 @@ test("cleanCoverLetterResponse strips markdown fences and draft headings", () =>
 test("stripCodeFences removes outer markdown fences without altering prose", () => {
   assert.equal(stripCodeFences("```markdown\nI automated API tests with PyTest.\n```"), "I automated API tests with PyTest.");
   assert.equal(stripCodeFences("Final choice: Python and Playwright."), "Final choice: Python and Playwright.");
+});
+
+test("Gemini API requests pass API key via x-goog-api-key header instead of URL query", async () => {
+  const calls = [];
+  const originalFetch = global.fetch;
+  global.fetch = async (url, options = {}) => {
+    calls.push({ url: String(url), options });
+    if (String(url).includes(":generateContent")) {
+      return {
+        ok: true,
+        json: async () => ({
+          candidates: [{ content: { parts: [{ text: "Ready answer" }] } }]
+        })
+      };
+    }
+    return {
+      ok: true,
+      json: async () => ({
+        models: [{ name: "models/gemini-2.0-flash", supportedGenerationMethods: ["generateContent"] }]
+      })
+    };
+  };
+
+  try {
+    const models = await getAvailableModels("secret-test-key-12345");
+    assert.deepEqual(models, ["gemini-2.0-flash"]);
+
+    const reply = await callGeminiApi("secret-test-key-12345", "gemini-2.0-flash", "Hello");
+    assert.equal(reply.text, "Ready answer");
+
+    assert.equal(calls.length, 2);
+    for (const call of calls) {
+      assert.equal(call.url.includes("secret-test-key-12345"), false);
+      assert.equal(call.url.includes("?key="), false);
+      assert.equal(call.options.headers["x-goog-api-key"], "secret-test-key-12345");
+    }
+  } finally {
+    global.fetch = originalFetch;
+  }
 });

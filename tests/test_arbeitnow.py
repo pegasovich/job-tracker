@@ -269,3 +269,19 @@ class TestNonEnglishTextDetection:
         }
         parsed = scraper._parse_single_item(item, remote_only=True)
         assert parsed is None
+
+    def test_scraper_checks_language_requirement_beyond_first_500_chars(self):
+        scraper = ArbeitnowJobScraper()
+        long_english_intro = "<p>" + ("We build distributed cloud QA automation pipelines. " * 20) + "</p>"
+        item = {
+            "slug": "late-german-req-999",
+            "company_name": "EuroSaaS",
+            "title": "Senior QA Automation Engineer",
+            "description": long_english_intro + "<p>Fluency in German is required to collaborate with stakeholders.</p>",
+            "remote": True,
+            "url": "https://www.arbeitnow.com/jobs/companies/eurosaas/late-german-req-999",
+            "tags": ["QA", "Remote"],
+            "location": "Europe",
+            "created_at": 1732200000,
+        }
+        assert scraper._parse_single_item(item, remote_only=True) is None

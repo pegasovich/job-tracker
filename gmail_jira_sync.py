@@ -152,6 +152,24 @@ def is_retryable_http_error(status: int, payload: bytes) -> bool:
     return False
 
 
+class _SameHostHttpsRedirectHandler(urllib.request.HTTPRedirectHandler):
+    """Prevent Authorization headers or API calls from redirecting across hosts or to HTTP."""
+
+    def redirect_request(self, req: urllib.request.Request, fp: Any, code: int, msg: str, headers: Any, newurl: str) -> urllib.request.Request | None:
+        target = urllib.parse.urljoin(req.full_url, newurl)
+        src = urllib.parse.urlsplit(req.full_url)
+        dst = urllib.parse.urlsplit(target)
+        if dst.scheme.lower() != "https" or (dst.hostname or "").lower() != (src.hostname or "").lower() or dst.port != src.port:
+            if fp is not None:
+                fp.close()
+            raise SafeRequestError(f"{request_context(req.full_url)} blocked unsafe redirect")
+        return super().redirect_request(req, fp, code, msg, headers, target)
+
+
+_DEFAULT_URLOPEN = urllib.request.urlopen
+_SAFE_OPENER = urllib.request.build_opener(_SameHostHttpsRedirectHandler)
+
+
 def http_request(
     url: str,
     *,
@@ -161,9 +179,10 @@ def http_request(
     timeout: int = 40,
 ) -> tuple[int, bytes, dict[str, str]]:
     request = urllib.request.Request(url, data=data, headers=headers or {}, method=method)
+    open_fn = _SAFE_OPENER.open if urllib.request.urlopen is _DEFAULT_URLOPEN else urllib.request.urlopen
     for attempt in range(6):
         try:
-            with urllib.request.urlopen(request, timeout=timeout) as response:
+            with open_fn(request, timeout=timeout) as response:
                 return response.status, response.read(), dict(response.headers.items())
         except urllib.error.HTTPError as exc:
             try:
@@ -537,6 +556,8 @@ def fetch_jira_issues(base: str, auth: dict[str, str], project: str) -> list[dic
         page_token = result.get("nextPageToken", "") or ""
         if not page_token:
             break
+        if len(issues) >= 5000:
+            raise RuntimeError("Jira issue search returned more than 5,000 issues; aborting pagination")
     return issues
 
 
@@ -653,19 +674,44 @@ def is_ignored_message(message: dict[str, Any], headers: dict[str, str]) -> bool
     return False
 
 
+def strip_quoted_reply(body: str) -> str:
+    """Return the visible latest reply portion of an email before quoted thread history."""
+    if not body:
+        return ""
+    quote_header_re = re.compile(
+        r"^(?:on\s+.{5,120}\s+wrote:\s*|\d{4}[-/]\d{2}[-/]\d{2}.{0,80}wrote:\s*|-{2,}\s*(?:original message|forwarded message)\s*-{2,}\s*)$",
+        re.IGNORECASE,
+    )
+    kept: list[str] = []
+    lines = body.splitlines()
+    for idx, line in enumerate(lines):
+        stripped = line.strip()
+        if quote_header_re.match(stripped) and any(item.strip() for item in kept):
+            break
+        if stripped.startswith("From:") and any(item.strip() for item in kept):
+            lookahead = "\n".join(lines[idx + 1:idx + 5])
+            if re.search(r"^(?:Sent|Date|To|Subject):", lookahead, flags=re.IGNORECASE | re.MULTILINE):
+                break
+        if stripped.startswith(">") and any(item.strip() for item in kept):
+            continue
+        kept.append(line)
+    cleaned = "\n".join(kept).strip()
+    return cleaned if cleaned else body.strip()
+
+
 def email_match_data(message: dict[str, Any]) -> dict[str, Any]:
     headers = email_headers(message)
     subject = headers.get("subject", "(no subject)")
     body = email_body_text(message)
+    reply_body = strip_quoted_reply(body)
     sender = headers.get("from", "")
     received = parse_date(message)
     thread_id = str(message.get("threadId", ""))
     message_id = str(message.get("id", ""))
-    event = None if is_ignored_message(message, headers) else classify_email(subject, body)
+    event = None if is_ignored_message(message, headers) else classify_email(subject, reply_body)
     link = f"https://mail.google.com/mail/u/0/#all/{thread_id}" if thread_id else ""
-    text = f"{subject}\n{body}"
-    company = find_company(text, sender, [])
-    role = find_role(subject, body)
+    company = find_company(f"{subject}\n{reply_body}", sender, []) or find_company(f"{subject}\n{body}", sender, [])
+    role = find_role(subject, reply_body) or find_role(subject, body)
     return {
         "id": message_id,
         "thread_id": thread_id,
@@ -982,7 +1028,11 @@ def update_one_email(
         return
 
     # Match known company names in the tracker before using the email signature.
-    email["company"] = find_company(f"{email['subject']}\n{email['body']}", email["sender"], issues)
+    reply_body = strip_quoted_reply(email["body"])
+    email["company"] = (
+        find_company(f"{email['subject']}\n{reply_body}", email["sender"], issues)
+        or find_company(f"{email['subject']}\n{email['body']}", email["sender"], issues)
+    )
     issue = select_issue(email, issues)
     created_now = False
     status_changed = False

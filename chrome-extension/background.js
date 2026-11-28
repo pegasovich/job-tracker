@@ -61,8 +61,12 @@ async function getAvailableModels(apiKey) {
   }
 
   try {
-    const url = `https://generativelanguage.googleapis.com/v1beta/models?key=${apiKey}`;
-    const response = await fetch(url);
+    const url = "https://generativelanguage.googleapis.com/v1beta/models";
+    const response = await fetch(url, {
+      headers: {
+        "x-goog-api-key": apiKey
+      }
+    });
     if (!response.ok) {
       return ["gemini-2.0-flash", "gemini-1.5-flash", "gemini-1.5-pro"];
     }
@@ -292,7 +296,7 @@ function cleanErrorMessage(msg) {
 }
 
 async function callGeminiApi(apiKey, model, prompt, systemInstruction = "") {
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
 
   const payload = {
     ...(systemInstruction ? { systemInstruction: { parts: [{ text: systemInstruction }] } } : {}),
@@ -314,7 +318,8 @@ async function callGeminiApi(apiKey, model, prompt, systemInstruction = "") {
   const response = await fetch(url, {
     method: "POST",
     headers: {
-      "Content-Type": "application/json"
+      "Content-Type": "application/json",
+      "x-goog-api-key": apiKey
     },
     body: JSON.stringify(payload)
   });
@@ -481,6 +486,8 @@ CRITICAL REQUIREMENTS:
 if (typeof module !== "undefined" && module.exports) {
   module.exports = {
     DEFAULT_RESUME_PROFILE,
+    getAvailableModels,
+    callGeminiApi,
     detectTextLanguage,
     resolveResponseLanguage,
     buildCoverLetterPrompt,

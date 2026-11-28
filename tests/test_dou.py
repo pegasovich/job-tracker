@@ -75,6 +75,11 @@ class TestDouScraper:
         assert scraper.parse_feed("not valid xml <<<") == []
         assert scraper.parse_feed("<rss><other></other></rss>") == []
 
+    def test_parse_feed_rejects_xxe_doctype_payloads(self):
+        scraper = DouJobScraper()
+        xxe_xml = '<?xml version="1.0"?><!DOCTYPE lolz [<!ENTITY lol "lol">]><rss><channel><item><title>&lol;</title></item></channel></rss>'
+        assert scraper.parse_feed(xxe_xml) == []
+
     @patch("urllib.request.urlopen")
     def test_search_jobs_network_success(self, mock_urlopen):
         mock_resp = MagicMock()

@@ -130,3 +130,25 @@ class TestTelegramNotifier:
         payload = json.loads(mock_urlopen.call_args[0][0].data.decode("utf-8"))
         assert "<code>(&quot;SDET&quot; OR &quot;QA Automation&quot;) AND (&quot;Contract&quot; OR &quot;B2B&quot;)</code>" in payload["text"]
         assert 'href="https://example.com/jobs?id=1&amp;ref=tracker"' in payload["text"]
+
+    @pytest.mark.parametrize(
+        "unsafe_url",
+        [
+            "javascript:alert(1)",
+            "data:text/html,<script>alert(1)</script>",
+            "tg://resolve?domain=evil",
+            "file:///etc/passwd",
+        ],
+    )
+    @patch("urllib.request.urlopen")
+    def test_unsafe_url_schemes_are_omitted_from_telegram_links(
+        self, mock_urlopen, notifier_configured, sample_job, unsafe_url
+    ):
+        mock_resp = MagicMock()
+        mock_resp.status = 200
+        mock_urlopen.return_value.__enter__.return_value = mock_resp
+        sample_job["url"] = unsafe_url
+
+        assert notifier_configured.send_job_alert(sample_job) is True
+        payload = json.loads(mock_urlopen.call_args[0][0].data.decode("utf-8"))
+        assert "<a href=" not in payload["text"]

@@ -10,6 +10,8 @@ import html
 import logging
 from typing import Dict, Any, Optional
 
+from scraper_utils import is_safe_http_url
+
 logger = logging.getLogger(__name__)
 
 
@@ -136,8 +138,9 @@ class TelegramNotifier:
             clean_snippet = html.escape(snippet)
             msg += f"\n📝 <b>Выжимка:</b>\n<i>{clean_snippet}</i>\n"
 
-        safe_url = html.escape(url, quote=True)
-        if safe_url:
+        raw_url = (url or "").strip()
+        if is_safe_http_url(raw_url):
+            safe_url = html.escape(raw_url, quote=True)
             msg += f'\n🔗 <a href="{safe_url}">{link_text}</a>'
 
         return self.send_message(msg)

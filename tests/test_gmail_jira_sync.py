@@ -894,4 +894,47 @@ def test_update_one_email_edge_cases_and_cli_and_error_branches(monkeypatch, cap
     assert "HTTP status 401" in capsys.readouterr().err
 
 
+def test_redirect_handler_pagination_cap_and_quote_stripping(monkeypatch):
+    handler = sync._SameHostHttpsRedirectHandler()
+    req = sync.urllib.request.Request("https://pegasovich.atlassian.net/rest/api/3/myself", headers={"Authorization": "Basic abc"})
+
+    with pytest.raises(sync.SafeRequestError, match="blocked unsafe redirect"):
+        handler.redirect_request(req, None, 302, "Found", {}, "https://evil.example.com/steal")
+
+    with pytest.raises(sync.SafeRequestError, match="blocked unsafe redirect"):
+        handler.redirect_request(req, None, 302, "Found", {}, "http://pegasovich.atlassian.net/downgrade")
+
+    same_host = handler.redirect_request(req, None, 307, "Temporary Redirect", {}, "https://pegasovich.atlassian.net/rest/api/3/myself?x=1")
+    assert same_host is not None and same_host.full_url == "https://pegasovich.atlassian.net/rest/api/3/myself?x=1"
+
+    # fetch_jira_issues pagination cap > 5000
+    monkeypatch.setattr(sync, "jira_json", lambda base, auth, path, method="GET", body=None: {"issues": [{"key": f"JA-{i}"} for i in range(5000)], "nextPageToken": "next"})
+    with pytest.raises(RuntimeError, match="5,000"):
+        sync.fetch_jira_issues("https://pegasovich.atlassian.net", {}, "JA")
+
+    # Quoted history must not override an interview reply above it, while PDF body stays intact
+    reply_msg = {
+        "id": "msg-reply-2",
+        "threadId": "thr-reply-2",
+        "payload": {
+            "headers": [
+                {"name": "Subject", "value": "Re: QA Engineer"},
+                {"name": "From", "value": "recruiter@acme.com"},
+            ],
+            "mimeType": "text/plain",
+            "body": {
+                "data": _b64(
+                    "Hi, we would like to invite you to an interview next week.\n\n"
+                    "On Fri, Nov 27, 2026 at 10:00 AM, Acme wrote:\n"
+                    "> Thank you for applying. We regret to inform you that we moved forward with another candidate."
+                )
+            },
+        },
+    }
+    parsed = sync.email_match_data(reply_msg)
+    assert parsed["event"] is not None
+    assert parsed["event"].target_status == "Interview"
+    assert "moved forward with another candidate" in parsed["body"]
+
+
 

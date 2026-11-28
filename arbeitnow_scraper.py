@@ -13,6 +13,11 @@ import random
 import logging
 from typing import List, Dict, Optional, Any
 
+try:
+    import config
+except ImportError:
+    config = None
+
 logger = logging.getLogger(__name__)
 
 USER_AGENTS = [
@@ -165,6 +170,9 @@ class ArbeitnowJobScraper:
         if is_non_english_text(title, clean_desc):
             logger.debug(f"Skipping Arbeitnow non-English posting: '{title}' @ {company}")
             return None
+        if config and config.has_non_allowed_language_requirement(f"{title} {clean_desc}"):
+            logger.debug(f"Skipping Arbeitnow posting with non-English requirement: '{title}' @ {company}")
+            return None
 
         workplace_type = "remote" if is_remote else "onsite"
         location_label = f"Remote ({raw_loc})" if is_remote and raw_loc else ("Remote" if is_remote else raw_loc)
@@ -184,7 +192,7 @@ class ArbeitnowJobScraper:
         if tags:
             snippet_parts.append(f"Теги: {', '.join(tags[:6])}")
         if clean_desc:
-            snippet_parts.append(clean_desc[:250])
+            snippet_parts.append(clean_desc[:2000])
         description = " | ".join(snippet_parts) if snippet_parts else "Arbeitnow job posting"
 
         # Check for salary mentions in description or title

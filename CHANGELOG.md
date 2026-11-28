@@ -19,8 +19,20 @@ Notable project changes are recorded here.
 - Widen LinkedIn discovery from the past 24 hours to the past 7 days, retaining newest-first sorting and database deduplication.
 - Rotate LinkedIn through one location/keyword search page per half-hour Actions run across 4 compact boolean keyword groups interleaved over 3 regions (12 slots total, ~6h full cycle, up to 10 cards per page). Persist the cursor in `jobs_seen.db`, cap detail fetches (`LINKEDIN_MAX_DETAIL_FETCHES=8`), halt remaining detail requests on 429, and let other sources finish before LinkedIn's 429 retry.
 
+### Security
+
+- Escape `"` and `'` in `chrome-extension/content.js` `escapeHtml()` to eliminate attribute breakout XSS in dynamic tooltip attributes.
+- Pass Gemini API keys via the `x-goog-api-key` HTTP header (and `encodeURIComponent(model)`) instead of query-string URLs in `chrome-extension/background.js`.
+- Pin `actions/checkout`, `actions/setup-node`, and `actions/setup-python` in `.github/workflows/tests.yml` by full commit SHA with explicit `permissions: contents: read` and `timeout-minutes: 10`.
+- Add `scraper_utils.py` (`safe_fromstring` rejecting `<!DOCTYPE`/`<!ENTITY` payloads against XXE/Billion Laughs, plus `is_safe_http_url`) across `dou_scraper.py`, `weworkremotely_scraper.py`, `irish_agencies_scraper.py`, `telegram_notifier.py`, and `view_db.py`.
+- Block cross-host and HTTP-downgrade redirects in `gmail_jira_sync.py` (`_SameHostHttpsRedirectHandler`) and add a 5,000-issue pagination cap in `fetch_jira_issues()`.
+
 ### Fixed
 
+- Close `main.py` `process_linkedin_jobs()` filtering parity gap by running Polish domestic title checks, non-software content-evaluator checks, and `has_non_allowed_language_requirement()` on LinkedIn cards/descriptions.
+- Run `config.has_non_allowed_language_requirement()` on full Arbeitnow descriptions before truncating, and preserve up to 2,000 description characters (`arbeitnow_scraper.py`) for accurate fingerprinting.
+- Update `remotive_scraper.is_remotive_location_eligible()` and `_parse_single_job()` to reject `"excluding Ireland"` restrictions and `is_description_blocked()` matches.
+- Strip quoted thread history (`strip_quoted_reply`) before classifying replies and extracting employers in `gmail_jira_sync.py`, while preserving full bodies in evidence PDFs.
 - Fix `LinkedInJobScraper.detect_workplace_type()` and `is_location_blocked()` (`linkedin_scraper.py`): recognize `EMEA`, `Global`, and `Home Based - ...` remote location labels as broad remote scopes, close `HTTPError` responses deterministically, and block `Americas`-only remote postings unless a broader eligible scope is also stated.
 - Enforce full `detect_workplace_type()` checks in `GreenhouseJobScraper` (`greenhouse_scraper.py`) and `AshbyJobScraper` (`ashby_scraper.py`), plus `BLOCKED_DOMESTIC_COUNTRY_CODES` checks on Ashby `postalAddress.addressCountry` ISO codes (e.g. `GB`, `US`, `CA`), rejecting hybrid-in-description, `Americas`-only, and single-foreign-country remote roles.
 - Clean HTML markup, fix salary-range regex truncation/trailing dots, and avoid false-positive `"remote"` classification on non-`TELECOMMUTE` listings in `DjinniJobScraper` (`djinni_scraper.py`), backed by a dedicated `tests/test_djinni.py` test suite.
