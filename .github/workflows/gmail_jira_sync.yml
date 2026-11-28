@@ -1,8 +1,23 @@
 name: Gmail to Jira application sync
 
 on:
-  schedule:
-    - cron: "*/30 * * * *"
+  workflow_call:
+    inputs:
+      force_lookback_days:
+        description: "Optional one-time lookback window (for example 30 or 365); leave blank to resume from the saved cursor"
+        required: false
+        type: string
+    secrets:
+      GMAIL_CLIENT_ID:
+        required: false
+      GMAIL_CLIENT_SECRET:
+        required: false
+      GMAIL_REFRESH_TOKEN:
+        required: false
+      JIRA_EMAIL:
+        required: false
+      JIRA_API_TOKEN:
+        required: false
   workflow_dispatch:
     inputs:
       force_lookback_days:

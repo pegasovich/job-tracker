@@ -11,6 +11,16 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  gmail-jira-sync:
+    name: Sync employer email updates into Jira
+    uses: ./.github/workflows/gmail_jira_sync.yml
+    secrets:
+      GMAIL_CLIENT_ID: ${{ secrets.GMAIL_CLIENT_ID }}
+      GMAIL_CLIENT_SECRET: ${{ secrets.GMAIL_CLIENT_SECRET }}
+      GMAIL_REFRESH_TOKEN: ${{ secrets.GMAIL_REFRESH_TOKEN }}
+      JIRA_EMAIL: ${{ secrets.JIRA_EMAIL }}
+      JIRA_API_TOKEN: ${{ secrets.JIRA_API_TOKEN }}
+
   track-jobs:
     name: Execute Job Tracker & Alert
     runs-on: ubuntu-latest
