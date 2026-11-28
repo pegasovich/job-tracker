@@ -74,7 +74,7 @@ This file gives coding agents (Codex, Antigravity, Cursor, Claude Code, Copilot)
 ## 4. Common Commands
 
 ```bash
-# Run Python unit test suite (361 tests)
+# Run Python unit test suite (362 tests)
 pytest -q
 
 # Run full Python test suite with coverage (CI gate)
@@ -95,5 +95,9 @@ python main.py --test --dry-run
 
 ## 5. Git & Delivery Workflow
 
+- After each successful implementation and verification, do a documentation pass before closing the work. Review the GitHub repository **About** description, `README.md`, `AGENTS.md`, and any affected setup or feature guide; update the ones that no longer describe the shipped behavior accurately.
+- Keep the GitHub **About** description as a short summary of the project's purpose and main capabilities. Refresh it when the project scope or key capabilities change; use `README.md` and `docs/` for detailed behavior and setup instructions.
+- Update `AGENTS.md` when architecture, invariants, secrets, schedules, setup, commands, test counts, or the handoff for another agent/computer changes. Keep it actionable and never include credentials, tokens, OAuth files, or private email contents.
+- Include documentation updates with the implementation in the same commit. Before finishing, confirm the docs are committed and pushed along with the code, and mention the documentation change in the handoff.
 - Unless the user explicitly asks for read-only analysis or not to push, **always commit and push to `origin/main` automatically** once code/doc changes are verified by passing tests (`pytest -q`, plus `node --test chrome-extension/tests/universal-autofill.test.js` if `chrome-extension/` changed).
 - Before committing/pushing, run `git fetch origin` and fast-forward (`git merge --ff-only origin/main`) so automated `jobs_seen.db` commits from `tracker_cron.yml` do not cause push conflicts; stage only the intended project files explicitly.
