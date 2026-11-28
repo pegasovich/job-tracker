@@ -67,6 +67,41 @@ class SafeRequestError(RuntimeError):
     """HTTP error that does not include potentially sensitive response bodies."""
 
 
+def request_context(url: str) -> str:
+    """Return a safe service/operation label without exposing IDs or query data."""
+    parsed = urllib.parse.urlsplit(url)
+    host = (parsed.hostname or "").lower()
+    path = parsed.path.rstrip("/")
+
+    if host == "oauth2.googleapis.com":
+        return "Google OAuth token refresh"
+    if host == "gmail.googleapis.com":
+        if path.endswith("/profile"):
+            return "Gmail profile validation"
+        if path.endswith("/messages"):
+            return "Gmail message listing"
+        if "/messages/" in path:
+            return "Gmail message retrieval"
+        return "Gmail API request"
+    if host.endswith(".atlassian.net"):
+        if path.endswith("/myself"):
+            return "Jira account validation"
+        if path.endswith("/search/jql") or path.endswith("/search"):
+            return "Jira issue search"
+        if path.endswith("/attachments"):
+            return "Jira proof attachment upload"
+        if path.endswith("/transitions"):
+            return "Jira status transition"
+        if re.search(r"/issue/[^/]+/comment$", path):
+            return "Jira issue comment operation"
+        if path.endswith("/issue"):
+            return "Jira issue creation"
+        if re.search(r"/issue/[^/]+$", path):
+            return "Jira issue read"
+        return "Jira API request"
+    return "External API request"
+
+
 def http_request(
     url: str,
     *,
@@ -89,13 +124,13 @@ def http_request(
                     delay = 2 ** attempt
                 time.sleep(delay)
                 continue
-            raise SafeRequestError(f"HTTP request failed with status {exc.code}") from None
+            raise SafeRequestError(f"{request_context(url)} failed with HTTP status {exc.code}") from None
         except (urllib.error.URLError, TimeoutError) as exc:
             if attempt < 3:
                 time.sleep(2 ** attempt)
                 continue
-            raise SafeRequestError(f"HTTP request failed ({type(exc).__name__})") from None
-    raise SafeRequestError("HTTP request failed after retries")
+            raise SafeRequestError(f"{request_context(url)} failed ({type(exc).__name__})") from None
+    raise SafeRequestError(f"{request_context(url)} failed after retries")
 
 
 def json_request(url: str, *, method: str = "GET", headers: dict[str, str] | None = None, body: Any = None) -> dict[str, Any]:
