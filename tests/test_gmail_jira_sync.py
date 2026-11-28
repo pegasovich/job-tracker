@@ -5,7 +5,7 @@ import json
 import sys
 import types
 import urllib.error
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
@@ -935,6 +935,197 @@ def test_redirect_handler_pagination_cap_and_quote_stripping(monkeypatch):
     assert parsed["event"] is not None
     assert parsed["event"].target_status == "Interview"
     assert "moved forward with another candidate" in parsed["body"]
+
+
+def test_linkedin_inmail_messages_easy_apply_and_sponsored_filtering():
+    assert sync.request_context("https://api.telegram.org/bot12345:SECRET_TOKEN/sendMessage") == "Telegram Bot API"
+    assert "SECRET_TOKEN" not in sync.request_context("https://api.telegram.org/bot12345:SECRET_TOKEN/sendMessage")
+
+    li_query = sync.linkedin_date_query(datetime(2026, 11, 20, tzinfo=timezone.utc))
+    assert "-category:promotions" in li_query
+    assert "-category:social" not in li_query
+    assert "inmail-hit-reply@linkedin.com" in li_query
+
+    inmail = {
+        "id": "li-inmail-1",
+        "threadId": "li-thr-1",
+        "labelIds": ["INBOX", "CATEGORY_SOCIAL"],
+        "payload": {
+            "headers": [
+                {"name": "Subject", "value": "Katherine C. sent you an InMail"},
+                {"name": "From", "value": '"Katherine C. via LinkedIn" <inmail-hit-reply@linkedin.com>'},
+                {"name": "List-Id", "value": "<linkedin-inmail.linkedin.com>"},
+                {"name": "Precedence", "value": "list"},
+            ],
+            "mimeType": "text/plain",
+            "body": {"data": _b64("Senior SDET | Build Quality Platform @ Pleased\nHi Oleg, would love to connect.")},
+        },
+    }
+    parsed_inmail = sync.email_match_data(inmail)
+    assert parsed_inmail["event"] is not None
+    assert parsed_inmail["event"].target_status == "Screening"
+    assert parsed_inmail["event"].event_name == "LinkedIn InMail"
+    assert parsed_inmail["is_linkedin_message"] is True
+    assert parsed_inmail["recruiter"] == "Katherine C."
+    assert parsed_inmail["company"] == "Pleased"
+    assert parsed_inmail["role"] == "Senior SDET | Build Quality Platform"
+
+    sponsored = {
+        "id": "li-ad-1",
+        "threadId": "li-thr-ad",
+        "labelIds": ["INBOX", "CATEGORY_SOCIAL"],
+        "payload": {
+            "headers": [
+                {"name": "Subject", "value": "Maria Clark sent you an InMail"},
+                {"name": "From", "value": '"Maria Clark via LinkedIn" <inmail-hit-reply@linkedin.com>'},
+            ],
+            "mimeType": "text/plain",
+            "body": {"data": _b64("Sponsored · Earn $1K+ USD weekly: Side gig with flexible hours")},
+        },
+    }
+    assert sync.email_match_data(sponsored)["event"] is None
+
+    sent_reply = {
+        "id": "li-reply-1",
+        "threadId": "li-thr-1",
+        "labelIds": ["SENT"],
+        "payload": {
+            "headers": [
+                {"name": "Subject", "value": "Re: Katherine C. sent you an InMail"},
+                {"name": "From", "value": "pegasovich@gmail.com"},
+                {"name": "To", "value": '"Katherine C." <inmail-hit-reply@linkedin.com>'},
+            ],
+            "mimeType": "text/plain",
+            "body": {"data": _b64("Hi Katherine, happy to chat this week.")},
+        },
+    }
+    parsed_reply = sync.email_match_data(sent_reply)
+    assert parsed_reply["event"] is not None
+    assert parsed_reply["event"].event_name == "LinkedIn reply sent"
+    assert parsed_reply["is_linkedin_message"] is True
+
+    easy_apply = {
+        "id": "li-apply-1",
+        "threadId": "li-thr-apply",
+        "labelIds": ["INBOX", "CATEGORY_UPDATES"],
+        "payload": {
+            "headers": [
+                {"name": "Subject", "value": "Oleg, your application was sent to EuroTech"},
+                {"name": "From", "value": "LinkedIn <jobs-noreply@linkedin.com>"},
+            ],
+            "mimeType": "text/plain",
+            "body": {"data": _b64("Your application was sent to EuroTech\nSenior QA Automation Engineer\nEuroTech")},
+        },
+    }
+    parsed_apply = sync.email_match_data(easy_apply)
+    assert parsed_apply["event"] is not None
+    assert parsed_apply["event"].target_status == "Applied / Waiting"
+    assert parsed_apply["company"] == "EuroTech"
+    assert parsed_apply["role"] == "Senior QA Automation Engineer"
+    assert parsed_apply["is_linkedin_message"] is False
+
+
+def test_linkedin_message_creates_jira_card_sends_telegram_once_and_respects_age_and_errors(monkeypatch, capsys):
+    created_payloads: list[dict[str, Any]] = []
+    telegram_payloads: list[dict[str, Any]] = []
+
+    def fake_jira_json(base, auth, path, method="GET", body=None):
+        if path == "issue" and method == "POST":
+            if body is not None:
+                created_payloads.append(body)
+            return {"key": f"JA-{200 + len(created_payloads)}"}
+        if path.endswith("/transitions") and method == "GET":
+            return {"transitions": [{"id": "21", "to": {"name": "Screening"}}]}
+        return {}
+
+    def fake_json_request(url, method="GET", headers=None, body=None):
+        if "api.telegram.org" in url:
+            assert "botSUPER_SECRET_BOT_TOKEN" in url
+            if body is not None:
+                telegram_payloads.append(body)
+            return {"ok": True}
+        return {}
+
+    monkeypatch.setattr(sync, "jira_json", fake_jira_json)
+    monkeypatch.setattr(sync, "get_issue_comments", lambda base, auth, key: [])
+    monkeypatch.setattr(sync, "build_pdf", lambda email, event: b"%PDF-1.4")
+    monkeypatch.setattr(sync, "upload_pdf", lambda base, auth, key, filename, data: None)
+    monkeypatch.setattr(sync, "json_request", fake_json_request)
+    monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "SUPER_SECRET_BOT_TOKEN")
+    monkeypatch.setenv("TELEGRAM_CHAT_ID", "999888777")
+    monkeypatch.setenv("LINKEDIN_TELEGRAM_MAX_AGE_DAYS", "7")
+
+    recent_email = {
+        "id": "li-msg-new",
+        "thread_id": "li-thr-new",
+        "subject": "Vinayak Soni sent you a message",
+        "sender": '"Vinayak Soni via LinkedIn" <messages-noreply@linkedin.com>',
+        "recipient": "me@example.com",
+        "date": datetime.now(timezone.utc) - timedelta(days=1),
+        "body": "Hi Oleg, we have an SDET opening.",
+        "event": sync.EmailEvent("Screening", "LinkedIn message", "Recruiter messaged."),
+        "gmail_url": "https://mail.google.com/mail/u/0/#all/li-thr-new",
+        "company": "",
+        "role": "",
+        "is_linkedin_message": True,
+        "linkedin_kind": "message",
+        "recruiter": "Vinayak Soni",
+    }
+    issues: list[dict[str, Any]] = []
+    counts = {"created": 0, "status_updated": 0, "commented": 0, "pdf_attached": 0, "already_recorded": 0, "needs_review": 0, "telegram_sent": 0, "ignored": 0}
+
+    sync.update_one_email("https://pegasovich.atlassian.net", {}, "JA", dict(recent_email), issues, counts)
+    assert counts["created"] == 1
+    assert counts["telegram_sent"] == 1
+    assert created_payloads[0]["fields"]["labels"] == ["linkedin-message", "email-needs-review"]
+    assert created_payloads[0]["fields"]["summary"].startswith("LinkedIn (Vinayak Soni)")
+    assert "Vinayak Soni" in telegram_payloads[0]["text"]
+    assert "JA-201" in telegram_payloads[0]["text"]
+
+    # Reprocessing same already-recorded message must NOT re-send Telegram
+    issues[0]["fields"]["attachment"] = [{"filename": "gmail-li-thr-new-li-msg-new-evidence.pdf"}]
+    monkeypatch.setattr(sync, "get_issue_comments", lambda base, auth, key: [{"body": sync.make_adf([[sync.text_node("Gmail message ID: li-msg-new")]])}])
+    sync.update_one_email("https://pegasovich.atlassian.net", {}, "JA", dict(recent_email), issues, counts)
+    assert counts["already_recorded"] == 1
+    assert counts["telegram_sent"] == 1
+
+    # Old LinkedIn message (> 7 days) creates Jira card without sending Telegram
+    old_email = {
+        **recent_email,
+        "id": "li-msg-old",
+        "thread_id": "li-thr-old",
+        "gmail_url": "https://mail.google.com/mail/u/0/#all/li-thr-old",
+        "date": datetime.now(timezone.utc) - timedelta(days=20),
+        "body": "Hi Oleg, SDET role at Acme.",
+        "company": "Acme",
+        "role": "SDET",
+    }
+    monkeypatch.setattr(sync, "get_issue_comments", lambda base, auth, key: [])
+    sync.update_one_email("https://pegasovich.atlassian.net", {}, "JA", old_email, issues, counts)
+    assert counts["created"] == 2
+    assert counts["telegram_sent"] == 1
+
+    # Telegram failure does not break sync and never prints bot token
+    def fail_telegram(url, method="GET", headers=None, body=None):
+        raise sync.SafeRequestError(f"{sync.request_context(url)} failed with HTTP status 401")
+
+    monkeypatch.setattr(sync, "json_request", fail_telegram)
+    err_email = {
+        **recent_email,
+        "id": "li-msg-err",
+        "thread_id": "li-thr-err",
+        "gmail_url": "https://mail.google.com/mail/u/0/#all/li-thr-err",
+        "body": "Hi Oleg, QA Lead role at BetaCorp.",
+        "company": "BetaCorp",
+        "role": "QA Lead",
+    }
+    sync.update_one_email("https://pegasovich.atlassian.net", {}, "JA", err_email, issues, counts)
+    stderr_text = capsys.readouterr().err
+    assert counts["created"] == 3
+    assert counts["telegram_sent"] == 1
+    assert "Telegram Bot API failed with HTTP status 401" in stderr_text
+    assert "SUPER_SECRET_BOT_TOKEN" not in stderr_text
+
 
 
 

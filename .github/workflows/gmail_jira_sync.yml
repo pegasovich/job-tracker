@@ -18,6 +18,10 @@ on:
         required: false
       JIRA_API_TOKEN:
         required: false
+      TELEGRAM_BOT_TOKEN:
+        required: false
+      TELEGRAM_CHAT_ID:
+        required: false
   workflow_dispatch:
     inputs:
       force_lookback_days:
@@ -91,6 +95,8 @@ jobs:
           GMAIL_REFRESH_TOKEN: ${{ secrets.GMAIL_REFRESH_TOKEN }}
           JIRA_EMAIL: ${{ secrets.JIRA_EMAIL }}
           JIRA_API_TOKEN: ${{ secrets.JIRA_API_TOKEN }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           JIRA_BASE_URL: https://pegasovich.atlassian.net
           JIRA_PROJECT_KEY: JA
           GMAIL_INITIAL_LOOKBACK_DAYS: "365"

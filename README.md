@@ -3,7 +3,7 @@
 [![Tests & Quality Gate](https://github.com/pegasovich/job-tracker/actions/workflows/tests.yml/badge.svg)](https://github.com/pegasovich/job-tracker/actions/workflows/tests.yml)
 ![Python Version](https://img.shields.io/badge/python-3.12%20%7C%203.13-blue.svg)
 ![Test Framework](https://img.shields.io/badge/tested_with-pytest-0A9EDC.svg)
-![Test Count](https://img.shields.io/badge/tests-407%20passed-brightgreen.svg)
+![Test Count](https://img.shields.io/badge/tests-409%20passed-brightgreen.svg)
 ![Code Coverage](https://img.shields.io/badge/coverage-core%2090%25%2B-brightgreen.svg)
 ![CI/CD](https://img.shields.io/badge/CI%2FCD-GitHub%20Actions-2088FF.svg)
 
@@ -11,7 +11,7 @@ An automated, multi-source job intelligence engine engineered for **QA & SDET pr
 
 The platform continuously aggregates, parses, filters, deduplicates, and alerts on verified openings across **direct ATS systems, curated remote portals, and APIs**, eliminating recruiter noise, domestic residency restrictions, and misleading "remote" listings.
 
-Built with a production-grade **Test Automation Framework (TAF)** and an automated **CI/CD Quality Gate** (407 Python unit & parameterized tests + 12 Chrome extension Node tests) ensuring zero regressions during continuous rule tuning.
+Built with a production-grade **Test Automation Framework (TAF)** and an automated **CI/CD Quality Gate** (409 Python unit & parameterized tests + 12 Chrome extension Node tests) ensuring zero regressions during continuous rule tuning.
 
 See [AGENTS.md](./AGENTS.md) for a concise architecture & invariants guide for AI coding assistants, and the [changelog](./CHANGELOG.md) for notable fixes and updates.
 
@@ -141,7 +141,7 @@ job-tracker/
 │   ├── tests/                 # Node unit tests for universal-autofill.js
 │   ├── icons/                 # Extension icons
 │   └── README.md              # Extension installation and usage guide
-├── tests/                     # 407 Pytest unit & parameterized tests
+├── tests/                     # 409 Pytest unit & parameterized tests
 │   ├── conftest.py            # Pytest fixtures (tmp_path DB, test clients, dummy jobs)
 │   ├── test_filters.py        # Workplace/geo/Polish/rotation/guard rules
 │   ├── test_database.py       # SQLite persistence, merge_from, sync & rotation cursor tests
@@ -190,12 +190,12 @@ job-tracker/
 Every `git push` and Pull Request automatically triggers the test pipeline:
 1. Provisions an Ubuntu runner on Python 3.12.
 2. Installs runtime and testing dependencies with pip caching.
-3. Runs all **407 Python tests** with coverage collection (`pytest --cov=. --cov-report=term-missing`) and **12 Chrome extension Node tests**.
+3. Runs all **409 Python tests** with coverage collection (`pytest --cov=. --cov-report=term-missing`) and **12 Chrome extension Node tests**.
 4. Enforces the Quality Gate before merging.
 
 ### Gmail → Jira Application Updates
 
-The reusable [`gmail_jira_sync.yml`](./.github/workflows/gmail_jira_sync.yml) job runs inside `tracker_cron.yml` whenever the existing cron-job.org scheduler dispatches the tracker (every 30 minutes). It runs on GitHub-hosted infrastructure, so no computer needs to stay on and there is no separate Gmail timer. It recognizes clear application receipts, screening/interview invitations, assessment requests, offers, and rejections; updates matching cards in Jira project `JA`; adds an English comment with a direct Gmail link; and attaches a PDF export of the email as evidence. Telegram conversations remain manual.
+The reusable [`gmail_jira_sync.yml`](./.github/workflows/gmail_jira_sync.yml) job runs inside `tracker_cron.yml` whenever the existing cron-job.org scheduler dispatches the tracker (every 30 minutes). It runs on GitHub-hosted infrastructure, so no computer needs to stay on and there is no separate Gmail timer. It recognizes clear application receipts (including LinkedIn Easy Apply `"your application was sent"`), screening/interview invitations, assessment requests, offers, rejections, and LinkedIn InMail / recruiter message notifications (excluding Sponsored InMail ads and social noise); updates matching cards or creates `linkedin-message` tasks in Jira project `JA`; adds an English comment with a direct Gmail link; attaches a PDF export of the email as evidence; and sends optional Telegram alerts for recent LinkedIn messages. Direct Telegram recruiter chats remain manual.
 
 The repository Actions secrets are configured once in GitHub. A new computer needs no local Gmail OAuth file or Jira token to run the cloud workflows. Use [`docs/GMAIL_JIRA_SETUP.md`](./docs/GMAIL_JIRA_SETUP.md) only when configuring another repository or rotating credentials. The workflow uses Gmail read-only access and does not store message content or message IDs in the repository.
 
@@ -231,7 +231,7 @@ ADZUNA_APP_KEY=your_adzuna_app_key
 
 ### 3. Running the Test Suite
 ```bash
-# Run all 407 tests
+# Run all 409 tests
 pytest -q
 
 # Run with coverage report
@@ -302,7 +302,7 @@ Located in [`chrome-extension/`](./chrome-extension/): A lightweight Manifest V3
 ## 🛠 Tech Stack
 
 * **Language:** Python 3.12
-* **Testing Framework:** Pytest 9, Pytest-Cov, Unittest.Mock (407 Python automated tests) + Node test runner (12 Chrome extension tests)
+* **Testing Framework:** Pytest 9, Pytest-Cov, Unittest.Mock (409 Python automated tests) + Node test runner (12 Chrome extension tests)
 * **CI/CD:** GitHub Actions 24/7 Cloud Automation & Quality Gate
 * **Persistence:** SQLite3 (idempotent schemas, Git-backed sync via `merge_from`)
 * **Networking & Parsing:** Standard library (`urllib.request`, `html.parser`, `xml.etree.ElementTree`, `json`)
@@ -348,7 +348,7 @@ ADZUNA_APP_KEY=your_adzuna_app_key
 ### 4. Verify Local Tests
 ```bash
 pytest -q
-# Expecting: 407 passed
+# Expecting: 409 passed
 
 # If Node.js 22+ is installed, also run Chrome extension tests:
 node --test chrome-extension/tests/*.test.js

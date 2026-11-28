@@ -20,7 +20,7 @@ import urllib.parse
 import urllib.request
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
-from email.utils import parsedate_to_datetime
+from email.utils import getaddresses, parseaddr, parsedate_to_datetime
 from html.parser import HTMLParser
 from io import BytesIO
 from pathlib import Path
@@ -36,7 +36,7 @@ GMAIL_SEARCH_TERMS = (
     "{subject:application subject:interview subject:rejection subject:offer "
     "subject:assessment subject:screening subject:thank "
     "subject:відгук subject:вакансію subject:заявку "
-    '"application received" "thank you for applying" "not moving forward" '
+    '"application received" "your application was sent" "thank you for applying" "not moving forward" '
     '"unable to move forward" "regret to inform" "other candidates" "another candidate" '
     '"thank you for your interest" "screening call" "initial call" '
     '"technical assessment" "coding challenge" "take-home test" "take-home assignment" '
@@ -44,6 +44,38 @@ GMAIL_SEARCH_TERMS = (
     '"дякуємо за відгук" "не підійшли" "не готові продовжити" '
     '"співбесіда" "відмовили" "тестове завдання" "тестовое задание" '
     '"запрошуємо на співбесіду" "приглашаем на собеседование" "пропонуємо вам роботу"}'
+)
+LINKEDIN_GMAIL_QUERY_TERMS = (
+    "(from:(messages-noreply@linkedin.com OR inmail-hit-reply@linkedin.com "
+    "OR hit-reply@linkedin.com OR messaging-digest-noreply@linkedin.com) "
+    "OR to:(inmail-hit-reply@linkedin.com OR hit-reply@linkedin.com) "
+    'OR (from:linkedin.com ("your application was sent" OR "you applied for" '
+    'OR "sent you an InMail" OR "sent you a message" OR "new message from" OR "replied to")))'
+)
+LINKEDIN_MESSAGE_SENDERS = {
+    "messages-noreply@linkedin.com",
+    "inmail-hit-reply@linkedin.com",
+    "hit-reply@linkedin.com",
+    "messaging-digest-noreply@linkedin.com",
+}
+LINKEDIN_APPLICATION_SENDERS = {
+    "jobs-noreply@linkedin.com",
+}
+LINKEDIN_SPAM_OR_NOISE_PATTERNS = (
+    r"\bsponsored\s+(?:inmail|message|content)\b",
+    r"(?:^|\n)\s*sponsored\s*[·|•:-]",
+    r"\bthis is a sponsored message\b",
+    r"\bmanage\s+sponsored\s+inmail\b",
+    r"\bopt\s+out\s+of\s+sponsored\b",
+    r"\binmail\s+advertisement\b",
+    r"\bwants to connect\b",
+    r"\baccepted your invitation\b",
+    r"\bappeared in \d+ searches\b",
+    r"\bviewed your profile\b",
+    r"\bwork anniversary\b",
+    r"\bhappy birthday\b",
+    r"\btop job picks\b",
+    r"\bjobs you may be interested in\b",
 )
 
 REJECTION_PATTERNS = (
@@ -72,6 +104,7 @@ SCREENING_PATTERNS = (r"screening call", r"initial call", r"recruiter call", r"i
 INTERVIEW_PATTERNS = (r"invite you to (?:an? )?interview", r"invitation to interview", r"schedule an interview", r"interview availability", r"technical interview", r"запрошуємо на співбесіду", r"запросити на співбесіду", r"запросить на интервью", r"приглашаем на собеседование")
 APPLICATION_PATTERNS = (
     r"we received your application", r"application has been received", r"application received",
+    r"your application was sent", r"you applied (?:for|to)\b",
     r"thank you for applying", r"thank you for your application", r"thanks for applying", r"thanks for your application",
     r"received your (?:application|cv|resume)", r"ми отримали твій відгук", r"отримали вашу заявку",
     r"отримали ваш відгук", r"дякуємо за відгук", r"дякуємо за вашу заявку",
@@ -99,6 +132,8 @@ def request_context(url: str) -> str:
         if "/messages/" in path:
             return "Gmail message retrieval"
         return "Gmail API request"
+    if host == "api.telegram.org":
+        return "Telegram Bot API"
     if host.endswith(".atlassian.net"):
         if path.endswith("/myself"):
             return "Jira account validation"
@@ -443,7 +478,7 @@ IGNORED_COMPANY_CAPTURES = {
     "september", "october", "november", "december",
     "us", "you", "your", "our", "me", "we", "they", "them", "this", "that", "all",
     "team", "hiring team", "support", "talent", "hr", "recruiting", "recruitment", "careers",
-    "zoom", "google meet", "microsoft teams", "teams", "employer to verify",
+    "zoom", "google meet", "microsoft teams", "teams", "employer to verify", "linkedin",
 }
 IGNORED_EMAIL_DOMAINS = {
     "gmail", "googlemail", "yahoo", "outlook", "hotmail", "live", "icloud",
@@ -579,15 +614,20 @@ def _matches_known_company_in_body(text: str, name: str) -> bool:
 
 
 def _extract_preposition_company(chunk: str, *, allow_with_person: bool = True) -> str:
-    pattern = r"\b(?:at|with|в|у)\s+([A-Z][\w&.'-]+(?:\s+[A-Z][\w&.'-]+){0,2})"
-    for match in re.finditer(pattern, chunk):
-        if not allow_with_person:
-            prefix = chunk[max(0, match.start() - 25):match.start()].lower()
-            if re.search(r"\b(?:call|chat|meeting|interview|speak|speaking|talking|connect)\s+$", prefix) and match.group(0).lower().startswith("with "):
-                continue
-        candidate = re.split(r"[.!?\n,;]", match.group(1))[0].strip()
-        if candidate and normalize(candidate) not in IGNORED_COMPANY_CAPTURES:
-            return candidate
+    patterns = (
+        r"(?<=\s)@\s*([A-Z][\w&.'-]+(?:\s+[A-Z][\w&.'-]+){0,2})",
+        r"\b(?:was\s+)?sent\s+to\s+([A-Z][\w&.'-]+(?:\s+[A-Z][\w&.'-]+){0,2})",
+        r"\b(?:at|with|в|у)\s+([A-Z][\w&.'-]+(?:\s+[A-Z][\w&.'-]+){0,2})",
+    )
+    for pattern in patterns:
+        for match in re.finditer(pattern, chunk):
+            if not allow_with_person:
+                prefix = chunk[max(0, match.start() - 25):match.start()].lower()
+                if re.search(r"\b(?:call|chat|meeting|interview|speak|speaking|talking|connect)\s+$", prefix) and match.group(0).lower().startswith("with "):
+                    continue
+            candidate = re.split(r"[.!?\n,;]", match.group(1))[0].strip()
+            if candidate and normalize(candidate) not in IGNORED_COMPANY_CAPTURES:
+                return candidate
     return ""
 
 
@@ -598,7 +638,8 @@ def find_company(text: str, sender: str, issues: list[dict[str, Any]]) -> str:
     for issue in issues:
         summary = issue.get("fields", {}).get("summary", "")
         company = re.split(r"\s+[—–]\s+|\s+-\s+", summary, maxsplit=1)[0].strip()
-        if company and normalize(company) != "employer to verify" and company not in known:
+        norm_company = normalize(company)
+        if company and norm_company != "employer to verify" and not norm_company.startswith("linkedin ") and company not in known:
             known.append(company)
 
     header_matches = [name for name in known if len(normalize(name)) >= 3 and contains_whole_phrase(header_text, normalize(name))]
@@ -648,6 +689,8 @@ def find_role(subject: str, body: str) -> str:
         r"\brole\s+(?:of|for|as|:)\s*[\"'“]?([^\n.;,]{4,90})",
         r"(?:application|applied|applying)\s+(?:for|to)\s+(?:(?:the|our|a)\s+)?(?:(?:role|position)\s+(?:of|as)\s+)?([A-Z][^\n.;,]{3,90}?)(?:\s+(?:at|with)\s+[A-Z]|$)",
         r"(?:відгук|заявк\w*)\s+(?:на\s+)?(?:ваканс\w*|посад\w*)\s*[:—-]?\s*([^\n.;,]{4,90})",
+        r"your application was sent to [^\n]+\n+(?!your application was sent\b)([A-Z][^\n]{3,90})",
+        r"(?:^|\n|\bInMail\s*[·|•:-]\s*)([A-Z][^\n@]{3,90}?)\s+@\s+[A-Z]",
     )
     for pattern in patterns:
         match = re.search(pattern, text, flags=re.IGNORECASE)
@@ -657,14 +700,59 @@ def find_role(subject: str, body: str) -> str:
         role = role.strip(" \t\r\n\"'“”()[]-:,.!")
         role = re.sub(r"^(?:the|our)\s+", "", role, flags=re.IGNORECASE)
         role = re.sub(r"\s+(?:role|position|vacancy)$", "", role, flags=re.IGNORECASE)
-        if normalize(role) not in {"the role", "this role", "the position", "vacancy", "job", "position", "роль", "вакансія"} and len(role) >= 4:
+        if normalize(role) not in {"the role", "this role", "the position", "vacancy", "job", "position", "роль", "вакансія", "view job"} and len(role) >= 4:
             return role
     return ""
 
 
-def is_ignored_message(message: dict[str, Any], headers: dict[str, str]) -> bool:
+def sender_addresses(header_value: str) -> set[str]:
+    return {addr.strip().lower() for _, addr in getaddresses([header_value or ""]) if addr and "@" in addr}
+
+
+def sender_display_name(header_value: str) -> str:
+    name, addr = parseaddr(header_value or "")
+    cleaned = re.sub(r"\s*(?:via\s+linkedin|\(linkedin\))\s*$", "", name, flags=re.IGNORECASE).strip(" \"'")
+    return cleaned or addr
+
+
+def linkedin_email_kind(message: dict[str, Any], headers: dict[str, str], subject: str, body: str) -> str:
     labels = {str(label).upper() for label in message.get("labelIds", []) or []}
-    if labels & {"SPAM", "TRASH", "CATEGORY_PROMOTIONS", "CATEGORY_SOCIAL"}:
+    from_addrs = sender_addresses(headers.get("from", ""))
+    to_addrs = sender_addresses(headers.get("to", ""))
+    combined = f"{subject}\n{body}"
+
+    if "SENT" in labels and (to_addrs & {"inmail-hit-reply@linkedin.com", "hit-reply@linkedin.com"}):
+        return "reply_sent"
+
+    is_from_linkedin_msg = bool(from_addrs & LINKEDIN_MESSAGE_SENDERS)
+    is_from_linkedin_domain = any(addr.endswith("@linkedin.com") or addr.endswith(".linkedin.com") for addr in from_addrs)
+    is_msg_phrase = bool(
+        re.search(
+            r"\b(?:sent you an inmail|sent you a message|new message from|replied to your message|new inmail)\b",
+            combined,
+            re.IGNORECASE,
+        )
+    )
+    if is_from_linkedin_msg or (is_from_linkedin_domain and is_msg_phrase):
+        if has_pattern(combined, LINKEDIN_SPAM_OR_NOISE_PATTERNS):
+            return "noise"
+        return "inmail" if "inmail" in f"{headers.get('from', '')}\n{combined}".lower() else "message"
+
+    if is_from_linkedin_domain and re.search(r"\b(?:your application was sent|you applied (?:for|to))\b", combined, re.IGNORECASE):
+        return "easy_apply"
+
+    return ""
+
+
+def is_ignored_message(message: dict[str, Any], headers: dict[str, str], linkedin_kind: str = "") -> bool:
+    labels = {str(label).upper() for label in message.get("labelIds", []) or []}
+    if labels & {"SPAM", "TRASH", "CATEGORY_PROMOTIONS"}:
+        return True
+    if linkedin_kind == "noise":
+        return True
+    if linkedin_kind in {"message", "inmail", "reply_sent", "easy_apply"}:
+        return False
+    if labels & {"CATEGORY_SOCIAL"}:
         return True
     if headers.get("list-id", "").strip():
         return True
@@ -705,25 +793,40 @@ def email_match_data(message: dict[str, Any]) -> dict[str, Any]:
     body = email_body_text(message)
     reply_body = strip_quoted_reply(body)
     sender = headers.get("from", "")
+    recipient = headers.get("to", "")
     received = parse_date(message)
     thread_id = str(message.get("threadId", ""))
     message_id = str(message.get("id", ""))
-    event = None if is_ignored_message(message, headers) else classify_email(subject, reply_body)
+    linkedin_kind = linkedin_email_kind(message, headers, subject, reply_body)
+    is_linkedin_msg = linkedin_kind in {"inmail", "message", "reply_sent"}
+    ignored = is_ignored_message(message, headers, linkedin_kind)
+    event = None if ignored else classify_email(subject, reply_body)
+    if not ignored and event is None and is_linkedin_msg:
+        if linkedin_kind == "reply_sent":
+            event = EmailEvent("Screening", "LinkedIn reply sent", "The candidate replied in a LinkedIn recruiter conversation.")
+        elif linkedin_kind == "inmail":
+            event = EmailEvent("Screening", "LinkedIn InMail", "Recruiter or contact sent a LinkedIn InMail notification.")
+        else:
+            event = EmailEvent("Screening", "LinkedIn message", "Recruiter or contact sent a LinkedIn message notification.")
     link = f"https://mail.google.com/mail/u/0/#all/{thread_id}" if thread_id else ""
     company = find_company(f"{subject}\n{reply_body}", sender, []) or find_company(f"{subject}\n{body}", sender, [])
     role = find_role(subject, reply_body) or find_role(subject, body)
+    recruiter = sender_display_name(recipient if linkedin_kind == "reply_sent" else sender) if is_linkedin_msg else ""
     return {
         "id": message_id,
         "thread_id": thread_id,
         "subject": subject,
         "sender": sender,
-        "recipient": headers.get("to", ""),
+        "recipient": recipient,
         "date": received,
         "body": body,
         "event": event,
         "gmail_url": link,
         "company": company,
         "role": role,
+        "is_linkedin_message": is_linkedin_msg,
+        "linkedin_kind": linkedin_kind,
+        "recruiter": recruiter,
     }
 
 
@@ -932,8 +1035,16 @@ def create_issue(
     event: EmailEvent,
     review_reason: str = "",
 ) -> dict[str, Any]:
-    company = email["company"] or "Employer to verify"
-    role = email["role"] or ("Application update (role to verify)" if review_reason else "Job application (role not stated)")
+    is_linkedin_msg = bool(email.get("is_linkedin_message"))
+    recruiter = str(email.get("recruiter") or "").strip()
+    company = email["company"] or (
+        f"LinkedIn ({recruiter})" if is_linkedin_msg and recruiter else "Employer to verify"
+    )
+    role = email["role"] or (
+        str(email.get("subject") or "LinkedIn message")[:80].strip()
+        if is_linkedin_msg
+        else ("Application update (role to verify)" if review_reason else "Job application (role not stated)")
+    )
     summary = f"{company} — {role}"
     if review_reason:
         summary += f" ({email['date'].strftime('%d %b %Y')})"
@@ -944,8 +1055,15 @@ def create_issue(
         f"Received: {email['date'].strftime('%Y-%m-%d %H:%M UTC')}",
         f"Gmail message ID: {email['id']}",
     ]
+    if is_linkedin_msg and recruiter:
+        description_lines.insert(2, f"LinkedIn contact: {recruiter}")
     if review_reason:
         description_lines.append(f"Manual review required: {review_reason}")
+    labels: list[str] = []
+    if is_linkedin_msg:
+        labels.append("linkedin-message")
+    if review_reason:
+        labels.append("email-needs-review")
     paragraphs = [[text_node(line)] for line in description_lines]
     paragraphs.append([text_node("Evidence: "), text_node("Open email in Gmail", email["gmail_url"])])
     result = jira_json(base, auth, "issue", method="POST", body={
@@ -954,13 +1072,13 @@ def create_issue(
             "issuetype": {"name": "Task"},
             "summary": summary[:250],
             "description": make_adf(paragraphs),
-            **({"labels": ["email-needs-review"]} if review_reason else {}),
+            **({"labels": labels} if labels else {}),
         }
     })
     key = result.get("key")
     if not key:
         raise SafeRequestError("Jira did not return the created issue key")
-    return {"key": key, "fields": {"summary": summary, "description": make_adf(paragraphs), "status": {"name": ""}, "attachment": [], "comment": {"comments": []}, "statuscategorychangedate": ""}}
+    return {"key": key, "fields": {"summary": summary, "description": make_adf(paragraphs), "status": {"name": ""}, "attachment": [], "comment": {"comments": []}, "statuscategorychangedate": "", "labels": labels}}
 
 
 def issue_has_message(issue: dict[str, Any], comments: list[dict[str, Any]], email: dict[str, Any]) -> bool:
@@ -1012,6 +1130,72 @@ def date_query(start: datetime) -> str:
     # Gmail's documented date form is YYYY/MM/DD. find_search_start applies an
     # overlap to make transient runs recoverable.
     return f"after:{start.strftime('%Y/%m/%d')} -in:sent -category:promotions -category:social {GMAIL_SEARCH_TERMS}"
+
+
+def linkedin_date_query(start: datetime) -> str:
+    # LinkedIn message/InMail/Easy Apply alerts frequently land in Social; query
+    # trusted LinkedIn notification threads separately while blocking Promotions.
+    return f"after:{start.strftime('%Y/%m/%d')} -category:promotions {LINKEDIN_GMAIL_QUERY_TERMS}"
+
+
+def send_linkedin_telegram_alert(
+    base: str,
+    issue_key: str,
+    email: dict[str, Any],
+    event: EmailEvent,
+    current_status: str,
+) -> bool:
+    bot_token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
+    chat_id = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
+    if not bot_token or not chat_id:
+        return False
+
+    kind = email.get("linkedin_kind", "")
+    if kind == "reply_sent":
+        header = "💬 <b>LinkedIn: ваш ответ в переписке</b>"
+    elif kind == "inmail":
+        header = "💬 <b>LinkedIn InMail от рекрутера</b>"
+    else:
+        header = "💬 <b>LinkedIn сообщение</b>"
+
+    recruiter = html.escape(str(email.get("recruiter") or email.get("sender") or "LinkedIn"))
+    company = html.escape(str(email.get("company") or ""))
+    role_or_subject = html.escape(str(email.get("role") or email.get("subject") or ""))
+    reply_preview = strip_quoted_reply(str(email.get("body") or ""))
+    snippet = html.escape(reply_preview[:300].rstrip() + ("..." if len(reply_preview) > 300 else ""))
+    status_label = html.escape(current_status or event.target_status)
+
+    lines = [header, "", f"👤 <b>Контакт:</b> {recruiter}"]
+    if company:
+        lines.append(f"🏢 <b>Компания:</b> {company}")
+    if role_or_subject:
+        lines.append(f"💼 <b>Роль / Тема:</b> {role_or_subject}")
+    if issue_key:
+        jira_url = f"{base}/browse/{urllib.parse.quote(issue_key)}"
+        lines.append(f'🎫 <b>Jira:</b> <a href="{html.escape(jira_url, quote=True)}">{html.escape(issue_key)}</a> ({status_label})')
+    if snippet:
+        lines.append(f"\n📝 <b>Фрагмент:</b>\n<i>{snippet}</i>")
+    gmail_url = str(email.get("gmail_url") or "").strip()
+    if gmail_url.startswith(("https://", "http://")):
+        lines.append(f'\n🔗 <a href="{html.escape(gmail_url, quote=True)}">Открыть письмо в Gmail</a>')
+
+    payload = {
+        "chat_id": chat_id,
+        "text": "\n".join(lines),
+        "parse_mode": "HTML",
+        "disable_web_page_preview": True,
+    }
+    try:
+        json_request(
+            f"https://api.telegram.org/bot{bot_token}/sendMessage",
+            method="POST",
+            body=payload,
+        )
+        return True
+    except (SafeRequestError, RuntimeError, ValueError) as exc:
+        # request_context() omits bot tokens and URLs on Telegram errors.
+        print(f"Telegram LinkedIn alert skipped: {exc}", file=sys.stderr)
+        return False
 
 
 def update_one_email(
@@ -1104,6 +1288,17 @@ def update_one_email(
         issue.setdefault("fields", {}).setdefault("attachment", []).append({"filename": filename})
         counts["pdf_attached"] += 1
 
+    if email.get("is_linkedin_message"):
+        try:
+            max_age_days = max(1, min(365, int(os.environ.get("LINKEDIN_TELEGRAM_MAX_AGE_DAYS", "7"))))
+        except ValueError:
+            max_age_days = 7
+        age_seconds = (datetime.now(timezone.utc) - email["date"]).total_seconds()
+        if age_seconds <= max_age_days * 86400:
+            current_status_after = str(issue.get("fields", {}).get("status", {}).get("name", "") or event.target_status)
+            if send_linkedin_telegram_alert(base, issue_key, email, event, current_status_after):
+                counts["telegram_sent"] = counts.get("telegram_sent", 0) + 1
+
 
 def main() -> int:
     now = datetime.now(timezone.utc)
@@ -1116,8 +1311,14 @@ def main() -> int:
     jira_json(base, auth, "myself")
 
     start = find_search_start(now)
-    query = date_query(start)
-    message_refs = list_gmail_messages(gmail_token, query)
+    seen_ref_ids: set[str] = set()
+    message_refs: list[dict[str, str]] = []
+    for query in (date_query(start), linkedin_date_query(start)):
+        for ref in list_gmail_messages(gmail_token, query):
+            ref_id = str(ref.get("id") or "")
+            if ref_id and ref_id not in seen_ref_ids:
+                seen_ref_ids.add(ref_id)
+                message_refs.append(ref)
     detailed: list[dict[str, Any]] = []
     for ref in message_refs:
         if not ref.get("id"):
@@ -1129,7 +1330,7 @@ def main() -> int:
     detailed.sort(key=lambda item: item["date"])
 
     issues = fetch_jira_issues(base, auth, project)
-    counts = {"emails_seen": len(message_refs), "classified": len(detailed), "created": 0, "status_updated": 0, "commented": 0, "pdf_attached": 0, "already_recorded": 0, "needs_review": 0, "ignored": len(message_refs) - len(detailed)}
+    counts = {"emails_seen": len(message_refs), "classified": len(detailed), "created": 0, "status_updated": 0, "commented": 0, "pdf_attached": 0, "already_recorded": 0, "needs_review": 0, "telegram_sent": 0, "ignored": len(message_refs) - len(detailed)}
     for email in detailed:
         update_one_email(base, auth, project, email, issues, counts)
 
@@ -1141,6 +1342,7 @@ def main() -> int:
         ("status_updated", "Jira statuses updated"),
         ("commented", "Jira comments added"),
         ("pdf_attached", "PDF proofs attached"),
+        ("telegram_sent", "LinkedIn Telegram alerts sent"),
         ("already_recorded", "Already recorded / skipped"),
         ("needs_review", "Require manual review"),
     ))

@@ -6,14 +6,15 @@ For this repository, setup has already been completed and the first backfill has
 
 ## What it does
 
-- Reads recent incoming Gmail messages that match application, interview, assessment, offer, or rejection wording. It ignores ordinary job-alert newsletters.
+- Reads recent incoming Gmail messages that match application, interview, assessment, offer, or rejection wording, as well as LinkedIn Easy Apply receipts (`your application was sent`) and LinkedIn InMail / recruiter message notifications (including replies in LinkedIn email threads). It ignores ordinary job-alert newsletters, LinkedIn `Sponsored` InMail ads, and social network noise.
 - Adds an English Jira comment with the event, date, status rationale, and a direct link to the Gmail thread.
 - Attaches a PDF export of the email headers and visible message body so a reviewer can open the evidence even without Gmail access.
 - Moves a matched application card to `Applied / Waiting`, `Screening`, `Interview`, `Assessment`, `Offer`, or `Rejected` when the email clearly supports that status.
-- Creates a Jira task if an email clearly reports an application event but cannot be tied safely to one existing role. Such cards carry the `email-needs-review` label and state exactly what could not be identified; the script does not guess.
-- Reports only aggregate counts for manual review. Email subjects, bodies, IDs, and secrets are not written to GitHub logs or repository files.
+- Creates a Jira task (`linkedin-message` label for LinkedIn InMail/messages) if an email or LinkedIn message cannot be tied safely to one existing role. Unmatched cards also carry the `email-needs-review` label and state exactly what could not be identified; the script does not guess.
+- When `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` are set, sends a Telegram alert once per newly recorded LinkedIn InMail / recruiter message (within the last `LINKEDIN_TELEGRAM_MAX_AGE_DAYS`, default 7 days).
+- Reports only aggregate counts for manual review. Email subjects, bodies, IDs, bot tokens, and secrets are not written to GitHub logs or repository files.
 
-Telegram messages are outside the Gmail sync. Continue moving those Jira cards manually.
+Direct Telegram bot chats outside email notifications remain manual. Continue moving Telegram-only job conversations manually.
 
 The first run scans up to the previous 365 days so it can backfill recent application history. Later runs use a private Actions-cache timestamp cursor with a one-day overlap, and Jira comments plus message-specific PDF filenames are checked before writing so retries do not duplicate the same update. The cached state contains only the last-run timestamp, not Gmail message IDs or message content.
 

@@ -10,6 +10,7 @@ Notable project changes are recorded here.
 
 ### Added
 
+- Track LinkedIn InMail, recruiter message notifications, email thread replies, and LinkedIn Easy Apply receipts (`"your application was sent"`) in `gmail_jira_sync.py` (filtering out `Sponsored` InMail ads and network digest noise), creating/updating Jira cards in project `JA` with `linkedin-message` labels and PDF proofs, and sending deduplicated Telegram alerts for recent LinkedIn messages (`gmail_jira_sync.yml`, `tracker_cron.yml`).
 - Add `Workable` (`workable_scraper.py`) and hourly-polled `SmartRecruiters` (`smartrecruiters_scraper.py`) direct ATS integrations, expand `LEVER_COMPANIES` from 5 to 11 active boards, and add Irish contract terms (`"Daily Rate"`, `"Day Rate"`, `"FTC"`) to LinkedIn contract queries in `config.py`.
 - Add `Working Nomads` (`workingnomads_scraper.py`) and three Irish IT contract/remote agencies — `Reperio Human Capital`, `RealTime Recruitment`, and `Archer Recruitment` (`irish_agencies_scraper.py`) — with hourly polling, daily-rate extraction, and strict remote/Kerry-hybrid filtering.
 - Add `AGENTS.md` with repository map, architecture invariants, LinkedIn rotation details, and verification commands for AI assistants and GitHub contributors.
