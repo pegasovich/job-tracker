@@ -52,8 +52,10 @@ REJECTION_PATTERNS = (
     r"will not proceed", r"won't be proceeding", r"not be proceeding",
     r"decided not to proceed", r"decided not to move forward",
     r"going forward with other candidates", r"proceeding with other candidates",
+    r"(?:move|moving|moved)\s+forward\s+with\s+(?:other\s+candidates?|another\s+candidate)",
+    r"decided\s+to\s+(?:proceed|go\s+forward)\s+with\s+(?:other\s+candidates?|another\s+candidate)",
     r"pursue other candidates", r"pursuing other candidates",
-    r"moved forward with another candidate", r"chosen another candidate", r"selected another candidate",
+    r"chosen another candidate", r"selected another candidate",
     r"(?:role|position) (?:has been|was) filled",
     r"not selected", r"application was unsuccessful", r"we regret to inform",
     r"not a fit", r"not the right fit", r"not a match", r"does not meet (?:the )?requirements", r"did not meet (?:the )?requirements",
@@ -164,13 +166,17 @@ def http_request(
             with urllib.request.urlopen(request, timeout=timeout) as response:
                 return response.status, response.read(), dict(response.headers.items())
         except urllib.error.HTTPError as exc:
-            error_payload = exc.read()
+            try:
+                error_payload = exc.read()
+                exc_headers = getattr(exc, "headers", None) or {}
+            finally:
+                exc.close()
             rate_limited = exc.code == 403 and bool(
                 set(safe_error_reason(error_payload).split(", "))
                 & {"rateLimitExceeded", "userRateLimitExceeded"}
             )
             if is_retryable_http_error(exc.code, error_payload) and attempt < 5:
-                retry_after = exc.headers.get("Retry-After", "")
+                retry_after = exc_headers.get("Retry-After", "")
                 try:
                     delay = min(30, max(1, int(retry_after)))
                 except ValueError:
@@ -278,14 +284,16 @@ class VisibleHtmlParser(HTMLParser):
         super().__init__(convert_charrefs=True)
         self.output: list[str] = []
         self.skip_depth = 0
-        self.links: list[str] = []
+        self.links: list[tuple[str | None, list[str]]] = []
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         attrs_map = dict(attrs)
         if tag in ("script", "style", "head"):
             self.skip_depth += 1
-        elif not self.skip_depth and tag == "a" and attrs_map.get("href"):
-            self.links.append(str(attrs_map["href"]))
+        elif not self.skip_depth and tag == "a":
+            href = (attrs_map.get("href") or "").strip()
+            usable_href = href if href and not href.lower().startswith(("mailto:", "tel:", "#")) else None
+            self.links.append((usable_href, []))
         elif not self.skip_depth and tag in ("br", "p", "div", "li", "tr", "blockquote"):
             self.output.append("\n")
 
@@ -295,11 +303,17 @@ class VisibleHtmlParser(HTMLParser):
         elif not self.skip_depth and tag in ("p", "div", "li", "tr", "blockquote"):
             self.output.append("\n")
         elif not self.skip_depth and tag == "a" and self.links:
-            self.output.append(f" ({self.links.pop()})")
+            href, label_parts = self.links.pop()
+            if href:
+                label = "".join(label_parts).strip()
+                if href not in label:
+                    self.output.append(f" ({href})")
 
     def handle_data(self, data: str) -> None:
         if not self.skip_depth:
             self.output.append(data)
+            if self.links:
+                self.links[-1][1].append(data)
 
 
 def payload_bodies(payload: dict[str, Any]) -> tuple[list[str], list[str]]:
@@ -307,6 +321,8 @@ def payload_bodies(payload: dict[str, Any]) -> tuple[list[str], list[str]]:
     rich: list[str] = []
 
     def visit(part: dict[str, Any]) -> None:
+        if str(part.get("filename", "") or "").strip():
+            return
         mime = str(part.get("mimeType", "")).lower()
         body = part.get("body", {}) or {}
         decoded = decode_gmail_data(body.get("data", ""))
@@ -404,6 +420,11 @@ IGNORED_COMPANY_CAPTURES = {
     "our company", "this time", "best regards", "kind regards", "warm regards",
     "another candidate", "other candidates", "the team", "the role", "your application",
     "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday",
+    "january", "february", "march", "april", "may", "june", "july", "august",
+    "september", "october", "november", "december",
+    "us", "you", "your", "our", "me", "we", "they", "them", "this", "that", "all",
+    "team", "hiring team", "support", "talent", "hr", "recruiting", "recruitment", "careers",
+    "zoom", "google meet", "microsoft teams", "teams", "employer to verify",
 }
 IGNORED_EMAIL_DOMAINS = {
     "gmail", "googlemail", "yahoo", "outlook", "hotmail", "live", "icloud",
@@ -499,6 +520,8 @@ def jira_json(base: str, auth: dict[str, str], path: str, *, method: str = "GET"
 
 
 def fetch_jira_issues(base: str, auth: dict[str, str], project: str) -> list[dict[str, Any]]:
+    if not re.fullmatch(r"[A-Z][A-Z0-9_]{0,20}", project):
+        raise RuntimeError("Invalid JIRA_PROJECT_KEY format")
     issues: list[dict[str, Any]] = []
     page_token = ""
     while True:
@@ -522,17 +545,48 @@ def get_issue_comments(base: str, auth: dict[str, str], issue_key: str) -> list[
     return result.get("comments", [])
 
 
+def _matches_known_company_in_body(text: str, name: str) -> bool:
+    norm_name = normalize(name)
+    if len(norm_name) < 3:
+        return False
+    if " " in norm_name or len(norm_name) >= 6:
+        return contains_whole_phrase(normalize(text), norm_name)
+    # Short single-word company names (e.g. Wise, Meta, Check) require an
+    # uppercase letter in the original text so ordinary English words do not hijack.
+    pattern = rf"(?<!\w){re.escape(norm_name)}(?!\w)"
+    return any(any(ch.isupper() for ch in match.group(0)) for match in re.finditer(pattern, text, flags=re.IGNORECASE))
+
+
+def _extract_preposition_company(chunk: str, *, allow_with_person: bool = True) -> str:
+    pattern = r"\b(?:at|with|в|у)\s+([A-Z][\w&.'-]+(?:\s+[A-Z][\w&.'-]+){0,2})"
+    for match in re.finditer(pattern, chunk):
+        if not allow_with_person:
+            prefix = chunk[max(0, match.start() - 25):match.start()].lower()
+            if re.search(r"\b(?:call|chat|meeting|interview|speak|speaking|talking|connect)\s+$", prefix) and match.group(0).lower().startswith("with "):
+                continue
+        candidate = re.split(r"[.!?\n,;]", match.group(1))[0].strip()
+        if candidate and normalize(candidate) not in IGNORED_COMPANY_CAPTURES:
+            return candidate
+    return ""
+
+
 def find_company(text: str, sender: str, issues: list[dict[str, Any]]) -> str:
-    normalized_text = normalize(f"{text}\n{sender}")
+    first_line = text.splitlines()[0] if text else ""
+    header_text = normalize(f"{first_line}\n{sender}")
     known: list[str] = []
     for issue in issues:
         summary = issue.get("fields", {}).get("summary", "")
         company = re.split(r"\s+[—–]\s+|\s+-\s+", summary, maxsplit=1)[0].strip()
-        if company and company not in known:
+        if company and normalize(company) != "employer to verify" and company not in known:
             known.append(company)
-    matches = [name for name in known if len(normalize(name)) >= 3 and contains_whole_phrase(normalized_text, normalize(name))]
-    if matches:
-        return max(matches, key=lambda value: len(normalize(value)))
+
+    header_matches = [name for name in known if len(normalize(name)) >= 3 and contains_whole_phrase(header_text, normalize(name))]
+    if header_matches:
+        return max(header_matches, key=lambda value: len(normalize(value)))
+
+    body_matches = [name for name in known if _matches_known_company_in_body(text, name)]
+    if body_matches:
+        return max(body_matches, key=lambda value: len(normalize(value)))
 
     signature_patterns = (
         r"(?:recruiting team|recruitment team|talent acquisition team|рекрутинг команда|команда рекрутингу)\s+([\w&.'-]+(?:\s+[\w&.'-]+){0,3})",
@@ -545,11 +599,13 @@ def find_company(text: str, sender: str, issues: list[dict[str, Any]]) -> str:
             if normalize(candidate) not in IGNORED_COMPANY_CAPTURES:
                 return candidate
 
-    subject_match = re.search(r"\b(?:at|with|в|у)\s+([A-Z][\w&.'-]+(?:\s+[A-Z][\w&.'-]+){0,2})", text)
-    if subject_match:
-        candidate = re.split(r"[.!?\n,;]", subject_match.group(1))[0].strip()
-        if normalize(candidate) not in IGNORED_COMPANY_CAPTURES:
-            return candidate
+    subject_candidate = _extract_preposition_company(first_line, allow_with_person=True)
+    if subject_candidate:
+        return subject_candidate
+
+    body_candidate = _extract_preposition_company(text, allow_with_person=False)
+    if body_candidate:
+        return body_candidate
 
     sender_match = re.search(r"@([a-z0-9.-]+)", sender, flags=re.IGNORECASE)
     if sender_match:
@@ -727,7 +783,7 @@ def build_pdf(email: dict[str, Any], event: EmailEvent) -> bytes:
     body_style = ParagraphStyle("EmailEvidenceBody", parent=styles["BodyText"], fontName="EmailEvidence", fontSize=10, leading=14, splitLongWords=True, spaceAfter=3)
     small_style = ParagraphStyle("EmailEvidenceSmall", parent=styles["BodyText"], fontName="EmailEvidence", fontSize=8, leading=11, textColor=colors.HexColor("#555555"), splitLongWords=True)
 
-    safe_url = html.escape(xml_safe_text(email["gmail_url"]), quote=True)
+    safe_url = xml_safe_text(email["gmail_url"]).replace('"', "&quot;")
     rows = [
         [Paragraph("<b>Event</b>", meta_style), Paragraph(xml_safe_text(event.event_name), meta_style)],
         [Paragraph("<b>Employer</b>", meta_style), Paragraph(xml_safe_text(email["company"] or "Not identified"), meta_style)],
@@ -758,7 +814,11 @@ def build_pdf(email: dict[str, Any], event: EmailEvent) -> bytes:
         Spacer(1, 14),
         Paragraph("Original email body", title_style),
     ]
-    for paragraph in re.split(r"\n\s*\n", email["body"]):
+    body_text = str(email.get("body", "") or "")
+    max_body_chars = 25000
+    if len(body_text) > max_body_chars:
+        body_text = body_text[:max_body_chars].rstrip() + "\n\n[... truncated for PDF size ...]"
+    for paragraph in re.split(r"\n\s*\n", body_text):
         visible = "<br/>".join(xml_safe_text(line) for line in paragraph.splitlines())
         if visible.strip():
             story.append(Paragraph(visible, body_style))
@@ -769,7 +829,7 @@ def build_pdf(email: dict[str, Any], event: EmailEvent) -> bytes:
     return buffer.getvalue()
 
 
-def add_comment(base: str, auth: dict[str, str], issue_key: str, email: dict[str, Any], event: EmailEvent, status_changed: bool) -> None:
+def add_comment(base: str, auth: dict[str, str], issue_key: str, email: dict[str, Any], event: EmailEvent, status_changed: bool) -> dict[str, Any]:
     marker = f"Gmail message ID: {email['id']}"
     rows = [
         [text_node(f"Email update: {event.event_name}")],
@@ -783,7 +843,9 @@ def add_comment(base: str, auth: dict[str, str], issue_key: str, email: dict[str
         [text_node("Evidence: "), text_node("Open email in Gmail", email["gmail_url"])],
         [text_node(marker)],
     ]
-    jira_json(base, auth, f"issue/{urllib.parse.quote(issue_key)}/comment", method="POST", body={"body": make_adf(rows)})
+    adf_body = make_adf(rows)
+    jira_json(base, auth, f"issue/{urllib.parse.quote(issue_key)}/comment", method="POST", body={"body": adf_body})
+    return adf_body
 
 
 def attachment_names(issue: dict[str, Any]) -> set[str]:
@@ -852,7 +914,7 @@ def create_issue(
     key = result.get("key")
     if not key:
         raise SafeRequestError("Jira did not return the created issue key")
-    return {"key": key, "fields": {"summary": summary, "description": make_adf(paragraphs), "status": {"name": ""}, "attachment": [], "statuscategorychangedate": ""}}
+    return {"key": key, "fields": {"summary": summary, "description": make_adf(paragraphs), "status": {"name": ""}, "attachment": [], "comment": {"comments": []}, "statuscategorychangedate": ""}}
 
 
 def issue_has_message(issue: dict[str, Any], comments: list[dict[str, Any]], email: dict[str, Any]) -> bool:
@@ -981,7 +1043,9 @@ def update_one_email(
                 fields["statuscategorychangedate"] = email["date"].isoformat()
                 counts["status_updated"] += 1
 
-    add_comment(base, auth, issue_key, email, event, status_changed)
+    comment_body = add_comment(base, auth, issue_key, email, event, status_changed)
+    if isinstance(comment_body, dict):
+        issue.setdefault("fields", {}).setdefault("comment", {}).setdefault("comments", []).append({"body": comment_body})
     counts["commented"] += 1
 
     if not pdf_exists:

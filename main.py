@@ -254,8 +254,21 @@ def process_remote_feed_jobs(source_name: str, jobs: List[Dict], db: JobDatabase
 
 def _weworkremotely_scope_filter(job: Dict) -> str:
     """Require WWR to explicitly include Ireland or a broad eligible region."""
-    if not LinkedInJobScraper.has_eligible_remote_scope(job.get("location", "")):
+    location = job.get("location", "")
+    if not LinkedInJobScraper.has_eligible_remote_scope(location):
         return "WWR feed does not confirm Ireland/Europe/worldwide eligibility"
+
+    country = (job.get("country") or "").strip()
+    if not country and "|" in location:
+        inner = location.strip()
+        if inner.lower().startswith("remote (") and inner.endswith(")"):
+            inner = inner[len("remote ("):-1]
+        parts = [part.strip() for part in inner.split("|") if part.strip()]
+        if len(parts) >= 2:
+            country = parts[1]
+
+    if country and not LinkedInJobScraper.has_eligible_remote_scope(country):
+        return "WWR feed restricts role to country excluding Ireland"
     return ""
 
 

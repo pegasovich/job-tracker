@@ -88,6 +88,7 @@ class TestWeWorkRemotelyScraper:
         assert "Anywhere in the World" in jobs[0]["location"]
         assert "United States of America" in jobs[0]["location"]
         assert "California" in jobs[0]["location"]
+        assert jobs[0]["country"] == "🇺🇸 United States of America"
         assert jobs[0]["workplace_type"] == "remote"
 
     def test_parse_feed_marks_missing_scope_unclear(self):

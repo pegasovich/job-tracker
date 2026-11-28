@@ -3,7 +3,7 @@
 [![Tests & Quality Gate](https://github.com/pegasovich/job-tracker/actions/workflows/tests.yml/badge.svg)](https://github.com/pegasovich/job-tracker/actions/workflows/tests.yml)
 ![Python Version](https://img.shields.io/badge/python-3.12%20%7C%203.13-blue.svg)
 ![Test Framework](https://img.shields.io/badge/tested_with-pytest-0A9EDC.svg)
-![Test Count](https://img.shields.io/badge/tests-373%20passed-brightgreen.svg)
+![Test Count](https://img.shields.io/badge/tests-388%20passed-brightgreen.svg)
 ![Code Coverage](https://img.shields.io/badge/coverage-core%2090%25%2B-brightgreen.svg)
 ![CI/CD](https://img.shields.io/badge/CI%2FCD-GitHub%20Actions-2088FF.svg)
 
@@ -11,7 +11,7 @@ An automated, multi-source job intelligence engine engineered for **QA & SDET pr
 
 The platform continuously aggregates, parses, filters, deduplicates, and alerts on verified openings across **direct ATS systems, curated remote portals, and APIs**, eliminating recruiter noise, domestic residency restrictions, and misleading "remote" listings.
 
-Built with a production-grade **Test Automation Framework (TAF)** and an automated **CI/CD Quality Gate** (373 Python unit & parameterized tests) ensuring zero regressions during continuous rule tuning.
+Built with a production-grade **Test Automation Framework (TAF)** and an automated **CI/CD Quality Gate** (388 Python unit & parameterized tests + 10 Chrome extension Node tests) ensuring zero regressions during continuous rule tuning.
 
 See [AGENTS.md](./AGENTS.md) for a concise architecture & invariants guide for AI coding assistants, and the [changelog](./CHANGELOG.md) for notable fixes and updates.
 
@@ -141,7 +141,7 @@ job-tracker/
 │   ├── tests/                 # Node unit tests for universal-autofill.js
 │   ├── icons/                 # Extension icons
 │   └── README.md              # Extension installation and usage guide
-├── tests/                     # 373 Pytest unit & parameterized tests
+├── tests/                     # 388 Pytest unit & parameterized tests
 │   ├── conftest.py            # Pytest fixtures (tmp_path DB, test clients, dummy jobs)
 │   ├── test_filters.py        # Workplace/geo/Polish/rotation/guard rules
 │   ├── test_database.py       # SQLite persistence, merge_from, sync & rotation cursor tests
@@ -189,7 +189,7 @@ job-tracker/
 Every `git push` and Pull Request automatically triggers the test pipeline:
 1. Provisions an Ubuntu runner on Python 3.12.
 2. Installs runtime and testing dependencies with pip caching.
-3. Runs all **373 tests** with coverage collection (`pytest --cov=. --cov-report=term-missing`).
+3. Runs all **388 Python tests** with coverage collection (`pytest --cov=. --cov-report=term-missing`) and **10 Chrome extension Node tests**.
 4. Enforces the Quality Gate before merging.
 
 ### Gmail → Jira Application Updates
@@ -230,7 +230,7 @@ ADZUNA_APP_KEY=your_adzuna_app_key
 
 ### 3. Running the Test Suite
 ```bash
-# Run all 373 tests
+# Run all 388 tests
 pytest -q
 
 # Run with coverage report
@@ -301,7 +301,7 @@ Located in [`chrome-extension/`](./chrome-extension/): A lightweight Manifest V3
 ## 🛠 Tech Stack
 
 * **Language:** Python 3.12
-* **Testing Framework:** Pytest 9, Pytest-Cov, Unittest.Mock (373 Python automated tests) + Node test runner (Chrome extension)
+* **Testing Framework:** Pytest 9, Pytest-Cov, Unittest.Mock (388 Python automated tests) + Node test runner (10 Chrome extension tests)
 * **CI/CD:** GitHub Actions 24/7 Cloud Automation & Quality Gate
 * **Persistence:** SQLite3 (idempotent schemas, Git-backed sync via `merge_from`)
 * **Networking & Parsing:** Standard library (`urllib.request`, `html.parser`, `xml.etree.ElementTree`, `json`)
@@ -347,7 +347,7 @@ ADZUNA_APP_KEY=your_adzuna_app_key
 ### 4. Verify Local Tests
 ```bash
 pytest -q
-# Expecting: 373 passed
+# Expecting: 388 passed
 
 # If Node.js 22+ is installed, also run Chrome extension tests:
 node --test chrome-extension/tests/*.test.js

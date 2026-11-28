@@ -28,13 +28,13 @@ This file gives coding agents (Codex, Antigravity, Cursor, Claude Code, Copilot)
 | `linkedin_scraper.py` | `LinkedInJobScraper` (Guest API `seeMoreJobPostings` + `jobPosting/{id}`), adaptive 429 retry (`LINKEDIN_MAX_RETRIES=1`), title/geo/workplace classifiers reused across all scrapers. |
 | `*_scraper.py` | Provider scrapers. **Enabled:** `djinni_scraper.py`, `dou_scraper.py`, `arbeitnow_scraper.py`, `greenhouse_scraper.py`, `lever_scraper.py`, `ashby_scraper.py`, `workable_scraper.py`, `smartrecruiters_scraper.py`, `himalayas_scraper.py`, `remotive_scraper.py`, `weworkremotely_scraper.py`, `jobicy_scraper.py`, `remoteok_scraper.py`, `workremotely_eu_scraper.py`, `techjobs_ie_scraper.py`, `workingnomads_scraper.py`, `irish_agencies_scraper.py` (`ReperioJobScraper`, `RealTimeJobScraper`, `ArcherJobScraper`). **Disabled (`ENABLE_* = False`):** `nofluff_scraper.py`, `justjoin_scraper.py`, `adzuna_scraper.py`. |
 | `view_db.py` | CLI inspector (`--limit`, `--search`, `--csv`, `--html`) for `jobs_seen.db`. |
-| `chrome-extension/` | Manifest V3 extension: `background.js` (Gemini API cover letters), `content.js` / `content.css` (DOU/Djinni/LinkedIn/ATS button injection), `popup.html` / `popup.js`, `universal-autofill.js` (frame-aware contact/address autofill), `tests/universal-autofill.test.js`. |
+| `chrome-extension/` | Manifest V3 extension: `background.js` (Gemini API cover letters), `content.js` / `content.css` (DOU/Djinni/LinkedIn/ATS button injection), `popup.html` / `popup.js`, `universal-autofill.js` (frame-aware contact/address autofill), `tests/universal-autofill.test.js`, `tests/ai-prompts.test.js`. |
 | `.github/workflows/tracker_cron.yml` | Cloud runner triggered via `workflow_dispatch` every ~30 min (external scheduler). Runs `python main.py` and merges/commits `jobs_seen.db` back to `main` (`[skip ci]`). |
 | `.github/workflows/gmail_jira_sync.yml` | Reusable/manual GitHub-hosted Gmail → Jira sync. `tracker_cron.yml` invokes it on each cron-job.org dispatch (every 30 min); it has no separate schedule. Reads application-related messages with Gmail read-only OAuth; updates project `JA`, adds Gmail links and PDF email evidence. |
 | `gmail_jira_sync.py` | Gmail message classification, Jira matching/status updates, direct Gmail links, and PDF proof attachments. |
 | `configure_github_secrets.py` | One-time local OAuth consent and secure `gh secret set` helper; never prints credentials. |
-| `.github/workflows/tests.yml` | CI quality gate on push/PR: runs `node --test chrome-extension/tests/universal-autofill.test.js` and `pytest --cov=. --cov-report=term-missing`. |
-| `tests/` | Pytest suite (373 tests). `conftest.py` provides `memory_db`, `sample_job`, `linkedin_scraper`, and `notifier_*` fixtures. |
+| `.github/workflows/tests.yml` | CI quality gate on push/PR: runs `node --test chrome-extension/tests/*.test.js` and `pytest --cov=. --cov-report=term-missing`. |
+| `tests/` | Pytest suite (388 tests). `conftest.py` provides `memory_db`, `sample_job`, `linkedin_scraper`, and `notifier_*` fixtures. |
 
 ---
 
@@ -74,14 +74,14 @@ This file gives coding agents (Codex, Antigravity, Cursor, Claude Code, Copilot)
 ## 4. Common Commands
 
 ```bash
-# Run Python unit test suite (373 tests)
+# Run Python unit test suite (388 tests)
 pytest -q
 
 # Run full Python test suite with coverage (CI gate)
 pytest --cov=. --cov-report=term-missing
 
-# Run Chrome extension autofill tests (requires Node.js 22+)
-node --test chrome-extension/tests/universal-autofill.test.js
+# Run Chrome extension tests (requires Node.js 22+)
+node --test chrome-extension/tests/*.test.js
 
 # Inspect seen jobs database
 python view_db.py --limit 20
@@ -116,5 +116,5 @@ python main.py --test --dry-run
   - `GMAIL_REFRESH_TOKEN` holds `gmail.readonly` on the personal mailbox; optional isolation is forwarding job emails to a dedicated mailbox.
   - Ensure the external `cron-job.org` webhook uses a Fine-grained PAT limited strictly to `pegasovich/job-tracker` (`Actions: Read and write`).
 - **Recommended next engineering tasks:**
-  - Increase `gmail_jira_sync.py` coverage (currently 53%): add unit tests for `http_request()` retry/429 paths, `email_body_text()` HTML parsing, `build_pdf()`, and `main()` orchestration.
-  - Monitor `gmail_jira_sync.yml` runs on GitHub Actions after the SHA/hash-pinning update to confirm smooth `reportlab` hash installation and cache cursor reuse.
+  - Monitor `gmail_jira_sync.yml` runs on GitHub Actions after the SHA/hash-pinning update and verify the new `gmail_jira_sync.py` unit test coverage on `tests.yml`.
+  - Consider isolating `tests.yml` / `gmail_jira_sync.yml` logging & scoping (`JIRA_API_TOKEN` scoped token) as noted in pending security hardening above.

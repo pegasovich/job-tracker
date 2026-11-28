@@ -1,6 +1,13 @@
 import base64
+import email.message
+import io
 import json
+import sys
+import types
+import urllib.error
 from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -306,4 +313,585 @@ def test_update_one_email_reports_status_change_on_new_card_and_blocks_downgrade
 
     assert transitions == ["Applied / Waiting"]
     assert recorded_comments == [True, False]
+
+
+def _make_http_error(url: str, code: int, body: bytes = b"{}", headers: dict[str, str] | None = None) -> urllib.error.HTTPError:
+    msg = email.message.Message()
+    for k, v in (headers or {}).items():
+        msg[k] = v
+    err = urllib.error.HTTPError(url, code, "ERR", msg, io.BytesIO(body))
+    if headers is None:
+        err.headers = None  # type: ignore[assignment]
+    return err
+
+
+def test_http_request_retries_429_and_rate_limit_403_and_sanitizes_errors(monkeypatch):
+    sleeps: list[float] = []
+    monkeypatch.setattr(sync.time, "sleep", lambda s: sleeps.append(s))
+
+    class FakeResp:
+        status = 200
+        headers = {"Content-Type": "application/json"}
+
+        def read(self):
+            return b'{"ok": true}'
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+    rate_limit_403 = json.dumps({"error": {"errors": [{"reason": "rateLimitExceeded", "message": "Secret detail"}]}}).encode()
+    attempts = [
+        _make_http_error("https://gmail.googleapis.com/gmail/v1/users/me/messages", 429, b'{"error": {"message": "Private"}}', {"Retry-After": "3"}),
+        _make_http_error("https://gmail.googleapis.com/gmail/v1/users/me/messages", 403, rate_limit_403, {}),
+        FakeResp(),
+    ]
+
+    monkeypatch.setattr(sync.urllib.request, "urlopen", lambda req, timeout=40: attempts.pop(0) if isinstance(attempts[0], FakeResp) else (_ for _ in ()).throw(attempts.pop(0)))
+    status, payload, hdrs = sync.http_request("https://gmail.googleapis.com/gmail/v1/users/me/messages")
+    assert status == 200
+    assert payload == b'{"ok": true}'
+    assert hdrs["Content-Type"] == "application/json"
+    assert sleeps == [3, 4]
+
+    # Non-retryable 403 with headers=None should raise SafeRequestError without exposing body
+    perm_403 = json.dumps({"error": {"status": "PERMISSION_DENIED", "message": "Secret subject XYZ"}}).encode()
+    monkeypatch.setattr(
+        sync.urllib.request,
+        "urlopen",
+        lambda req, timeout=40: (_ for _ in ()).throw(_make_http_error("https://gmail.googleapis.com/gmail/v1/users/me/profile", 403, perm_403, None)),
+    )
+    with pytest.raises(sync.SafeRequestError) as exc_info:
+        sync.http_request("https://gmail.googleapis.com/gmail/v1/users/me/profile")
+    assert "Gmail profile validation failed with HTTP status 403 (reason: PERMISSION_DENIED)" in str(exc_info.value)
+    assert "Secret subject XYZ" not in str(exc_info.value)
+
+
+def test_http_request_retries_urlerror_and_json_request_handles_empty_and_invalid(monkeypatch):
+    sleeps: list[float] = []
+    monkeypatch.setattr(sync.time, "sleep", lambda s: sleeps.append(s))
+    monkeypatch.setattr(
+        sync.urllib.request,
+        "urlopen",
+        lambda req, timeout=40: (_ for _ in ()).throw(urllib.error.URLError("dns failure secret.internal")),
+    )
+    with pytest.raises(sync.SafeRequestError) as exc_info:
+        sync.http_request("https://pegasovich.atlassian.net/rest/api/3/myself")
+    assert str(exc_info.value) == "Jira account validation failed (URLError)"
+    assert sleeps == [1, 2, 4]
+
+    monkeypatch.setattr(sync, "http_request", lambda url, **kwargs: (204, b"", {}))
+    assert sync.json_request("https://pegasovich.atlassian.net/rest/api/3/issue/JA-1/transitions", method="POST", body={"transition": {"id": "5"}}) == {}
+
+    monkeypatch.setattr(sync, "http_request", lambda url, **kwargs: (200, b"{not-json", {}))
+    with pytest.raises(sync.SafeRequestError, match="invalid JSON"):
+        sync.json_request("https://pegasovich.atlassian.net/rest/api/3/myself")
+
+    monkeypatch.setattr(sync, "http_request", lambda url, **kwargs: (500, b"{}", {}))
+    with pytest.raises(sync.SafeRequestError, match="status 500"):
+        sync.json_request("https://pegasovich.atlassian.net/rest/api/3/myself")
+
+
+def test_get_google_access_token_and_list_gmail_messages(monkeypatch):
+    monkeypatch.delenv("GMAIL_CLIENT_ID", raising=False)
+    with pytest.raises(RuntimeError, match="GMAIL_CLIENT_ID"):
+        sync.required_env("GMAIL_CLIENT_ID")
+
+    monkeypatch.setenv("GMAIL_CLIENT_ID", "cid")
+    monkeypatch.setenv("GMAIL_CLIENT_SECRET", "csec")
+    monkeypatch.setenv("GMAIL_REFRESH_TOKEN", "rtok")
+
+    monkeypatch.setattr(sync, "http_request", lambda url, **kwargs: (200, b'{"access_token": "tok-123"}', {}))
+    assert sync.get_google_access_token() == "tok-123"
+
+    monkeypatch.setattr(sync, "http_request", lambda url, **kwargs: (200, b"{}", {}))
+    with pytest.raises(sync.SafeRequestError, match="no access token"):
+        sync.get_google_access_token()
+
+    monkeypatch.setattr(sync, "http_request", lambda url, **kwargs: (200, b"bad-json", {}))
+    with pytest.raises(sync.SafeRequestError, match="no access token"):
+        sync.get_google_access_token()
+
+    pages = [
+        {"messages": [{"id": "m1"}], "nextPageToken": "p2"},
+        {"messages": [{"id": "m2"}]},
+    ]
+    monkeypatch.setattr(sync, "gmail_get", lambda path, token, query=None: pages.pop(0))
+    assert sync.list_gmail_messages("tok", "after:2026/11/01") == [{"id": "m1"}, {"id": "m2"}]
+
+    monkeypatch.setattr(
+        sync,
+        "gmail_get",
+        lambda path, token, query=None: {"messages": [{"id": f"m{i}"} for i in range(5000)], "nextPageToken": "more"},
+    )
+    with pytest.raises(RuntimeError, match="5,000"):
+        sync.list_gmail_messages("tok", "after:2026/11/01")
+
+
+def test_email_body_text_html_parser_attachments_and_snippet_fallback():
+    html_doc = (
+        "<html><head><style>.hide{display:none}</style><script>alert(1)</script></head>"
+        "<body><div><a name='top'>Header</a></div>"
+        "<p>We received your application for <b>QA Engineer</b>.</p>"
+        "<p>Visit <a href='https://acme.example/jobs/1'>our portal</a> or "
+        "<a href='https://acme.example/status'>https://acme.example/status</a> "
+        "or <a href='mailto:hr@acme.example'>email us</a>.</p></body></html>"
+    )
+    msg_html = {
+        "payload": {
+            "mimeType": "multipart/mixed",
+            "parts": [
+                {
+                    "mimeType": "multipart/alternative",
+                    "parts": [
+                        {"mimeType": "text/html", "body": {"data": _b64(html_doc)}},
+                    ],
+                },
+                {"mimeType": "text/plain", "filename": "attached_cv.txt", "body": {"data": _b64("Should be ignored")}},
+            ],
+        }
+    }
+    body = sync.email_body_text(msg_html)
+    assert "alert(1)" not in body
+    assert "display:none" not in body
+    assert "Should be ignored" not in body
+    assert "our portal (https://acme.example/jobs/1)" in body
+    assert "https://acme.example/status (https://acme.example/status)" not in body
+    assert "mailto:hr@acme.example" not in body
+
+    msg_plain = {
+        "payload": {
+            "mimeType": "multipart/alternative",
+            "parts": [
+                {"mimeType": "text/plain", "body": {"data": _b64("Plain   text\t\tbody &amp; update")}},
+                {"mimeType": "text/html", "body": {"data": _b64("<p>HTML version</p>")}},
+            ],
+        }
+    }
+    assert sync.email_body_text(msg_plain) == "Plain text body & update"
+
+    msg_snippet = {"snippet": "Fallback snippet &amp; summary", "payload": {}}
+    assert sync.email_body_text(msg_snippet) == "Fallback snippet & summary"
+
+
+def test_parse_date_handles_internal_date_rfc2822_and_fallback():
+    dt_internal = sync.parse_date({"internalDate": str(int(datetime(2026, 11, 20, 15, 30, tzinfo=timezone.utc).timestamp() * 1000))})
+    assert dt_internal == datetime(2026, 11, 20, 15, 30, tzinfo=timezone.utc)
+
+    dt_header = sync.parse_date({"payload": {"headers": [{"name": "Date", "value": "Fri, 20 Nov 2026 16:45:00 +0100"}]}})
+    assert dt_header == datetime(2026, 11, 20, 15, 45, tzinfo=timezone.utc)
+
+    dt_naive = sync.parse_date({"payload": {"headers": [{"name": "Date", "value": "Fri, 20 Nov 2026 16:45:00"}]}})
+    assert dt_naive == datetime(2026, 11, 20, 16, 45, tzinfo=timezone.utc)
+
+    dt_fallback = sync.parse_date({"internalDate": "bad", "payload": {"headers": [{"name": "Date", "value": "not-a-date"}]}})
+    assert dt_fallback.tzinfo == timezone.utc
+
+
+def test_classify_email_handles_moving_forward_and_all_stages():
+    moving = sync.classify_email(
+        "Update on your application",
+        "Thank you for applying. We have decided to move forward with other candidates.",
+    )
+    assert moving is not None and moving.target_status == "Rejected"
+
+    moving2 = sync.classify_email(
+        "Update",
+        "We are moving forward with another candidate at this stage.",
+    )
+    assert moving2 is not None and moving2.target_status == "Rejected"
+
+    offer = sync.classify_email("Great news", "We are pleased to offer you the QA Engineer position.")
+    assert offer is not None and offer.target_status == "Offer"
+
+    assessment = sync.classify_email("Next step", "Please complete the take-home assignment within 5 days.")
+    assert assessment is not None and assessment.target_status == "Assessment"
+
+    screening = sync.classify_email("Let's chat", "Can we schedule an initial call this week?")
+    assert screening is not None and screening.target_status == "Screening"
+
+
+def test_find_company_and_find_role_avoid_false_captures():
+    issues = [
+        {"key": "JA-1", "fields": {"summary": "Wise — QA Engineer"}},
+        {"key": "JA-2", "fields": {"summary": "Employer to verify — Application update (28 Nov 2026)"}},
+    ]
+
+    # Lowercase "wise" in prose must not hijack an email from Acme
+    assert sync.find_company(
+        "Application update\nThat would be a wise decision. Speak with John Smith tomorrow.",
+        "careers@acme.com",
+        issues,
+    ) == "Acme"
+
+    # Signature and subject extraction work cleanly
+    assert sync.find_company("Thank you!\nBest,\nTalent Acquisition Team NovaSoft", "noreply@greenhouse-mail.io", []) == "NovaSoft"
+    assert sync.find_company("Interview at CloudScale\nCall with Your recruiter via Zoom.", "noreply@ashbyhq.com", []) == "CloudScale"
+
+    # Role extraction strips trailing company and ignores placeholders
+    assert sync.find_role("Your application for Senior SDET at CloudScale", "") == "Senior SDET"
+    assert sync.find_role("Update", "Thank you for applying for the position of QA Automation Lead at NovaSoft.") == "QA Automation Lead"
+    assert sync.find_role("Update", "Interested in the role.") == ""
+
+
+def test_select_issue_handles_exact_ids_and_role_disambiguation():
+    issues = [
+        {
+            "key": "JA-1",
+            "fields": {
+                "summary": "Acme — Senior QA Automation Engineer",
+                "description": sync.make_adf([[sync.text_node("Gmail message ID: msg-exact")]]),
+                "comment": {"comments": []},
+            },
+        },
+        {
+            "key": "JA-2",
+            "fields": {
+                "summary": "Acme — Manual QA Tester",
+                "description": {},
+                "comment": {"comments": []},
+            },
+        },
+        {
+            "key": "JA-3",
+            "fields": {
+                "summary": "SoloCorp — SDET",
+                "description": {},
+                "comment": {"comments": []},
+            },
+        },
+    ]
+
+    match_1 = sync.select_issue({"id": "msg-exact", "gmail_url": "", "company": "", "role": ""}, issues)
+    match_2 = sync.select_issue({"id": "msg-new", "gmail_url": "", "company": "Acme", "role": "Manual QA Tester"}, issues)
+    match_3 = sync.select_issue({"id": "msg-new2", "gmail_url": "", "company": "SoloCorp", "role": ""}, issues)
+    assert match_1 is not None and match_1["key"] == "JA-1"
+    assert match_2 is not None and match_2["key"] == "JA-2"
+    assert match_3 is not None and match_3["key"] == "JA-3"
+
+
+def test_build_pdf_with_mocked_reportlab_and_missing_deps(monkeypatch, tmp_path):
+    sample_email = {
+        "id": "msg-pdf-1",
+        "thread_id": "thr-pdf-1",
+        "subject": "Interview <Invitation> & Details",
+        "sender": "hr@acme.com",
+        "recipient": "me@example.com",
+        "date": datetime(2026, 11, 28, 10, 0, tzinfo=timezone.utc),
+        "body": "Paragraph 1\x00\x0b\n\n" + ("A" * 26000),
+        "gmail_url": "https://mail.google.com/mail/u/0/#all/thr-pdf-1?a=1&b=2",
+        "company": "Acme",
+        "role": "SDET",
+    }
+    event = sync.EmailEvent("Interview", "Interview invitation", "Invited.")
+
+    # Missing reportlab raises clean RuntimeError
+    orig_import = __import__
+
+    def fail_reportlab(name, *args, **kwargs):
+        if name.startswith("reportlab"):
+            raise ImportError("no reportlab")
+        return orig_import(name, *args, **kwargs)
+
+    monkeypatch.setattr("builtins.__import__", fail_reportlab)
+    with pytest.raises(RuntimeError, match="PDF dependency missing"):
+        sync.build_pdf(sample_email, event)
+    monkeypatch.setattr("builtins.__import__", orig_import)
+
+    # Install lightweight fake reportlab package in sys.modules
+    rendered_paragraphs: list[str] = []
+    registered_fonts: set[str] = set()
+
+    rl_mod: Any = types.ModuleType("reportlab")
+    lib_mod: Any = types.ModuleType("reportlab.lib")
+    colors_mod: Any = types.ModuleType("reportlab.lib.colors")
+    colors_mod.HexColor = lambda value: value
+    enums_mod: Any = types.ModuleType("reportlab.lib.enums")
+    enums_mod.TA_LEFT = 0
+    pagesizes_mod: Any = types.ModuleType("reportlab.lib.pagesizes")
+    pagesizes_mod.A4 = (595, 842)
+    styles_mod: Any = types.ModuleType("reportlab.lib.styles")
+    styles_mod.ParagraphStyle = lambda name, **kwargs: {"name": name, **kwargs}
+    styles_mod.getSampleStyleSheet = lambda: {"Title": {}, "BodyText": {}}
+    units_mod: Any = types.ModuleType("reportlab.lib.units")
+    units_mod.mm = 2.83
+    pdfbase_mod: Any = types.ModuleType("reportlab.pdfbase")
+    pdfmetrics_mod: Any = types.ModuleType("reportlab.pdfbase.pdfmetrics")
+    pdfmetrics_mod.getRegisteredFontNames = lambda: list(registered_fonts)
+    pdfmetrics_mod.registerFont = lambda font: registered_fonts.add(font[0])
+    ttfonts_mod: Any = types.ModuleType("reportlab.pdfbase.ttfonts")
+    ttfonts_mod.TTFont = lambda name, path: (name, path)
+    platypus_mod: Any = types.ModuleType("reportlab.platypus")
+
+    class FakeParagraph:
+        def __init__(self, text, style=None):
+            rendered_paragraphs.append(text)
+
+    class FakeTable:
+        def __init__(self, rows, **kwargs):
+            self.rows = rows
+
+        def setStyle(self, style):
+            pass
+
+    class FakeDoc:
+        def __init__(self, buf, **kwargs):
+            self.buf = buf
+
+        def build(self, story):
+            self.buf.write(b"%PDF-1.4\n%fake")
+
+    platypus_mod.Paragraph = FakeParagraph
+    platypus_mod.SimpleDocTemplate = FakeDoc
+    platypus_mod.Spacer = lambda w, h: None
+    platypus_mod.Table = FakeTable
+    platypus_mod.TableStyle = lambda cmds: cmds
+
+    for mod_name, mod_obj in {
+        "reportlab": rl_mod,
+        "reportlab.lib": lib_mod,
+        "reportlab.lib.colors": colors_mod,
+        "reportlab.lib.enums": enums_mod,
+        "reportlab.lib.pagesizes": pagesizes_mod,
+        "reportlab.lib.styles": styles_mod,
+        "reportlab.lib.units": units_mod,
+        "reportlab.pdfbase": pdfbase_mod,
+        "reportlab.pdfbase.pdfmetrics": pdfmetrics_mod,
+        "reportlab.pdfbase.ttfonts": ttfonts_mod,
+        "reportlab.platypus": platypus_mod,
+    }.items():
+        monkeypatch.setitem(sys.modules, mod_name, mod_obj)
+
+    # No font file found -> RuntimeError
+    monkeypatch.setattr(sync.Path, "is_file", lambda self: False)
+    with pytest.raises(RuntimeError, match="No Unicode font"):
+        sync.build_pdf(sample_email, event)
+
+    # Font file found -> generates PDF with single-escaped URL and truncated body
+    monkeypatch.setattr(sync.Path, "is_file", lambda self: True)
+    pdf_bytes = sync.build_pdf(sample_email, event)
+    assert pdf_bytes.startswith(b"%PDF-1.4")
+    assert "EmailEvidence" in registered_fonts
+    assert any('href="https://mail.google.com/mail/u/0/#all/thr-pdf-1?a=1&amp;b=2"' in p for p in rendered_paragraphs)
+    assert not any("&amp;amp;" in p for p in rendered_paragraphs)
+    assert any("[... truncated for PDF size ...]" in p for p in rendered_paragraphs)
+    assert any("Interview &lt;Invitation&gt; &amp; Details" in p for p in rendered_paragraphs)
+
+
+def test_jira_operations_and_state_cursor_and_main_orchestration(monkeypatch, tmp_path, capsys):
+    # fetch_jira_issues pagination + validation
+    with pytest.raises(RuntimeError, match="JIRA_PROJECT_KEY"):
+        sync.fetch_jira_issues("https://pegasovich.atlassian.net", {}, "bad project!")
+
+    search_pages = [
+        {"issues": [{"key": "JA-1"}], "nextPageToken": "tok2"},
+        {"issues": [{"key": "JA-2"}]},
+    ]
+    monkeypatch.setattr(sync, "jira_json", lambda base, auth, path, method="GET", body=None: search_pages.pop(0))
+    assert [i["key"] for i in sync.fetch_jira_issues("https://pegasovich.atlassian.net", {}, "JA")] == ["JA-1", "JA-2"]
+
+    # transition_issue
+    calls: list[tuple[str, str, Any]] = []
+
+    def fake_jira_json(base, auth, path, method="GET", body=None):
+        calls.append((method, path, body))
+        if path.endswith("/transitions") and method == "GET":
+            return {"transitions": [{"id": "31", "to": {"name": "Interview"}}]}
+        if path == "issue" and method == "POST":
+            return {"key": "JA-55"}
+        if path.endswith("/comment"):
+            return {"comments": []}
+        return {}
+
+    monkeypatch.setattr(sync, "jira_json", fake_jira_json)
+    assert sync.transition_issue("https://pegasovich.atlassian.net", {}, "JA-1", "Interview") is True
+    assert sync.transition_issue("https://pegasovich.atlassian.net", {}, "JA-1", "Missing") is False
+
+    # upload_pdf
+    uploaded: list[tuple[str, bytes]] = []
+
+    def fake_upload_http(url, method="GET", headers=None, data=None):
+        uploaded.append(((headers or {})["Content-Type"], data or b""))
+        return 200, b"{}", {}
+
+    monkeypatch.setattr(sync, "http_request", fake_upload_http)
+    sync.upload_pdf("https://pegasovich.atlassian.net", {"Authorization": "Basic x"}, "JA-1", 'weird"name.pdf', b"%PDF")
+    assert "multipart/form-data; boundary=" in uploaded[0][0]
+    assert b'filename="weird_name.pdf"' in uploaded[0][1]
+
+    # create_issue with review_reason
+    email_sample = {
+        "id": "m55",
+        "thread_id": "t55",
+        "subject": "Application update",
+        "sender": "noreply@greenhouse-mail.io",
+        "recipient": "me@example.com",
+        "date": datetime(2026, 11, 28, 10, 0, tzinfo=timezone.utc),
+        "body": "Thank you for applying.",
+        "event": sync.EmailEvent("Applied / Waiting", "Application received", "Confirmed."),
+        "gmail_url": "https://mail.google.com/mail/u/0/#all/t55",
+        "company": "",
+        "role": "",
+    }
+    created = sync.create_issue("https://pegasovich.atlassian.net", {}, "JA", email_sample, email_sample["event"], "Employer unknown")
+    assert created["key"] == "JA-55"
+    assert "Employer to verify" in created["fields"]["summary"]
+
+    # Cursor save & restore
+    cursor_file = tmp_path / "state.json"
+    monkeypatch.setenv("GMAIL_STATE_PATH", str(cursor_file))
+    monkeypatch.delenv("GMAIL_FORCE_LOOKBACK_DAYS", raising=False)
+    now = datetime(2026, 11, 28, 12, 0, tzinfo=timezone.utc)
+    sync.save_cursor(now)
+    assert sync.find_search_start(now) == datetime(2026, 11, 27, 12, 0, tzinfo=timezone.utc)
+
+    cursor_file.write_text("{broken", encoding="utf-8")
+    monkeypatch.setenv("GMAIL_FORCE_LOOKBACK_DAYS", "7")
+    assert sync.find_search_start(now) == datetime(2026, 11, 21, 12, 0, tzinfo=timezone.utc)
+
+    # Full main() orchestration
+    summary_file = tmp_path / "summary.md"
+    monkeypatch.setenv("GMAIL_FORCE_LOOKBACK_DAYS", "")
+    monkeypatch.setenv("GMAIL_INITIAL_LOOKBACK_DAYS", "30")
+    monkeypatch.setenv("GMAIL_CLIENT_ID", "cid")
+    monkeypatch.setenv("GMAIL_CLIENT_SECRET", "csec")
+    monkeypatch.setenv("GMAIL_REFRESH_TOKEN", "rtok")
+    monkeypatch.setenv("JIRA_EMAIL", "me@example.com")
+    monkeypatch.setenv("JIRA_API_TOKEN", "secret-jira-token")
+    monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(summary_file))
+
+    monkeypatch.setattr(sync, "get_google_access_token", lambda: "gmail-access-tok")
+    monkeypatch.setattr(sync, "list_gmail_messages", lambda tok, q: [{"id": "m-main-1"}, {"id": "m-ignore"}])
+
+    def fake_gmail_get(path, tok, query=None):
+        if path == "profile":
+            return {"emailAddress": "private@example.com"}
+        if path == "messages/m-main-1":
+            return {
+                "id": "m-main-1",
+                "threadId": "thr-main-1",
+                "internalDate": str(int(datetime(2026, 11, 28, 9, 0, tzinfo=timezone.utc).timestamp() * 1000)),
+                "payload": {
+                    "headers": [
+                        {"name": "Subject", "value": "Interview invitation at Acme"},
+                        {"name": "From", "value": "jobs@acme.com"},
+                        {"name": "To", "value": "me@example.com"},
+                    ],
+                    "mimeType": "text/plain",
+                    "body": {"data": _b64("We would like to invite you to an interview for QA Engineer at Acme.")},
+                },
+            }
+        return {
+            "id": "m-ignore",
+            "threadId": "thr-ignore",
+            "payload": {"headers": [{"name": "Subject", "value": "Newsletter"}], "mimeType": "text/plain", "body": {"data": _b64("Hello")}},
+        }
+
+    monkeypatch.setattr(sync, "gmail_get", fake_gmail_get)
+    monkeypatch.setattr(sync, "fetch_jira_issues", lambda base, auth, project: [
+        {"key": "JA-77", "fields": {"summary": "Acme — QA Engineer", "description": {}, "status": {"name": "Applied / Waiting"}, "attachment": [], "comment": {"comments": []}, "statuscategorychangedate": "2026-11-27T10:00:00Z"}}
+    ])
+    monkeypatch.setattr(sync, "get_issue_comments", lambda base, auth, key: [])
+    monkeypatch.setattr(sync, "build_pdf", lambda email, event: b"%PDF-1.4")
+    monkeypatch.setattr(sync, "upload_pdf", lambda base, auth, key, filename, data: None)
+    monkeypatch.setattr(sync, "jira_json", fake_jira_json)
+
+    exit_code = sync.main()
+    out = capsys.readouterr().out
+    summary_text = summary_file.read_text(encoding="utf-8")
+
+    assert exit_code == 0
+    assert "Candidate email messages scanned: 2" in out
+    assert "Recognized employer updates: 1" in out
+    assert "Jira statuses updated: 1" in out
+    assert "Jira comments added: 1" in out
+    assert "PDF proofs attached: 1" in out
+    assert "## Gmail → Jira sync" in summary_text
+    assert "secret-jira-token" not in out + summary_text
+    assert "private@example.com" not in out + summary_text
+    assert "Interview invitation at Acme" not in out + summary_text
+    assert Path(cursor_file).is_file()
+
+
+def test_update_one_email_edge_cases_and_cli_and_error_branches(monkeypatch, capsys):
+    # safe_error_reason string error & invalid utf-8
+    assert sync.safe_error_reason(b'{"error": "invalid_grant"}') == "invalid_grant"
+    assert sync.safe_error_reason(b"\xff\xfe") == ""
+
+    # add_comment & get_issue_comments
+    posted: list[Any] = []
+    monkeypatch.setattr(sync, "jira_json", lambda base, auth, path, method="GET", body=None: posted.append((path, method, body)) or {"comments": [{"id": "c1"}]})
+    assert sync.get_issue_comments("https://pegasovich.atlassian.net", {}, "JA-1") == [{"id": "c1"}]
+    email_obj = {
+        "id": "m-edge",
+        "thread_id": "t-edge",
+        "subject": "Screening call",
+        "sender": "hr@acme.com",
+        "recipient": "me@example.com",
+        "date": datetime(2026, 11, 28, 8, 0, tzinfo=timezone.utc),
+        "body": "Initial call",
+        "event": sync.EmailEvent("Screening", "Screening requested", "Screening."),
+        "gmail_url": "https://mail.google.com/mail/u/0/#all/t-edge",
+        "company": "Acme",
+        "role": "SDET",
+    }
+    adf = sync.add_comment("https://pegasovich.atlassian.net", {}, "JA-1", email_obj, email_obj["event"], False)
+    assert "Gmail message ID: m-edge" in sync.adf_to_text(adf)
+
+    # create_issue missing key & upload_pdf non-200
+    monkeypatch.setattr(sync, "jira_json", lambda base, auth, path, method="GET", body=None: {})
+    with pytest.raises(sync.SafeRequestError, match="created issue key"):
+        sync.create_issue("https://pegasovich.atlassian.net", {}, "JA", email_obj, email_obj["event"])
+
+    monkeypatch.setattr(sync, "http_request", lambda url, **kwargs: (500, b"", {}))
+    with pytest.raises(sync.SafeRequestError, match="attachment upload failed"):
+        sync.upload_pdf("https://pegasovich.atlassian.net", {}, "JA-1", "a.pdf", b"%PDF")
+
+    # update_one_email: ignored event, ambiguous multi-role needs_review, backfilled PDF on already_recorded, and date-guarded transition
+    counts = {"created": 0, "status_updated": 0, "commented": 0, "pdf_attached": 0, "already_recorded": 0, "needs_review": 0, "ignored": 0}
+    sync.update_one_email("https://pegasovich.atlassian.net", {}, "JA", {**email_obj, "event": None}, [], counts)
+    assert counts["ignored"] == 1
+
+    issues = [
+        {"key": "JA-10", "fields": {"summary": "Acme — QA Lead", "description": {}, "status": {"name": "Applied / Waiting"}, "attachment": [], "comment": {"comments": []}, "statuscategorychangedate": "2026-11-29T00:00:00Z"}},
+        {"key": "JA-11", "fields": {"summary": "Acme — Backend QA", "description": {}, "status": {"name": "Applied / Waiting"}, "attachment": [], "comment": {"comments": []}, "statuscategorychangedate": ""}},
+    ]
+    created_reasons: list[str] = []
+    monkeypatch.setattr(sync, "create_issue", lambda base, auth, project, email, event, review_reason="": created_reasons.append(review_reason) or {"key": "JA-12", "fields": {"summary": "Acme — Application update", "description": {}, "status": {"name": ""}, "attachment": [], "comment": {"comments": []}, "statuscategorychangedate": ""}})
+    monkeypatch.setattr(sync, "transition_issue", lambda base, auth, key, target: True)
+    monkeypatch.setattr(sync, "get_issue_comments", lambda base, auth, key: [])
+    monkeypatch.setattr(sync, "add_comment", lambda base, auth, key, email, event, status_changed: {})
+    monkeypatch.setattr(sync, "build_pdf", lambda email, event: b"%PDF")
+    monkeypatch.setattr(sync, "upload_pdf", lambda base, auth, key, fn, data: None)
+
+    ambiguous_email = {**email_obj, "id": "m-ambig", "role": "", "body": "Initial call from Acme."}
+    sync.update_one_email("https://pegasovich.atlassian.net", {}, "JA", ambiguous_email, issues, counts)
+    assert counts["needs_review"] == 1
+    assert "Several roles" in created_reasons[0]
+
+    # Existing issue already has message recorded, but missing PDF -> attaches PDF and counts already_recorded
+    monkeypatch.setattr(sync, "get_issue_comments", lambda base, auth, key: [{"body": sync.make_adf([[sync.text_node("Gmail message ID: m-recorded")]])}])
+    existing_issue = {"key": "JA-10", "fields": {"summary": "Acme — QA Lead", "description": {}, "status": {"name": "Screening"}, "attachment": [], "comment": {"comments": []}, "statuscategorychangedate": "2026-11-29T00:00:00Z"}}
+    sync.update_one_email("https://pegasovich.atlassian.net", {}, "JA", {**email_obj, "id": "m-recorded", "role": "QA Lead"}, [existing_issue], counts)
+    assert counts["already_recorded"] == 1
+    assert existing_issue["fields"]["attachment"][0]["filename"] == "gmail-t-edge-m-recorded-evidence.pdf"
+
+    # Older email than statuscategorychangedate must not transition status
+    transitions_called: list[str] = []
+    monkeypatch.setattr(sync, "get_issue_comments", lambda base, auth, key: [])
+    monkeypatch.setattr(sync, "transition_issue", lambda base, auth, key, target: transitions_called.append(target) or True)
+    older_issue = {"key": "JA-20", "fields": {"summary": "Solo — QA Lead", "description": {}, "status": {"name": "Applied / Waiting"}, "attachment": [], "comment": {"comments": []}, "statuscategorychangedate": "2026-11-30T00:00:00Z"}}
+    sync.update_one_email("https://pegasovich.atlassian.net", {}, "JA", {**email_obj, "id": "m-old", "company": "Solo", "role": "QA Lead", "body": "Initial call at Solo."}, [older_issue], counts)
+    assert transitions_called == []
+
+    # run_cli success & SafeRequestError
+    monkeypatch.setattr(sync, "main", lambda: 0)
+    assert sync.run_cli() == 0
+    monkeypatch.setattr(sync, "main", lambda: (_ for _ in ()).throw(sync.SafeRequestError("Jira API request failed with HTTP status 401")))
+    assert sync.run_cli() == 1
+    assert "HTTP status 401" in capsys.readouterr().err
+
+
 

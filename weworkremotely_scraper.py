@@ -161,6 +161,7 @@ class WeWorkRemotelyJobScraper:
                 "title": title,
                 "company": company,
                 "location": location,
+                "country": country,
                 "url": link,
                 "posted_date": pub_date[:16] if pub_date else "",
                 "description": clean_desc,

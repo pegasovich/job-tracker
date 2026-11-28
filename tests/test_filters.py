@@ -891,6 +891,24 @@ class TestLinkedInRotationAndDetailGuards:
         notifier.send_job_alert.assert_not_called()
         assert memory_db.is_seen("wwr_us_qa") is True
 
+    @pytest.mark.parametrize(
+        "location,expected_reason_fragment",
+        [
+            ("Remote (Anywhere in the World | 🇬🇧 United Kingdom)", "restricts role to country excluding Ireland"),
+            ("Remote (Europe | 🇩🇪 Germany)", "restricts role to country excluding Ireland"),
+            ("Remote (Anywhere in the World | 🇮🇪 Ireland)", ""),
+            ("Remote (Europe)", ""),
+        ],
+    )
+    def test_wwr_country_metadata_overrides_broad_region(self, location, expected_reason_fragment):
+        from main import _weworkremotely_scope_filter
+
+        reason = _weworkremotely_scope_filter({"location": location})
+        if expected_reason_fragment:
+            assert expected_reason_fragment in reason
+        else:
+            assert reason == ""
+
     def test_remote_feed_jobs_rejects_unconfirmed_remote_and_marks_dry_run_seen(
         self, memory_db
     ):
