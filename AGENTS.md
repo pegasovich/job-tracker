@@ -69,6 +69,7 @@ This file gives coding agents (Codex, Antigravity, Cursor, Claude Code, Copilot)
    - Never log message content, Gmail IDs, or credentials. The Actions cache contains only a UTC last-run cursor; do not commit Gmail state to the repository.
    - Before adding an email update, check Jira comments for `Gmail message ID:` (falling back to thread link + subject + date only for legacy comments without message IDs). Attach a PDF proof and keep the direct Gmail thread URL.
    - Each LinkedIn InMail, recruiter message, or sent reply gets its own Jira task. Match LinkedIn messages only by exact Gmail message ID for retry deduplication; do not reuse a task by Gmail thread URL, company, or role. LinkedIn Easy Apply receipts continue through normal company/role matching.
+   - Do not treat generic words such as `Candidate(s)` or `Applicant(s)` as employer names. Gmail-thread matching for other email is allowed only when the Jira card's summary identifies the same employer; otherwise rely on an exact message ID or create an `email-needs-review` card.
    - Only update status when the message clearly supports a known JA status without regressing to an earlier pipeline stage. Do not guess when the employer or role match is ambiguous (including tied role scores); report an aggregate manual-review count.
 
 ---

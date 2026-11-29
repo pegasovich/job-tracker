@@ -472,7 +472,8 @@ STATUS_RANK = {
 }
 IGNORED_COMPANY_CAPTURES = {
     "our company", "this time", "best regards", "kind regards", "warm regards",
-    "another candidate", "other candidates", "the team", "the role", "your application",
+    "another candidate", "other candidates", "candidate", "candidates", "applicant", "applicants",
+    "the team", "the role", "your application",
     "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday",
     "january", "february", "march", "april", "may", "june", "july", "august",
     "september", "october", "november", "december",
@@ -615,6 +616,7 @@ def _matches_known_company_in_body(text: str, name: str) -> bool:
 
 def _extract_preposition_company(chunk: str, *, allow_with_person: bool = True) -> str:
     patterns = (
+        r"\b(?i:application|applying|applied)\s+(?:to|at)\s+([A-Z][\w&.'-]+(?:\s+[A-Z][\w&.'-]+){0,2})",
         r"(?<=\s)@\s*([A-Z][\w&.'-]+(?:\s+[A-Z][\w&.'-]+){0,2})",
         r"\b(?:was\s+)?sent\s+to\s+([A-Z][\w&.'-]+(?:\s+[A-Z][\w&.'-]+){0,2})",
         r"\b(?:at|with|в|у)\s+([A-Z][\w&.'-]+(?:\s+[A-Z][\w&.'-]+){0,2})",
@@ -639,7 +641,13 @@ def find_company(text: str, sender: str, issues: list[dict[str, Any]]) -> str:
         summary = issue.get("fields", {}).get("summary", "")
         company = re.split(r"\s+[—–]\s+|\s+-\s+", summary, maxsplit=1)[0].strip()
         norm_company = normalize(company)
-        if company and norm_company != "employer to verify" and not norm_company.startswith("linkedin ") and company not in known:
+        if (
+            company
+            and norm_company != "employer to verify"
+            and norm_company not in IGNORED_COMPANY_CAPTURES
+            and not norm_company.startswith("linkedin ")
+            and company not in known
+        ):
             known.append(company)
 
     header_matches = [name for name in known if len(normalize(name)) >= 3 and contains_whole_phrase(header_text, normalize(name))]
@@ -852,8 +860,7 @@ def select_issue(email: dict[str, Any], issues: list[dict[str, Any]]) -> dict[st
     exact = [
         issue
         for issue in issues
-        if (message_id and message_id in issue_text(issue))
-        or (not is_linkedin_message and gmail_url and gmail_url in issue_text(issue))
+        if message_id and message_id in issue_text(issue)
     ]
     if len(exact) == 1:
         return exact[0]
@@ -869,6 +876,21 @@ def select_issue(email: dict[str, Any], issues: list[dict[str, Any]]) -> dict[st
     company = email["company"]
     if not company:
         return None
+
+    # A shared or reused Gmail thread is useful only when the Jira card is for
+    # the same identified employer. Digest threads can otherwise mix employers.
+    thread_matches = [
+        issue
+        for issue in issues
+        if gmail_url
+        and gmail_url in issue_text(issue)
+        and summary_matches_company(str(issue.get("fields", {}).get("summary", "")), company)
+    ]
+    if len(thread_matches) == 1:
+        return thread_matches[0]
+    if len(thread_matches) > 1:
+        return None
+
     candidates = [
         issue
         for issue in issues
