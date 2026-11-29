@@ -458,6 +458,7 @@
         : '<span class="job-ai-spinner"></span> Gemini формирует ответ...';
       modalEl.style.display = "none";
 
+      let requiresPageReload = false;
       try {
         let response;
         if (isCover) {
@@ -502,13 +503,23 @@
           });
         }
       } catch (err) {
-        statusEl.className = "job-ai-status error";
-        statusEl.textContent = "❌ Ошибка расширения";
-        btnText.textContent = "Попробовать снова";
-        modalEl.style.display = "block";
-        modalEl.innerHTML = `<strong>Ошибка:</strong> ${escapeHtml(err.message)}`;
+        const errorMessage = err?.message || String(err);
+        if (/extension context invalidated/i.test(errorMessage)) {
+          requiresPageReload = true;
+          statusEl.className = "job-ai-status error";
+          statusEl.textContent = "❌ Расширение перезагрузилось";
+          btnText.textContent = "Обновите страницу (F5)";
+          modalEl.style.display = "block";
+          modalEl.textContent = "Обновите вкладку (F5), затем снова нажмите генерацию. Запрос прервался; текст в поле мог остаться от предыдущей попытки и не является результатом этого запроса.";
+        } else {
+          statusEl.className = "job-ai-status error";
+          statusEl.textContent = "❌ Ошибка расширения";
+          btnText.textContent = "Попробовать снова";
+          modalEl.style.display = "block";
+          modalEl.innerHTML = `<strong>Ошибка:</strong> ${escapeHtml(errorMessage)}`;
+        }
       } finally {
-        btnGenerate.disabled = false;
+        btnGenerate.disabled = requiresPageReload;
       }
     });
 

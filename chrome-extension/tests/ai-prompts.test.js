@@ -10,6 +10,7 @@ const {
   buildCoverLetterPrompt,
   buildScreeningQuestionPrompt,
   asksForPersonalAutomationDetails,
+  asksAboutTestingTools,
   isPortfolioLinksQuestion,
   extractCandidateLinks,
   buildPortfolioLinksAnswer,
@@ -93,6 +94,24 @@ test("automation experience questions require concrete project, stack, and test 
   assert.match(prompt, /2–3 concrete examples from the candidate profile/);
   assert.match(prompt, /framework and language, and the actual test scope/);
   assert.match(prompt, /Do not give a vague answer/);
+});
+
+test("testing tool questions require a grounded workflow and a complete explanation", () => {
+  const question = "What have you built or set up yourself to make your testing easier: a script, a small tool, a bot, a vibe-coded app, an AI workflow? What does it do and why did you make it?";
+  assert.equal(asksAboutTestingTools(question), true);
+
+  const prompt = buildScreeningQuestionPrompt({
+    questionText: question,
+    vacancyTitle: "Quality Assurance Engineer",
+    company: "Cikumas",
+    vacancyText: "Daily use of AI agents in QA.",
+    userProfile: DEFAULT_RESUME_PROFILE,
+    language: "auto"
+  });
+
+  assert.match(prompt, /Use only scripts, tools, or workflows actually described/);
+  assert.match(prompt, /do not invent a standalone app, bot, implementation/);
+  assert.match(prompt, /complete, finished sentences/);
 });
 
 test("portfolio link answers use only profile links and resolve the saved GitHub handle", () => {
