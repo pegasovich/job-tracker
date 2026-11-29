@@ -10,7 +10,7 @@ For this repository, setup has already been completed and the first backfill has
 - Adds an English Jira comment with the event, date, status rationale, and a direct link to the Gmail thread.
 - Attaches a PDF export of the email headers and visible message body so a reviewer can open the evidence even without Gmail access.
 - Moves a matched application card to `Applied / Waiting`, `Screening`, `Interview`, `Assessment`, `Offer`, or `Rejected` when the email clearly supports that status.
-- Creates a Jira task (`linkedin-message` label for LinkedIn InMail/messages) if an email or LinkedIn message cannot be tied safely to one existing role. Unmatched cards also carry the `email-needs-review` label and state exactly what could not be identified; the script does not guess.
+- Creates a separate Jira task (`linkedin-message` label) for each LinkedIn InMail, recruiter message, or sent reply. LinkedIn messages are never attached to application cards or combined by Gmail thread, company, or role; exact Gmail message IDs prevent duplicates on retry. Other employer emails are matched to an existing role only when the match is safe. Unmatched cards carry the `email-needs-review` label and state what could not be identified.
 - When `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` are set, sends a Telegram alert once per newly recorded LinkedIn InMail / recruiter message (within the last `LINKEDIN_TELEGRAM_MAX_AGE_DAYS`, default 7 days).
 - Reports only aggregate counts for manual review. Email subjects, bodies, IDs, bot tokens, and secrets are not written to GitHub logs or repository files.
 

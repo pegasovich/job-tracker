@@ -848,15 +848,22 @@ def summary_matches_company(summary: str, company: str) -> bool:
 def select_issue(email: dict[str, Any], issues: list[dict[str, Any]]) -> dict[str, Any] | None:
     message_id = email["id"]
     gmail_url = email["gmail_url"]
+    is_linkedin_message = bool(email.get("is_linkedin_message"))
     exact = [
         issue
         for issue in issues
         if (message_id and message_id in issue_text(issue))
-        or (gmail_url and gmail_url in issue_text(issue))
+        or (not is_linkedin_message and gmail_url and gmail_url in issue_text(issue))
     ]
     if len(exact) == 1:
         return exact[0]
     if len(exact) > 1:
+        return None
+
+    # LinkedIn notifications are individual contact events. Do not attach a new
+    # message to an application issue (or to another message in the same Gmail
+    # thread) just because its employer or role happens to match.
+    if is_linkedin_message:
         return None
 
     company = email["company"]
@@ -1046,6 +1053,8 @@ def create_issue(
         else ("Application update (role to verify)" if review_reason else "Job application (role not stated)")
     )
     summary = f"{company} — {role}"
+    if is_linkedin_msg and recruiter:
+        summary += f" (LinkedIn: {recruiter})"
     if review_reason:
         summary += f" ({email['date'].strftime('%d %b %Y')})"
     description_lines = [
@@ -1226,7 +1235,7 @@ def update_one_email(
         review_reason = ""
         if not email["company"]:
             review_reason = "The employer could not be identified reliably from the sender, subject, or signature."
-        elif company_count:
+        elif company_count and not email.get("is_linkedin_message"):
             review_reason = "Several roles for this employer are tracked, but this email does not state a role that can be matched safely."
         issue = create_issue(base, auth, project, email, event, review_reason)
         issues.insert(0, issue)
