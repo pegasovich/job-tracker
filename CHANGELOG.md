@@ -6,6 +6,7 @@ Notable project changes are recorded here.
 
 ### Changed
 
+- Parallelize per-company HTTP fetches across direct ATS scrapers (`greenhouse_scraper.py`, `lever_scraper.py`, `ashby_scraper.py`, `workable_scraper.py`, `smartrecruiters_scraper.py`) using a shared `parallel_fetch_all()` helper (`ATS_MAX_WORKERS=4`) and deduplicated `USER_AGENTS` pool in `scraper_utils.py`, preserving company order and isolating per-company failures while keeping LinkedIn sequential (`tests/test_parallel_fetch.py`).
 - Consolidate LinkedIn `SEARCH_KEYWORDS` in `config.py` from 4 groups (12 rotation slots) to 2 broad QA/SDET boolean groups (6 rotation slots across `Ireland`, `Europe`, `Worldwide`), removing redundant contract-only subset queries and cutting the full LinkedIn rotation cycle from ~6 hours to ~3 hours.
 
 ### Added

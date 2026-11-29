@@ -21,15 +21,9 @@ except ImportError:
     config = None
 
 from linkedin_scraper import LinkedInJobScraper
+from scraper_utils import USER_AGENTS, parallel_fetch_all
 
 logger = logging.getLogger(__name__)
-
-USER_AGENTS = [
-    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
-    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36",
-    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
-    "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:133.0) Gecko/20100101 Firefox/133.0",
-]
 
 # Country codes outside Ireland that represent domestic non-Irish markets
 # unless the posting body explicitly confirms pan-European/worldwide remote eligibility.
@@ -127,22 +121,22 @@ class SmartRecruitersJobScraper:
     ) -> List[Dict[str, Any]]:
         target_companies = companies or self.companies
         search_queries = queries if queries is not None else ["QA", "SDET", "Test"]
-        all_jobs: List[Dict[str, Any]] = []
         classifier = LinkedInJobScraper(location="Ireland")
 
-        for company in target_companies:
-            seen_ids = set()
-            company_jobs_count = 0
+        def _search_company(company: str) -> List[Dict[str, Any]]:
+            """Fetch postings and details for one company while respecting per-company cap."""
+            seen_ids: set = set()
+            company_jobs: List[Dict[str, Any]] = []
 
             for q_idx, query in enumerate(search_queries):
-                if company_jobs_count >= limit_per_company:
+                if len(company_jobs) >= limit_per_company:
                     break
                 if q_idx:
                     time.sleep(0.2)
 
                 postings = self._fetch_company_postings(company, query=query, limit=50)
                 for item in postings:
-                    if company_jobs_count >= limit_per_company:
+                    if len(company_jobs) >= limit_per_company:
                         break
                     posting_id = str(item.get("id") or "").strip()
                     if not posting_id or posting_id in seen_ids:
@@ -179,8 +173,15 @@ class SmartRecruitersJobScraper:
                         classifier=classifier,
                     )
                     if parsed:
-                        all_jobs.append(parsed)
-                        company_jobs_count += 1
+                        company_jobs.append(parsed)
+
+            return company_jobs
+
+        # Run companies concurrently so postings + detail requests overlap across companies.
+        all_jobs: List[Dict[str, Any]] = []
+        for _company, company_jobs in parallel_fetch_all(target_companies, _search_company):
+            if company_jobs:
+                all_jobs.extend(company_jobs)
 
         return all_jobs
 

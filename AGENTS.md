@@ -27,7 +27,7 @@ This file gives coding agents (Codex, Antigravity, Cursor, Claude Code, Copilot)
 | `telegram_notifier.py` | `TelegramNotifier` using Telegram Bot API HTML mode. `_SOURCE_PRESENTATIONS` maps source names to badges & link labels; escapes HTML text/URLs and adds Easy Apply screening reminder for LinkedIn alerts. |
 | `linkedin_scraper.py` | `LinkedInJobScraper` (Guest API `seeMoreJobPostings` + `jobPosting/{id}`), adaptive 429 retry (`LINKEDIN_MAX_RETRIES=1`), title/geo/workplace classifiers reused across all scrapers. |
 | `*_scraper.py` | Provider scrapers. **Enabled:** `djinni_scraper.py`, `dou_scraper.py`, `arbeitnow_scraper.py`, `greenhouse_scraper.py`, `lever_scraper.py`, `ashby_scraper.py`, `workable_scraper.py`, `smartrecruiters_scraper.py`, `himalayas_scraper.py`, `remotive_scraper.py`, `weworkremotely_scraper.py`, `jobicy_scraper.py`, `remoteok_scraper.py`, `workremotely_eu_scraper.py`, `techjobs_ie_scraper.py`, `workingnomads_scraper.py`, `irish_agencies_scraper.py` (`ReperioJobScraper`, `RealTimeJobScraper`, `ArcherJobScraper`). **Disabled (`ENABLE_* = False`):** `nofluff_scraper.py`, `justjoin_scraper.py`, `adzuna_scraper.py`. |
-| `scraper_utils.py` | Shared security helpers for external feeds (`safe_fromstring` blocking DTD/XXE payloads, `is_safe_http_url` validating `http://`/`https://` links). |
+| `scraper_utils.py` | Shared security, HTTP, and concurrency helpers (`safe_fromstring` blocking DTD/XXE payloads, `is_safe_http_url` validating `http://`/`https://` links, shared `USER_AGENTS`, and `parallel_fetch_all` with `ATS_MAX_WORKERS=4`). |
 | `view_db.py` | CLI inspector (`--limit`, `--search`, `--csv`, `--html`) for `jobs_seen.db`. |
 | `chrome-extension/` | Manifest V3 extension: `background.js` (Gemini API cover letters), `content.js` / `content.css` (DOU/Djinni/LinkedIn/ATS button injection), `popup.html` / `popup.js`, `universal-autofill.js` (frame-aware contact/address autofill), `tests/universal-autofill.test.js`, `tests/ai-prompts.test.js`. |
 | `.github/workflows/tracker_cron.yml` | Cloud runner triggered via `workflow_dispatch` every ~30 min (external scheduler). Runs `python main.py` and merges/commits `jobs_seen.db` back to `main` (`[skip ci]`). |
@@ -35,7 +35,7 @@ This file gives coding agents (Codex, Antigravity, Cursor, Claude Code, Copilot)
 | `gmail_jira_sync.py` | Gmail message classification (ATS replies, LinkedIn InMail/messages/Easy Apply, excluding Sponsored InMail/noise), Jira matching/status updates, PDF proof attachments, and optional Telegram LinkedIn alerts. |
 | `configure_github_secrets.py` | One-time local OAuth consent and secure `gh secret set` helper; never prints credentials. |
 | `.github/workflows/tests.yml` | CI quality gate on push/PR: runs `node --test chrome-extension/tests/*.test.js` and `pytest --cov=. --cov-report=term-missing`. |
-| `tests/` | Pytest suite (409 tests). `conftest.py` provides `memory_db`, `sample_job`, `linkedin_scraper`, and `notifier_*` fixtures. |
+| `tests/` | Pytest suite (423 tests). `conftest.py` provides `memory_db`, `sample_job`, `linkedin_scraper`, and `notifier_*` fixtures. |
 
 ---
 
@@ -43,6 +43,7 @@ This file gives coding agents (Codex, Antigravity, Cursor, Claude Code, Copilot)
 
 1. **LinkedIn runs LAST (`main.py`):**
    - All faster/non-throttled APIs & ATS boards run before LinkedIn so LinkedIn `429` backoff never delays their Telegram alerts.
+   - Direct ATS scrapers (`greenhouse_scraper.py`, `lever_scraper.py`, `ashby_scraper.py`, `workable_scraper.py`, `smartrecruiters_scraper.py`) fan out per-company HTTP fetches concurrently via `scraper_utils.parallel_fetch_all(max_workers=ATS_MAX_WORKERS)` (default `4`), preserving input company order and isolating per-company failures; LinkedIn stays strictly sequential.
 2. **LinkedIn Cloud Rotation & `429` Protection (`config.py`, `main.py`, `database.py`):**
    - GitHub Actions `ubuntu-latest` IPs are heavily rate-limited by LinkedIn Guest API.
    - `SEARCH_KEYWORDS` has **2 compact boolean groups** (<= 4 phrases each) across **3 regions** (`TARGET_LOCATIONS = ["Ireland", "Europe", "Worldwide"]`).
@@ -77,7 +78,7 @@ This file gives coding agents (Codex, Antigravity, Cursor, Claude Code, Copilot)
 ## 4. Common Commands
 
 ```bash
-# Run Python unit test suite (409 tests)
+# Run Python unit test suite (423 tests)
 pytest -q
 
 # Run full Python test suite with coverage (CI gate)

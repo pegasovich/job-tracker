@@ -18,15 +18,9 @@ except ImportError:
     config = None
 
 from linkedin_scraper import LinkedInJobScraper
+from scraper_utils import USER_AGENTS, parallel_fetch_all
 
 logger = logging.getLogger(__name__)
-
-USER_AGENTS = [
-    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
-    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36",
-    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
-    "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:133.0) Gecko/20100101 Firefox/133.0",
-]
 
 
 class WorkableJobScraper:
@@ -84,8 +78,10 @@ class WorkableJobScraper:
         all_jobs: List[Dict[str, Any]] = []
         classifier = LinkedInJobScraper(location="Ireland")
 
-        for company in target_companies:
-            payload = self._fetch_company_jobs(company)
+        # Fetch all company boards in parallel (I/O-bound fan-out).
+        prefetched = parallel_fetch_all(target_companies, self._fetch_company_jobs)
+
+        for company, payload in prefetched:
             if not payload:
                 continue
 

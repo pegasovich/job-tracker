@@ -18,14 +18,9 @@ try:
 except ImportError:
     config = None
 
-logger = logging.getLogger(__name__)
+from scraper_utils import USER_AGENTS, parallel_fetch_all
 
-USER_AGENTS = [
-    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
-    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36",
-    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
-    "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:133.0) Gecko/20100101 Firefox/133.0",
-]
+logger = logging.getLogger(__name__)
 
 
 class AshbyJobScraper:
@@ -90,8 +85,10 @@ class AshbyJobScraper:
         from linkedin_scraper import LinkedInJobScraper
         classifier = LinkedInJobScraper(location="Ireland")
 
-        for company in target_companies:
-            data = self._fetch_company_jobs(company)
+        # Fetch all company boards in parallel (I/O-bound fan-out).
+        prefetched = parallel_fetch_all(target_companies, self._fetch_company_jobs)
+
+        for company, data in prefetched:
             if not data:
                 continue
 
