@@ -153,6 +153,10 @@ def request_context(url: str) -> str:
             return "Jira issue comment operation"
         if path.endswith("/issue"):
             return "Jira issue creation"
+        if "/agile/" in path and "/board" in path:
+            return "Jira board lookup"
+        if "/agile/" in path and "/rank" in path:
+            return "Jira issue ranking"
         if re.search(r"/issue/[^/]+$", path):
             return "Jira issue read"
         return "Jira API request"
@@ -1351,6 +1355,47 @@ def send_linkedin_telegram_alert(
         return False
 
 
+def rank_issue_to_top(
+    base: str,
+    auth: dict[str, str],
+    project: str,
+    issue_key: str,
+    issues: list[dict[str, Any]],
+) -> bool:
+    """Place a newly created issue at the top of its board column via Jira Agile rank API."""
+    other_keys = [str(item.get("key") or "") for item in issues if item.get("key") and item.get("key") != issue_key]
+    if not other_keys:
+        return False
+    try:
+        top_result = jira_json(
+            base,
+            auth,
+            "search/jql",
+            method="POST",
+            body={
+                "jql": f"project = {project} ORDER BY Rank ASC",
+                "fields": ["summary"],
+                "maxResults": 2,
+            },
+        )
+        top_issues = top_result.get("issues", []) or []
+        top_key = next(
+            (str(item.get("key") or "") for item in top_issues if item.get("key") and item.get("key") != issue_key),
+            "",
+        )
+        if not top_key:
+            return False
+        json_request(
+            f"{base}/rest/agile/1.0/issue/rank",
+            method="PUT",
+            headers=auth,
+            body={"issues": [issue_key], "rankBeforeIssue": top_key},
+        )
+        return True
+    except (SafeRequestError, RuntimeError, ValueError):
+        return False
+
+
 def update_one_email(
     base: str,
     auth: dict[str, str],
@@ -1400,6 +1445,8 @@ def update_one_email(
         if transitioned:
             counts["status_updated"] += 1
             status_changed = True
+        if issue.get("key"):
+            rank_issue_to_top(base, auth, project, issue["key"], issues)
 
     issue_key = issue.get("key", "")
     if not issue_key:

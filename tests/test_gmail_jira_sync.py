@@ -1405,3 +1405,43 @@ def test_djinni_message_matches_existing_jira_card_by_company(monkeypatch):
     assert commented == ["JA-50"]
 
 
+def test_rank_issue_to_top_places_new_card_before_current_first(monkeypatch):
+    assert sync.request_context("https://pegasovich.atlassian.net/rest/agile/1.0/issue/rank") == "Jira issue ranking"
+    assert sync.request_context("https://pegasovich.atlassian.net/rest/agile/1.0/board") == "Jira board lookup"
+
+    # When there are no other issues, ranking is skipped cleanly.
+    assert sync.rank_issue_to_top("https://pegasovich.atlassian.net", {}, "JA", "JA-10", [{"key": "JA-10"}]) is False
+
+    rank_calls: list[tuple[str, str, Any]] = []
+
+    def fake_jira_json(base, auth, path, method="GET", body=None):
+        assert path == "search/jql"
+        assert "ORDER BY Rank ASC" in body["jql"]
+        return {"issues": [{"key": "JA-10"}, {"key": "JA-1"}]}
+
+    def fake_json_request(url, method="GET", headers=None, body=None):
+        rank_calls.append((method, url, body))
+        return {}
+
+    monkeypatch.setattr(sync, "jira_json", fake_jira_json)
+    monkeypatch.setattr(sync, "json_request", fake_json_request)
+
+    issues = [{"key": "JA-10"}, {"key": "JA-1"}]
+    assert sync.rank_issue_to_top("https://pegasovich.atlassian.net", {}, "JA", "JA-10", issues) is True
+    assert rank_calls == [
+        (
+            "PUT",
+            "https://pegasovich.atlassian.net/rest/agile/1.0/issue/rank",
+            {"issues": ["JA-10"], "rankBeforeIssue": "JA-1"},
+        )
+    ]
+
+    # Agile API errors must not break the sync.
+    def fail_rank(url, method="GET", headers=None, body=None):
+        raise sync.SafeRequestError("Jira issue ranking failed with HTTP status 403")
+
+    monkeypatch.setattr(sync, "json_request", fail_rank)
+    assert sync.rank_issue_to_top("https://pegasovich.atlassian.net", {}, "JA", "JA-10", issues) is False
+
+
+
