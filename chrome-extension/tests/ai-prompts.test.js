@@ -9,6 +9,7 @@ const {
   detectTextLanguage,
   buildCoverLetterPrompt,
   buildScreeningQuestionPrompt,
+  asksForPersonalAutomationDetails,
   isPortfolioLinksQuestion,
   extractCandidateLinks,
   buildPortfolioLinksAnswer,
@@ -74,6 +75,24 @@ test("buildScreeningQuestionPrompt includes open job posting and matches questio
   assert.match(prompt, /STRICTLY in English/i);
   assert.match(prompt, /Web3 compliance workflows/);
   assert.match(prompt, /Oleg Kryvokobylskyi/);
+});
+
+test("automation experience questions require concrete project, stack, and test coverage", () => {
+  const question = "Which automated tests have you personally written on a real project? Framework, language and what they covered.";
+  assert.equal(asksForPersonalAutomationDetails(question), true);
+
+  const prompt = buildScreeningQuestionPrompt({
+    questionText: question,
+    vacancyTitle: "Quality Assurance Engineer",
+    company: "Cikumas",
+    vacancyText: "Playwright, TypeScript or Python; use of AI agents in daily QA.",
+    userProfile: DEFAULT_RESUME_PROFILE,
+    language: "auto"
+  });
+
+  assert.match(prompt, /2–3 concrete examples from the candidate profile/);
+  assert.match(prompt, /framework and language, and the actual test scope/);
+  assert.match(prompt, /Do not give a vague answer/);
 });
 
 test("portfolio link answers use only profile links and resolve the saved GitHub handle", () => {

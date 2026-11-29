@@ -461,6 +461,12 @@ function isPortfolioLinksQuestion(questionText) {
   return /\b(?:links?|repos?|repositories|repository|portfolio|work samples?)\b/i.test(questionText || "");
 }
 
+function asksForPersonalAutomationDetails(questionText) {
+  const question = String(questionText || "");
+  return /\b(?:automated?\s+tests?|test automation|automation frameworks?|autotests?)\b/i.test(question)
+    && /\b(?:personally|written|built|framework|language|covered|coverage|real project)\b/i.test(question);
+}
+
 function normalizeCandidateLink(value) {
   let candidate = String(value || "").trim().replace(/[),.;!?]+$/g, "");
   if (!candidate) return null;
@@ -542,6 +548,9 @@ function buildPortfolioLinksAnswer(userProfile) {
 function buildScreeningQuestionPrompt({ questionText, vacancyTitle, company, vacancyText, userProfile, language, degreeResult, schoolRationale }) {
   const resolvedLang = resolveResponseLanguage(language, questionText, `${vacancyTitle || ""}\n${vacancyText || ""}`);
   const langInstruction = getLanguageInstruction(resolvedLang);
+  const testingExperienceInstructions = asksForPersonalAutomationDetails(questionText)
+    ? `QUESTION-SPECIFIC REQUIREMENTS:\n- The employer asks for automated tests personally written on real projects, including framework, language, and what the tests covered.\n- Do not give a vague answer such as "across two primary technology stacks."\n- Use 2–3 concrete examples from the candidate profile. For each, name the project or employer, framework and language, and the actual test scope.\n- Distinguish automated test suites from validation scripts and manual testing. Do not claim a test was automated unless the profile supports that.\n- Write complete sentences and include all requested details.\n\n`
+    : "";
 
   return `You are an experienced Senior QA Automation / SDET Engineer filling out a detailed online job application questionnaire.
 The employer (${company || "the company"}, position: "${vacancyTitle}") has asked a specific screening question in the application form.
@@ -564,7 +573,7 @@ ADDITIONAL CANDIDATE FACTS:
 - Education / Degree: ${degreeResult || "Bachelor of Engineering in Computer Science, NTUU KPI"}
 - High School Rationale: ${schoolRationale || "High school Gold Medal (Honours), top 5% in mathematics and native language"}
 
-CRITICAL REQUIREMENTS:
+${testingExperienceInstructions}CRITICAL REQUIREMENTS:
 1. ANSWER DIRECTLY AND CONCISELY:
    - Do NOT write a cover letter, do NOT add greetings ("Dear Hiring Manager", "Hello") and do NOT add sign-offs ("Best regards", "Sincerely").
    - Jump straight into the direct answer to the exact question asked, tailored to the open job posting and the candidate's resume.
@@ -595,6 +604,7 @@ if (typeof module !== "undefined" && module.exports) {
     resolveResponseLanguage,
     buildCoverLetterPrompt,
     buildScreeningQuestionPrompt,
+    asksForPersonalAutomationDetails,
     isPortfolioLinksQuestion,
     extractCandidateLinks,
     buildPortfolioLinksAnswer,
