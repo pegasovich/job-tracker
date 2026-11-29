@@ -93,11 +93,12 @@ test("portfolio link answers use only profile links and resolve the saved GitHub
 
 test("link questions return the saved GitHub links without calling Gemini", async () => {
   const originalChrome = global.chrome;
-  let userProfile = DEFAULT_RESUME_PROFILE;
+  let userProfile = "QA Engineer with Python and Playwright experience";
+  let candidateOtherContactDetails = "LinkedIn: https://www.linkedin.com/in/oleg-kryvokobylskyi/\nGitHub: https://github.com/pegasovich";
   global.chrome = {
     storage: {
       sync: {
-        get: async () => ({ userProfile })
+        get: async () => ({ userProfile, candidateOtherContactDetails })
       }
     }
   };
@@ -110,10 +111,12 @@ test("link questions return the saved GitHub links without calling Gemini", asyn
     assert.equal(result.success, true);
     assert.equal(result.modelUsed, "Saved profile");
     assert.match(result.text, /https:\/\/github\.com\/pegasovich\b/);
-    assert.match(result.text, /https:\/\/github\.com\/pegasovich\/job-tracker\b/);
+    assert.match(result.text, /https:\/\/www\.linkedin\.com\/in\/oleg-kryvokobylskyi\/?/);
+    assert.doesNotMatch(result.text, /job-tracker/);
     assert.doesNotMatch(result.text, /username|playwright-python-framework|csharp-specflow-automation/i);
 
     userProfile = "QA Engineer with Python and Playwright experience";
+    candidateOtherContactDetails = "";
     const missingLinks = await handleAnswerScreeningQuestion({
       questionText: "Links to your work: a repo with your autotests."
     });

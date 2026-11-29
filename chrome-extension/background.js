@@ -206,6 +206,9 @@ async function handleAnswerScreeningQuestion(params) {
   const stored = await chrome.storage.sync.get([
     "geminiApiKey",
     "userProfile",
+    "candidateGithub",
+    "candidateLinkedin",
+    "candidateOtherContactDetails",
     "geminiModel",
     "letterLanguage",
     "degreeResult",
@@ -215,12 +218,18 @@ async function handleAnswerScreeningQuestion(params) {
   const userProfile = params.userProfile || stored.userProfile || DEFAULT_RESUME_PROFILE;
   const questionText = params.questionText || "";
   if (isPortfolioLinksQuestion(questionText)) {
-    const linksAnswer = buildPortfolioLinksAnswer(userProfile);
+    const linksProfile = [
+      userProfile,
+      stored.candidateGithub ? `GitHub: ${stored.candidateGithub}` : "",
+      stored.candidateLinkedin ? `LinkedIn: ${stored.candidateLinkedin}` : "",
+      stored.candidateOtherContactDetails || ""
+    ].filter(Boolean).join("\n");
+    const linksAnswer = buildPortfolioLinksAnswer(linksProfile);
     return linksAnswer
       ? { success: true, text: linksAnswer, modelUsed: "Saved profile" }
       : {
           success: false,
-          error: "В профиле кандидата нет публичных ссылок. Добавьте GitHub или портфолио в настройках расширения и повторите."
+          error: "В сохранённых настройках не найдены публичные ссылки. Добавьте GitHub или портфолио в профиле или контактных данных расширения и повторите."
         };
   }
 
