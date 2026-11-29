@@ -98,12 +98,13 @@ python main.py --test --dry-run
 
 ## 5. Git & Delivery Workflow
 
-- After each successful implementation and verification, do a documentation pass before closing the work. Review the GitHub repository **About** description, `README.md`, `AGENTS.md`, and any affected setup or feature guide; update the ones that no longer describe the shipped behavior accurately.
-- Keep the GitHub **About** description as a short summary of the project's purpose and main capabilities. Refresh it when the project scope or key capabilities change; use `README.md` and `docs/` for detailed behavior and setup instructions.
-- Update `AGENTS.md` when architecture, invariants, secrets, schedules, setup, commands, test counts, or the handoff for another agent/computer changes. Keep it actionable and never include credentials, tokens, OAuth files, or private email contents.
-- Include documentation updates with the implementation in the same commit. Before finishing, confirm the docs are committed and pushed along with the code, and mention the documentation change in the handoff.
-- Unless the user explicitly asks for read-only analysis or not to push, **always commit and push to `origin/main` automatically** once code/doc changes are verified by passing tests (`pytest -q`, plus `node --test chrome-extension/tests/universal-autofill.test.js` if `chrome-extension/` changed).
+- After every successful fix, complete and verify this three-part release checklist before closing the work:
+  1. **Publish the fix:** run the applicable verification, then commit and push the code to `origin/main` unless the user asked for read-only work or explicitly said not to push.
+  2. **Review project descriptions:** review the GitHub repository **About** description, `README.md`, and affected setup or feature guides. Update any description that no longer reflects the shipped purpose, capabilities, or behavior; keep **About** short and put detailed behavior in `README.md` / `docs/`.
+  3. **Review agent instructions:** inspect `AGENTS.md` for every fix and update it whenever the fix changes behavior, architecture, invariants, setup, commands, tests, or the handoff another agent needs. Keep it actionable and never include credentials, tokens, OAuth files, or private email contents.
+- Include any required documentation and `AGENTS.md` updates in the same commit as the implementation. If a reviewed description or instruction is still accurate and needs no edit, verify that explicitly before closing; summarize the review in the handoff.
 - Before committing/pushing, run `git fetch origin` and fast-forward (`git merge --ff-only origin/main`) so automated `jobs_seen.db` commits from `tracker_cron.yml` do not cause push conflicts; stage only the intended project files explicitly.
+- For Python changes, run `pytest -q`; if `chrome-extension/` changed, also run `node --test chrome-extension/tests/universal-autofill.test.js`. Do not report completion until required checks pass and the remote push is confirmed.
 
 ---
 
