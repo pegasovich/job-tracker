@@ -5,9 +5,13 @@ const {
   DEFAULT_RESUME_PROFILE,
   getAvailableModels,
   callGeminiApi,
+  handleAnswerScreeningQuestion,
   detectTextLanguage,
   buildCoverLetterPrompt,
   buildScreeningQuestionPrompt,
+  isPortfolioLinksQuestion,
+  extractCandidateLinks,
+  buildPortfolioLinksAnswer,
   stripCodeFences,
   cleanCoverLetterResponse
 } = require("../background.js");
@@ -70,6 +74,55 @@ test("buildScreeningQuestionPrompt includes open job posting and matches questio
   assert.match(prompt, /STRICTLY in English/i);
   assert.match(prompt, /Web3 compliance workflows/);
   assert.match(prompt, /Oleg Kryvokobylskyi/);
+});
+
+test("portfolio link answers use only profile links and resolve the saved GitHub handle", () => {
+  assert.equal(isPortfolioLinksQuestion("Links to your work: a repo with your autotests."), true);
+  assert.deepEqual(extractCandidateLinks(DEFAULT_RESUME_PROFILE), [
+    "https://github.com/pegasovich",
+    "https://github.com/pegasovich/job-tracker"
+  ]);
+
+  const answer = buildPortfolioLinksAnswer(DEFAULT_RESUME_PROFILE);
+  assert.match(answer, /GitHub profile: https:\/\/github\.com\/pegasovich\b/);
+  assert.match(answer, /GitHub repository: https:\/\/github\.com\/pegasovich\/job-tracker\b/);
+  assert.doesNotMatch(answer, /username|playwright-python-framework|csharp-specflow-automation/i);
+  assert.deepEqual(extractCandidateLinks("GitHub: pegasovich"), ["https://github.com/pegasovich"]);
+  assert.equal(buildPortfolioLinksAnswer("QA Engineer with Python and Playwright experience"), "");
+});
+
+test("link questions return the saved GitHub links without calling Gemini", async () => {
+  const originalChrome = global.chrome;
+  let userProfile = DEFAULT_RESUME_PROFILE;
+  global.chrome = {
+    storage: {
+      sync: {
+        get: async () => ({ userProfile })
+      }
+    }
+  };
+
+  try {
+    const result = await handleAnswerScreeningQuestion({
+      questionText: "Links to your work: a repo with your autotests, a pet project, your AI setup."
+    });
+
+    assert.equal(result.success, true);
+    assert.equal(result.modelUsed, "Saved profile");
+    assert.match(result.text, /https:\/\/github\.com\/pegasovich\b/);
+    assert.match(result.text, /https:\/\/github\.com\/pegasovich\/job-tracker\b/);
+    assert.doesNotMatch(result.text, /username|playwright-python-framework|csharp-specflow-automation/i);
+
+    userProfile = "QA Engineer with Python and Playwright experience";
+    const missingLinks = await handleAnswerScreeningQuestion({
+      questionText: "Links to your work: a repo with your autotests."
+    });
+    assert.equal(missingLinks.success, false);
+    assert.match(missingLinks.error, /Добавьте GitHub или портфолио/);
+  } finally {
+    if (originalChrome === undefined) delete global.chrome;
+    else global.chrome = originalChrome;
+  }
 });
 
 test("cleanCoverLetterResponse strips markdown fences and draft headings", () => {

@@ -212,6 +212,18 @@ async function handleAnswerScreeningQuestion(params) {
     "schoolRationale"
   ]);
 
+  const userProfile = params.userProfile || stored.userProfile || DEFAULT_RESUME_PROFILE;
+  const questionText = params.questionText || "";
+  if (isPortfolioLinksQuestion(questionText)) {
+    const linksAnswer = buildPortfolioLinksAnswer(userProfile);
+    return linksAnswer
+      ? { success: true, text: linksAnswer, modelUsed: "Saved profile" }
+      : {
+          success: false,
+          error: "В профиле кандидата нет публичных ссылок. Добавьте GitHub или портфолио в настройках расширения и повторите."
+        };
+  }
+
   const apiKey = (params.apiKey || stored.geminiApiKey || "").trim();
   if (!apiKey) {
     return {
@@ -227,8 +239,6 @@ async function handleAnswerScreeningQuestion(params) {
     modelChoice = availableModels[0] || DEFAULT_MODEL;
   }
 
-  const userProfile = params.userProfile || stored.userProfile || DEFAULT_RESUME_PROFILE;
-  const questionText = params.questionText || "";
   const vacancyTitle = params.vacancyTitle || "";
   const company = params.company || "";
   const vacancyText = params.vacancyText || "";
@@ -438,6 +448,67 @@ function cleanCoverLetterResponse(text) {
   return cleanText.trim();
 }
 
+function isPortfolioLinksQuestion(questionText) {
+  return /\b(?:links?|repos?|repositories|repository|portfolio|work samples?)\b/i.test(questionText || "");
+}
+
+function normalizeCandidateLink(value) {
+  let candidate = String(value || "").trim().replace(/[),.;!?]+$/g, "");
+  if (!candidate) return null;
+  if (/^[a-z][a-z0-9+.-]*:/i.test(candidate) && !/^https?:\/\//i.test(candidate)) return null;
+  if (/^www\./i.test(candidate)) candidate = `https://${candidate}`;
+  else if (!/^https?:\/\//i.test(candidate)) candidate = `https://${candidate}`;
+
+  try {
+    const parsed = new URL(candidate);
+    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return null;
+    return `${parsed.origin}${parsed.pathname.replace(/\/+$/g, "")}${parsed.search}${parsed.hash}`;
+  } catch {
+    return null;
+  }
+}
+
+function extractCandidateLinks(userProfile) {
+  const profile = String(userProfile || "");
+  const links = [];
+  const seen = new Set();
+  const addLink = value => {
+    const link = normalizeCandidateLink(value);
+    if (!link || seen.has(link.toLowerCase())) return;
+    seen.add(link.toLowerCase());
+    links.push(link);
+  };
+
+  // A bare GitHub handle in the profile is a public profile link, not permission to invent repos.
+  const githubEntry = profile.match(/\bgithub(?:\s+profile)?\s*:\s*([^|\r\n]+)/i);
+  const githubValue = githubEntry?.[1]?.trim().replace(/[),.;]+$/g, "");
+  if (githubValue && /^@?[A-Za-z0-9-]{1,39}$/.test(githubValue)) {
+    addLink(`https://github.com/${githubValue.replace(/^@/, "")}`);
+  }
+
+  const urlPattern = /(?:https?:\/\/|www\.)[^\s<>"'`]+|\bgithub\.com\/[A-Za-z0-9][A-Za-z0-9._/-]*/gi;
+  for (const match of profile.matchAll(urlPattern)) addLink(match[0]);
+
+  return links;
+}
+
+function buildPortfolioLinksAnswer(userProfile) {
+  const links = extractCandidateLinks(userProfile);
+  if (links.length === 0) return "";
+
+  return links.map(link => {
+    const parsed = new URL(link);
+    const segments = parsed.pathname.split("/").filter(Boolean);
+    let label = "Portfolio";
+    if (["github.com", "www.github.com"].includes(parsed.hostname.toLowerCase())) {
+      label = segments.length > 1 ? "GitHub repository" : "GitHub profile";
+    } else if (["linkedin.com", "www.linkedin.com"].includes(parsed.hostname.toLowerCase())) {
+      label = "LinkedIn profile";
+    }
+    return `${label}: ${link}`;
+  }).join("\n");
+}
+
 function buildScreeningQuestionPrompt({ questionText, vacancyTitle, company, vacancyText, userProfile, language, degreeResult, schoolRationale }) {
   const resolvedLang = resolveResponseLanguage(language, questionText, `${vacancyTitle || ""}\n${vacancyText || ""}`);
   const langInstruction = getLanguageInstruction(resolvedLang);
@@ -475,7 +546,8 @@ CRITICAL REQUIREMENTS:
    - Write like a pragmatic, battle-tested software engineer describing real hands-on experience, architecture, frameworks, and tools.
 
 3. TRUTHFULNESS:
-   - Stick 100% to the candidate's real background. Never fabricate companies, tools, or projects.
+   - Stick 100% to the candidate's real background. Never fabricate companies, tools, projects, usernames, repository names, or URLs.
+   - Never use placeholder links such as "github.com/username/...". Only use URLs or profile handles explicitly present in the candidate profile; a GitHub handle can identify only the profile itself, never a guessed repository.
 
 4. ${langInstruction}
 
@@ -488,10 +560,14 @@ if (typeof module !== "undefined" && module.exports) {
     DEFAULT_RESUME_PROFILE,
     getAvailableModels,
     callGeminiApi,
+    handleAnswerScreeningQuestion,
     detectTextLanguage,
     resolveResponseLanguage,
     buildCoverLetterPrompt,
     buildScreeningQuestionPrompt,
+    isPortfolioLinksQuestion,
+    extractCandidateLinks,
+    buildPortfolioLinksAnswer,
     stripCodeFences,
     cleanCoverLetterResponse
   };

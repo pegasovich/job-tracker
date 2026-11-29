@@ -448,11 +448,14 @@
 
     btnGenerate.addEventListener("click", async () => {
       const details = extractJobDetails();
+      const isPortfolioLinksQuestion = /\b(?:links?|repos?|repositories|repository|portfolio|work samples?)\b/i.test(field.questionText || "");
 
       btnGenerate.disabled = true;
-      btnText.textContent = isCover ? "Генерирую отклик..." : "Генерирую ответ...";
+      btnText.textContent = isCover ? "Генерирую отклик..." : isPortfolioLinksQuestion ? "Подбираю ссылки..." : "Генерирую ответ...";
       statusEl.className = "job-ai-status";
-      statusEl.innerHTML = '<span class="job-ai-spinner"></span> Gemini формирует ответ...';
+      statusEl.innerHTML = isPortfolioLinksQuestion
+        ? '<span class="job-ai-spinner"></span> Беру ссылки из профиля...'
+        : '<span class="job-ai-spinner"></span> Gemini формирует ответ...';
       modalEl.style.display = "none";
 
       try {
