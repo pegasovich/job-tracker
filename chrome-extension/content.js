@@ -42,8 +42,8 @@
       injectFieldToolbar(field);
     }
 
-    // If multiple questionnaire fields are detected on page, inject a top banner
-    if (fields.length >= 2 || isGreenhousePage()) {
+    // Djinni recruiter questions each have their own controls; skip the generic ATS banner there.
+    if ((fields.length >= 2 && !window.location.hostname.includes("djinni.co")) || isGreenhousePage()) {
       injectTopFormBanner(fields);
     }
   }
@@ -197,6 +197,12 @@
     const idOrName = ((el.name || "") + " " + (el.id || "")).toLowerCase();
     const combined = qLower + " " + idOrName;
 
+    // Djinni recruiter questionnaire fields are free-text answers, even when their prompt
+    // mentions links, salary, or other words that appear in the contact-field blacklist.
+    if (hostname.includes("djinni.co") && /^answer_text_\d+$/.test(el.id || "")) {
+      return "screening_question";
+    }
+
     // Check blacklist first
     if (EXCLUDED_FIELD_KEYWORDS.some(kw => combined.includes(kw))) {
       return "excluded_personal";
@@ -347,7 +353,7 @@
     const isDegree = field.fieldType === "degree_result";
     const isSchool = field.fieldType === "school_rationale";
 
-    let btnLabel = isCover ? "✨ Написать Cover Letter" : "✨ Ответить на вопрос с AI";
+    let btnLabel = isCover ? "✨ Написать Cover Letter" : "✨ Сгенерировать ответ";
     let quickFillBtn = "";
 
     if (isDegree) {
