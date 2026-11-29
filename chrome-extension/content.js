@@ -25,12 +25,19 @@
     scanTimeout = setTimeout(scanAndInject, 300);
   });
 
-  observer.observe(document.body, { childList: true, subtree: true });
+  observer.observe(document.documentElement || document.body, { childList: true, subtree: true });
 
-  // Initial scans
-  setTimeout(scanAndInject, 500);
-  setTimeout(scanAndInject, 1500);
-  setTimeout(scanAndInject, 3000);
+  // Djinni and ATS application forms can mount after the initial page load. Retry briefly
+  // until fields are attached; the observer handles any later SPA or modal additions.
+  let startupAttempts = 0;
+  function scanUntilFieldsAreReady() {
+    const shouldRetry = scanAndInject();
+    startupAttempts += 1;
+    if (shouldRetry && startupAttempts < 20) {
+      setTimeout(scanUntilFieldsAreReady, 500);
+    }
+  }
+  scanUntilFieldsAreReady();
 
   function scanAndInject() {
     const fields = findApplicationFields();
@@ -38,14 +45,22 @@
     for (const field of fields) {
       const anchor = field.anchor;
       if (anchor.hasAttribute(PROCESSED_ATTR)) continue;
-      anchor.setAttribute(PROCESSED_ATTR, "true");
-      injectFieldToolbar(field);
+      try {
+        if (injectFieldToolbar(field)) {
+          anchor.setAttribute(PROCESSED_ATTR, "true");
+        }
+      } catch (error) {
+        // Keep the field unmarked so the next observer/startup scan can retry it.
+        console.warn("[JobApplyAI] Could not attach a field toolbar; retrying on the next scan.", error);
+      }
     }
 
     // Djinni recruiter questions each have their own controls; skip the generic ATS banner there.
     if ((fields.length >= 2 && !window.location.hostname.includes("djinni.co")) || isGreenhousePage()) {
       injectTopFormBanner(fields);
     }
+
+    return fields.length === 0 || fields.some(field => !field.anchor.hasAttribute(PROCESSED_ATTR));
   }
 
   function isGreenhousePage() {
@@ -346,6 +361,8 @@
   }
 
   function injectFieldToolbar(field) {
+    if (!field.anchor.isConnected || !field.anchor.parentNode) return false;
+
     const container = document.createElement("div");
     container.className = "job-ai-container";
 
@@ -491,6 +508,8 @@
         btnGenerate.disabled = false;
       }
     });
+
+    return true;
   }
 
   /**
