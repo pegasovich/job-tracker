@@ -52,6 +52,11 @@ LINKEDIN_GMAIL_QUERY_TERMS = (
     'OR (from:linkedin.com ("your application was sent" OR "you applied for" '
     'OR "sent you an InMail" OR "sent you a message" OR "new message from" OR "replied to")))'
 )
+DJINNI_GMAIL_QUERY_TERMS = (
+    '(from:magic@djinni.co ("Повідомлення від" OR "Роботодавець зазначив"'
+    ' OR "дякуємо за відгук" OR "тестове завдання" OR "запрошуємо"'
+    ' OR "не підійшли" OR "пропонуємо"))'
+)
 LINKEDIN_MESSAGE_SENDERS = {
     "messages-noreply@linkedin.com",
     "inmail-hit-reply@linkedin.com",
@@ -61,6 +66,7 @@ LINKEDIN_MESSAGE_SENDERS = {
 LINKEDIN_APPLICATION_SENDERS = {
     "jobs-noreply@linkedin.com",
 }
+DJINNI_SENDERS = {"magic@djinni.co"}
 LINKEDIN_SPAM_OR_NOISE_PATTERNS = (
     r"\bsponsored\s+(?:inmail|message|content)\b",
     r"(?:^|\n)\s*sponsored\s*[·|•:-]",
@@ -766,13 +772,67 @@ def linkedin_email_kind(message: dict[str, Any], headers: dict[str, str], subjec
     return ""
 
 
-def is_ignored_message(message: dict[str, Any], headers: dict[str, str], linkedin_kind: str = "") -> bool:
+DJINNI_RECRUITER_SUBJECT_RE = re.compile(
+    r"^Повідомлення від\s+(.+?),\s+(.+?)$"
+)
+DJINNI_REJECTION_SUBJECT_RE = re.compile(
+    r"Роботодавець зазначив", re.IGNORECASE,
+)
+DJINNI_ALERT_SUBJECT_RE = re.compile(
+    r"^Нові вакансії за вашими підписками|^Вакансії для вас|^Нові пропозиції",
+    re.IGNORECASE,
+)
+
+
+def djinni_email_kind(headers: dict[str, str], subject: str, body: str) -> str:
+    """Classify Djinni.co notification emails.
+
+    Returns:
+        "recruiter_message" - an employer/recruiter wrote via Djinni
+        "rejection"         - an employer declined the application
+        "application_ack"   - Djinni confirmed the application was received
+        "alert"             - a job-alert digest (should be ignored)
+        ""                  - not a Djinni platform email
+    """
+    from_addrs = sender_addresses(headers.get("from", ""))
+    if not (from_addrs & DJINNI_SENDERS):
+        return ""
+
+    if DJINNI_ALERT_SUBJECT_RE.search(subject):
+        return "alert"
+
+    if DJINNI_RECRUITER_SUBJECT_RE.match(subject):
+        return "recruiter_message"
+
+    if DJINNI_REJECTION_SUBJECT_RE.search(subject):
+        return "rejection"
+
+    combined = f"{subject}\n{body}".lower()
+    if "дякуємо за відгук" in combined or "отримали ваш відгук" in combined:
+        return "application_ack"
+    if "не підійшли" in combined or "не готові продовжити" in combined or "відмовили" in combined:
+        return "rejection"
+    if "тестове завдання" in combined:
+        return "assessment"
+    if "запрошуємо на співбесіду" in combined:
+        return "interview"
+    if "пропонуємо вам роботу" in combined or "пропозиція про роботу" in combined:
+        return "offer"
+
+    return ""
+
+
+def is_ignored_message(message: dict[str, Any], headers: dict[str, str], linkedin_kind: str = "", djinni_kind: str = "") -> bool:
     labels = {str(label).upper() for label in message.get("labelIds", []) or []}
     if labels & {"SPAM", "TRASH", "CATEGORY_PROMOTIONS"}:
         return True
     if linkedin_kind == "noise":
         return True
     if linkedin_kind in {"message", "inmail", "reply_sent", "easy_apply"}:
+        return False
+    if djinni_kind == "alert":
+        return True
+    if djinni_kind in {"recruiter_message", "rejection", "application_ack", "assessment", "interview", "offer"}:
         return False
     if labels & {"CATEGORY_SOCIAL"}:
         return True
@@ -821,7 +881,9 @@ def email_match_data(message: dict[str, Any]) -> dict[str, Any]:
     message_id = str(message.get("id", ""))
     linkedin_kind = linkedin_email_kind(message, headers, subject, reply_body)
     is_linkedin_msg = linkedin_kind in {"inmail", "message", "reply_sent"}
-    ignored = is_ignored_message(message, headers, linkedin_kind)
+    djinni_kind = djinni_email_kind(headers, subject, reply_body) if not linkedin_kind else ""
+    is_djinni_msg = djinni_kind in {"recruiter_message", "rejection", "application_ack", "assessment", "interview", "offer"}
+    ignored = is_ignored_message(message, headers, linkedin_kind, djinni_kind)
     event = None if ignored else classify_email(subject, reply_body)
     if not ignored and event is None and is_linkedin_msg:
         if linkedin_kind == "reply_sent":
@@ -830,10 +892,37 @@ def email_match_data(message: dict[str, Any]) -> dict[str, Any]:
             event = EmailEvent("Screening", "LinkedIn InMail", "Recruiter or contact sent a LinkedIn InMail notification.")
         else:
             event = EmailEvent("Screening", "LinkedIn message", "Recruiter or contact sent a LinkedIn message notification.")
+    if not ignored and event is None and is_djinni_msg:
+        if djinni_kind == "recruiter_message":
+            event = EmailEvent("Applied / Waiting", "Djinni recruiter message", "An employer or recruiter wrote via the Djinni platform.")
+        elif djinni_kind == "rejection":
+            event = EmailEvent("Rejected", "Djinni rejection", "The employer declined the application via the Djinni platform.")
+        elif djinni_kind == "application_ack":
+            event = EmailEvent("Applied / Waiting", "Djinni application acknowledged", "The employer acknowledged receipt of the application on Djinni.")
+        elif djinni_kind == "assessment":
+            event = EmailEvent("Assessment", "Djinni assessment requested", "The employer requested a test task via the Djinni platform.")
+        elif djinni_kind == "interview":
+            event = EmailEvent("Interview", "Djinni interview invitation", "The employer invited the candidate to an interview via Djinni.")
+        elif djinni_kind == "offer":
+            event = EmailEvent("Offer", "Djinni offer received", "The employer communicated an offer via the Djinni platform.")
     link = f"https://mail.google.com/mail/u/0/#all/{thread_id}" if thread_id else ""
-    company = find_company(f"{subject}\n{reply_body}", sender, []) or find_company(f"{subject}\n{body}", sender, [])
+    # Djinni subjects like "Повідомлення від Viktoria, Dream Play" encode
+    # the company after the last comma.  Extract before generic find_company
+    # so the company name is authoritative even without Jira matches.
+    djinni_company = ""
+    djinni_recruiter = ""
+    if is_djinni_msg:
+        sub_match = DJINNI_RECRUITER_SUBJECT_RE.match(subject)
+        if sub_match:
+            djinni_recruiter = sub_match.group(1).strip()
+            djinni_company = sub_match.group(2).strip()
+    company = djinni_company or find_company(f"{subject}\n{reply_body}", sender, []) or find_company(f"{subject}\n{body}", sender, [])
     role = find_role(subject, reply_body) or find_role(subject, body)
-    recruiter = sender_display_name(recipient if linkedin_kind == "reply_sent" else sender) if is_linkedin_msg else ""
+    recruiter = ""
+    if is_linkedin_msg:
+        recruiter = sender_display_name(recipient if linkedin_kind == "reply_sent" else sender)
+    elif is_djinni_msg and djinni_recruiter:
+        recruiter = djinni_recruiter
     return {
         "id": message_id,
         "thread_id": thread_id,
@@ -847,7 +936,9 @@ def email_match_data(message: dict[str, Any]) -> dict[str, Any]:
         "company": company,
         "role": role,
         "is_linkedin_message": is_linkedin_msg,
+        "is_djinni_message": is_djinni_msg,
         "linkedin_kind": linkedin_kind,
+        "djinni_kind": djinni_kind,
         "recruiter": recruiter,
     }
 
@@ -1079,18 +1170,25 @@ def create_issue(
     review_reason: str = "",
 ) -> dict[str, Any]:
     is_linkedin_msg = bool(email.get("is_linkedin_message"))
+    is_djinni_msg = bool(email.get("is_djinni_message"))
     recruiter = str(email.get("recruiter") or "").strip()
     company = email["company"] or (
-        f"LinkedIn ({recruiter})" if is_linkedin_msg and recruiter else "Employer to verify"
+        f"LinkedIn ({recruiter})" if is_linkedin_msg and recruiter
+        else f"Djinni ({recruiter})" if is_djinni_msg and recruiter
+        else "Employer to verify"
     )
     role = email["role"] or (
         str(email.get("subject") or "LinkedIn message")[:80].strip()
         if is_linkedin_msg
+        else str(email.get("subject") or "Djinni message")[:80].strip()
+        if is_djinni_msg
         else ("Application update (role to verify)" if review_reason else "Job application (role not stated)")
     )
     summary = f"{company} — {role}"
     if is_linkedin_msg and recruiter:
         summary += f" (LinkedIn: {recruiter})"
+    elif is_djinni_msg and recruiter:
+        summary += f" (Djinni: {recruiter})"
     if review_reason:
         summary += f" ({email['date'].strftime('%d %b %Y')})"
     description_lines = [
@@ -1102,11 +1200,15 @@ def create_issue(
     ]
     if is_linkedin_msg and recruiter:
         description_lines.insert(2, f"LinkedIn contact: {recruiter}")
+    elif is_djinni_msg and recruiter:
+        description_lines.insert(2, f"Djinni contact: {recruiter}")
     if review_reason:
         description_lines.append(f"Manual review required: {review_reason}")
     labels: list[str] = []
     if is_linkedin_msg:
         labels.append("linkedin-message")
+    if is_djinni_msg:
+        labels.append("djinni-message")
     if review_reason:
         labels.append("email-needs-review")
     paragraphs = [[text_node(line)] for line in description_lines]
@@ -1183,6 +1285,12 @@ def linkedin_date_query(start: datetime) -> str:
     return f"after:{start.strftime('%Y/%m/%d')} -category:promotions {LINKEDIN_GMAIL_QUERY_TERMS}"
 
 
+def djinni_date_query(start: datetime) -> str:
+    # Djinni recruiter messages from magic@djinni.co frequently land in Social
+    # or carry List-Id headers; query them separately like LinkedIn.
+    return f"after:{start.strftime('%Y/%m/%d')} -category:promotions {DJINNI_GMAIL_QUERY_TERMS}"
+
+
 def send_linkedin_telegram_alert(
     base: str,
     issue_key: str,
@@ -1257,9 +1365,16 @@ def update_one_email(
         return
 
     # Match known company names in the tracker before using the email signature.
+    # Djinni subject-parsed companies are authoritative; preserve them.
     reply_body = strip_quoted_reply(email["body"])
+    djinni_company = ""
+    if email.get("is_djinni_message"):
+        sub_match = DJINNI_RECRUITER_SUBJECT_RE.match(email["subject"])
+        if sub_match:
+            djinni_company = sub_match.group(2).strip()
     email["company"] = (
-        find_company(f"{email['subject']}\n{reply_body}", email["sender"], issues)
+        djinni_company
+        or find_company(f"{email['subject']}\n{reply_body}", email["sender"], issues)
         or find_company(f"{email['subject']}\n{email['body']}", email["sender"], issues)
     )
     issue = select_issue(email, issues)
@@ -1271,7 +1386,7 @@ def update_one_email(
         review_reason = ""
         if not email["company"]:
             review_reason = "The employer could not be identified reliably from the sender, subject, or signature."
-        elif company_count and not email.get("is_linkedin_message"):
+        elif company_count and not email.get("is_linkedin_message") and not email.get("is_djinni_message"):
             review_reason = "Several roles for this employer are tracked, but this email does not state a role that can be matched safely."
         issue = create_issue(base, auth, project, email, event, review_reason)
         issues.insert(0, issue)
@@ -1358,7 +1473,7 @@ def main() -> int:
     start = find_search_start(now)
     seen_ref_ids: set[str] = set()
     message_refs: list[dict[str, str]] = []
-    for query in (date_query(start), linkedin_date_query(start)):
+    for query in (date_query(start), linkedin_date_query(start), djinni_date_query(start)):
         for ref in list_gmail_messages(gmail_token, query):
             ref_id = str(ref.get("id") or "")
             if ref_id and ref_id not in seen_ref_ids:

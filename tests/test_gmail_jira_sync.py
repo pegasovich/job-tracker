@@ -1163,5 +1163,245 @@ def test_linkedin_message_creates_jira_card_sends_telegram_once_and_respects_age
     assert "SUPER_SECRET_BOT_TOKEN" not in stderr_text
 
 
+def test_djinni_recruiter_message_bypasses_social_and_list_id_filters():
+    """Djinni recruiter messages from magic@djinni.co must not be ignored
+    even when Gmail categorises them as Social or they carry List-Id headers."""
+    recruiter_msg = {
+        "id": "dj-msg-1",
+        "threadId": "dj-thr-1",
+        "labelIds": ["INBOX", "CATEGORY_SOCIAL"],
+        "payload": {
+            "headers": [
+                {"name": "Subject", "value": "Повідомлення від Viktoria, Dream Play"},
+                {"name": "From", "value": "Djinni.co <magic@djinni.co>"},
+                {"name": "List-Id", "value": "<djinni-notifications.djinni.co>"},
+                {"name": "Precedence", "value": "list"},
+            ],
+            "mimeType": "text/plain",
+            "body": {"data": _b64(
+                "Привіт! Дякуємо за відгук та інтерес до нашої вакансії 😊\n"
+                "Ми ознайомимось детальніше з вашим досвідом і найближчим часом "
+                "повернемось до вас із фідбеком."
+            )},
+        },
+    }
+    parsed = sync.email_match_data(recruiter_msg)
+
+    assert parsed["event"] is not None
+    assert parsed["event"].target_status == "Applied / Waiting"
+    # classify_email catches "дякуємо за відгук" in the body before the
+    # Djinni-specific fallback; that is correct — the platform kind still
+    # ensures the email bypasses Social / List-Id filters.
+    assert parsed["is_djinni_message"] is True
+    assert parsed["djinni_kind"] == "recruiter_message"
+    assert parsed["company"] == "Dream Play"
+    assert parsed["recruiter"] == "Viktoria"
+
+
+def test_djinni_recruiter_message_fallback_when_body_has_no_generic_pattern():
+    """When the Djinni message body has no generic APPLICATION_PATTERNS match,
+    the Djinni-specific fallback should still produce an event."""
+    msg = {
+        "id": "dj-fallback-1",
+        "threadId": "dj-thr-fb",
+        "labelIds": ["INBOX", "CATEGORY_SOCIAL"],
+        "payload": {
+            "headers": [
+                {"name": "Subject", "value": "Повідомлення від Halyna, Balto"},
+                {"name": "From", "value": "Djinni.co <magic@djinni.co>"},
+            ],
+            "mimeType": "text/plain",
+            "body": {"data": _b64("Привіт! Розкажіть детальніше про ваш досвід з Selenium.")},
+        },
+    }
+    parsed = sync.email_match_data(msg)
+
+    assert parsed["event"] is not None
+    assert parsed["event"].event_name == "Djinni recruiter message"
+    assert parsed["event"].target_status == "Applied / Waiting"
+    assert parsed["is_djinni_message"] is True
+    assert parsed["company"] == "Balto"
+    assert parsed["recruiter"] == "Halyna"
+
+
+def test_djinni_rejection_bypasses_social_filter():
+    """Djinni employer rejection notifications must be classified as Rejected."""
+    rejection_msg = {
+        "id": "dj-rej-1",
+        "threadId": "dj-thr-rej",
+        "labelIds": ["INBOX", "CATEGORY_SOCIAL"],
+        "payload": {
+            "headers": [
+                {"name": "Subject", "value": "Роботодавець зазначив, що ви не підійшли"},
+                {"name": "From", "value": "Djinni.co <magic@djinni.co>"},
+            ],
+            "mimeType": "text/plain",
+            "body": {"data": _b64("На жаль, роботодавець зазначив, що ви не підійшли на цю позицію.")},
+        },
+    }
+    parsed = sync.email_match_data(rejection_msg)
+
+    assert parsed["event"] is not None
+    assert parsed["event"].target_status == "Rejected"
+    assert parsed["is_djinni_message"] is True
+    assert parsed["djinni_kind"] == "rejection"
+
+
+def test_djinni_application_ack_is_classified():
+    """Djinni 'дякуємо за відгук' in the body is an application acknowledgement."""
+    ack_msg = {
+        "id": "dj-ack-1",
+        "threadId": "dj-thr-ack",
+        "labelIds": ["INBOX"],
+        "payload": {
+            "headers": [
+                {"name": "Subject", "value": "Повідомлення від Julia, PayPilot"},
+                {"name": "From", "value": "Djinni.co <magic@djinni.co>"},
+            ],
+            "mimeType": "text/plain",
+            "body": {"data": _b64("Дякуємо за відгук! Розглянемо ваш профіль.")},
+        },
+    }
+    parsed = sync.email_match_data(ack_msg)
+
+    assert parsed["event"] is not None
+    assert parsed["event"].target_status == "Applied / Waiting"
+    assert parsed["company"] == "PayPilot"
+    assert parsed["recruiter"] == "Julia"
+
+
+def test_djinni_job_alert_digest_is_ignored():
+    """Djinni subscription digest emails must be ignored."""
+    digest = {
+        "id": "dj-digest-1",
+        "threadId": "dj-thr-digest",
+        "labelIds": ["INBOX", "CATEGORY_SOCIAL"],
+        "payload": {
+            "headers": [
+                {"name": "Subject", "value": "Нові вакансії за вашими підписками"},
+                {"name": "From", "value": "Djinni.co <magic@djinni.co>"},
+            ],
+            "mimeType": "text/plain",
+            "body": {"data": _b64("Beetroot Academy, QA Engineer, Remote")},
+        },
+    }
+    parsed = sync.email_match_data(digest)
+
+    assert parsed["event"] is None
+    assert parsed["djinni_kind"] == "alert"
+
+
+def test_djinni_date_query_does_not_exclude_social():
+    """Djinni query must not exclude category:social since Djinni lands there."""
+    query = sync.djinni_date_query(datetime(2026, 11, 1, tzinfo=timezone.utc))
+
+    assert "after:2026/11/01" in query
+    assert "-category:promotions" in query
+    assert "-category:social" not in query
+    assert "magic@djinni.co" in query
+    assert "Повідомлення від" in query
+
+
+def test_djinni_email_kind_classifies_all_known_types():
+    """djinni_email_kind returns correct kinds for each message pattern."""
+    djinni_from = {"from": "Djinni.co <magic@djinni.co>"}
+
+    assert sync.djinni_email_kind(djinni_from, "Повідомлення від Halyna, Balto", "") == "recruiter_message"
+    assert sync.djinni_email_kind(djinni_from, "Роботодавець зазначив, що ви не підійшли", "") == "rejection"
+    assert sync.djinni_email_kind(djinni_from, "Нові вакансії за вашими підписками", "") == "alert"
+    assert sync.djinni_email_kind(djinni_from, "Update", "Дякуємо за відгук на вакансію") == "application_ack"
+    assert sync.djinni_email_kind(djinni_from, "Update", "Вам надіслали тестове завдання") == "assessment"
+    assert sync.djinni_email_kind(djinni_from, "Update", "Запрошуємо на співбесіду") == "interview"
+    assert sync.djinni_email_kind(djinni_from, "Update", "Пропонуємо вам роботу") == "offer"
+    # Non-Djinni sender is not classified
+    assert sync.djinni_email_kind({"from": "other@example.com"}, "Повідомлення від X, Y", "") == ""
+
+
+def test_djinni_message_creates_jira_card_with_label(monkeypatch):
+    """Djinni recruiter messages create Jira cards with the djinni-message label."""
+    created_payloads: list[dict] = []
+
+    def fake_jira_json(base, auth, path, method="GET", body=None):
+        if path == "issue" and method == "POST":
+            if body is not None:
+                created_payloads.append(body)
+            return {"key": f"JA-{300 + len(created_payloads)}"}
+        if path.endswith("/transitions") and method == "GET":
+            return {"transitions": [{"id": "11", "to": {"name": "Applied / Waiting"}}]}
+        return {}
+
+    monkeypatch.setattr(sync, "jira_json", fake_jira_json)
+    monkeypatch.setattr(sync, "get_issue_comments", lambda base, auth, key: [])
+    monkeypatch.setattr(sync, "build_pdf", lambda email, event: b"%PDF-1.4")
+    monkeypatch.setattr(sync, "upload_pdf", lambda base, auth, key, filename, data: None)
+
+    djinni_email = {
+        "id": "dj-msg-create",
+        "thread_id": "dj-thr-create",
+        "subject": "Повідомлення від Viktoria, Dream Play",
+        "sender": "Djinni.co <magic@djinni.co>",
+        "recipient": "me@example.com",
+        "date": datetime(2026, 11, 25, 8, 33, tzinfo=timezone.utc),
+        "body": "Привіт! Дякуємо за відгук та інтерес до нашої вакансії.",
+        "event": sync.EmailEvent("Applied / Waiting", "Djinni recruiter message", "Recruiter wrote via Djinni."),
+        "gmail_url": "https://mail.google.com/mail/u/0/#all/dj-thr-create",
+        "company": "Dream Play",
+        "role": "",
+        "is_linkedin_message": False,
+        "is_djinni_message": True,
+        "linkedin_kind": "",
+        "djinni_kind": "recruiter_message",
+        "recruiter": "Viktoria",
+    }
+    issues: list[dict] = []
+    counts = {"created": 0, "status_updated": 0, "commented": 0, "pdf_attached": 0, "already_recorded": 0, "needs_review": 0, "telegram_sent": 0, "ignored": 0}
+
+    sync.update_one_email("https://pegasovich.atlassian.net", {}, "JA", djinni_email, issues, counts)
+
+    assert counts["created"] == 1
+    assert created_payloads[0]["fields"]["labels"] == ["djinni-message"]
+    assert "Dream Play" in created_payloads[0]["fields"]["summary"]
+    assert "(Djinni: Viktoria)" in created_payloads[0]["fields"]["summary"]
+
+
+def test_djinni_message_matches_existing_jira_card_by_company(monkeypatch):
+    """When a Djinni recruiter message names a company that already has a Jira card,
+    it should update that card rather than creating a new one."""
+    commented: list[str] = []
+
+    monkeypatch.setattr(sync, "get_issue_comments", lambda base, auth, key: [])
+    monkeypatch.setattr(sync, "add_comment", lambda base, auth, key, email, event, changed: commented.append(key))
+    monkeypatch.setattr(sync, "build_pdf", lambda email, event: b"%PDF-1.4")
+    monkeypatch.setattr(sync, "upload_pdf", lambda base, auth, key, filename, data: None)
+    monkeypatch.setattr(sync, "transition_issue", lambda base, auth, key, target: True)
+
+    issues = [
+        {"key": "JA-50", "fields": {"summary": "Dream Play — QA Engineer", "description": {}, "status": {"name": "Applied / Waiting"}, "attachment": [], "comment": {"comments": []}, "statuscategorychangedate": "2026-11-20T00:00:00Z"}},
+    ]
+    djinni_email = {
+        "id": "dj-match-1",
+        "thread_id": "dj-thr-match",
+        "subject": "Повідомлення від Viktoria, Dream Play",
+        "sender": "Djinni.co <magic@djinni.co>",
+        "recipient": "me@example.com",
+        "date": datetime(2026, 11, 25, 8, 33, tzinfo=timezone.utc),
+        "body": "Привіт! Дякуємо за відгук та інтерес до нашої вакансії.",
+        "event": sync.EmailEvent("Applied / Waiting", "Djinni recruiter message", "Recruiter wrote."),
+        "gmail_url": "https://mail.google.com/mail/u/0/#all/dj-thr-match",
+        "company": "Dream Play",
+        "role": "",
+        "is_linkedin_message": False,
+        "is_djinni_message": True,
+        "linkedin_kind": "",
+        "djinni_kind": "recruiter_message",
+        "recruiter": "Viktoria",
+    }
+    counts = {"created": 0, "status_updated": 0, "commented": 0, "pdf_attached": 0, "already_recorded": 0, "needs_review": 0, "telegram_sent": 0, "ignored": 0}
+
+    sync.update_one_email("https://pegasovich.atlassian.net", {}, "JA", djinni_email, issues, counts)
+
+    assert counts["created"] == 0
+    assert counts["commented"] == 1
+    assert commented == ["JA-50"]
 
 
