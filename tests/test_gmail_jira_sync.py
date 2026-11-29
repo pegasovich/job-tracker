@@ -217,6 +217,42 @@ def test_find_company_uses_word_boundaries_and_ignores_generic_subdomains():
     assert sync.find_company("Update from Wise hiring team", "talent@wise.com", issues) == "Wise"
 
 
+def test_linkedin_easy_apply_prefers_explicit_employer_over_body_company_match():
+    issue = {
+        "key": "JA-100",
+        "fields": {
+            "summary": "Python — Opportunity – Automation Engineer | QA Test Automation : Remote",
+            "description": {},
+            "comment": {"comments": []},
+        },
+    }
+    email = sync.email_match_data({
+        "id": "li-easy-apply-1",
+        "threadId": "li-easy-thread-1",
+        "labelIds": ["INBOX"],
+        "payload": {
+            "headers": [
+                {"name": "Subject", "value": "Oleg, your application was sent to Intec Select"},
+                {"name": "From", "value": "LinkedIn <jobs-noreply@linkedin.com>"},
+            ],
+            "mimeType": "text/plain",
+            "body": {"data": _b64("Automation Test Engineer – Regression Testing\nPython experience is required.")},
+        },
+    })
+
+    # update_one_email repeats company discovery with current Jira summaries.
+    # The word Python in the role description must not override the named employer.
+    email["company"] = sync.find_company(
+        f"{email['subject']}\n{sync.strip_quoted_reply(email['body'])}",
+        email["sender"],
+        [issue],
+    )
+
+    assert email["linkedin_kind"] == "easy_apply"
+    assert email["company"] == "Intec Select"
+    assert sync.select_issue(email, [issue]) is None
+
+
 def test_select_issue_uses_word_boundaries_and_does_not_guess_on_role_tie():
     issues = [
         {"key": "JA-10", "fields": {"summary": "Metabase — QA Engineer", "description": {}, "comment": {"comments": []}}},

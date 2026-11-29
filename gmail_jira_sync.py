@@ -635,6 +635,20 @@ def _extract_preposition_company(chunk: str, *, allow_with_person: bool = True) 
 
 def find_company(text: str, sender: str, issues: list[dict[str, Any]]) -> str:
     first_line = text.splitlines()[0] if text else ""
+    # LinkedIn Easy Apply subjects name the employer explicitly. Use that
+    # evidence before matching arbitrary body words against existing Jira
+    # companies (a role can mention a language or tool such as Python).
+    sent_to = re.search(
+        r"\b(?:your\s+)?application\s+(?:was\s+)?sent\s+to\s+(.+?)\s*$",
+        first_line,
+        flags=re.IGNORECASE,
+    )
+    if sent_to:
+        explicit_company = re.split(r"\s+[|–—]\s+|\s+:\s+", sent_to.group(1), maxsplit=1)[0]
+        explicit_company = explicit_company.strip(" \t\r\n\"'.,;:")
+        if explicit_company and normalize(explicit_company) not in IGNORED_COMPANY_CAPTURES:
+            return explicit_company
+
     header_text = normalize(f"{first_line}\n{sender}")
     known: list[str] = []
     for issue in issues:
