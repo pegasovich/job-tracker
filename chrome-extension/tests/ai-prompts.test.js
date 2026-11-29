@@ -85,7 +85,9 @@ test("portfolio link answers use only profile links and resolve the saved GitHub
 
   const answer = buildPortfolioLinksAnswer(DEFAULT_RESUME_PROFILE);
   assert.match(answer, /GitHub profile: https:\/\/github\.com\/pegasovich\b/);
-  assert.match(answer, /GitHub repository: https:\/\/github\.com\/pegasovich\/job-tracker\b/);
+  assert.match(answer, /QA automation project: https:\/\/github\.com\/pegasovich\/job-tracker\b/);
+  assert.match(answer, /Gemini-powered Chrome extension/);
+  assert.match(answer, /AI-assisted QA:.*LLMs.*log triage\/RCA/s);
   assert.doesNotMatch(answer, /username|playwright-python-framework|csharp-specflow-automation/i);
   assert.deepEqual(extractCandidateLinks("GitHub: pegasovich"), ["https://github.com/pegasovich"]);
   assert.equal(buildPortfolioLinksAnswer("QA Engineer with Python and Playwright experience"), "");
@@ -111,8 +113,10 @@ test("link questions return the saved GitHub links without calling Gemini", asyn
     assert.equal(result.success, true);
     assert.equal(result.modelUsed, "Saved profile");
     assert.match(result.text, /https:\/\/github\.com\/pegasovich\b/);
-    assert.match(result.text, /https:\/\/www\.linkedin\.com\/in\/oleg-kryvokobylskyi\/?/);
-    assert.doesNotMatch(result.text, /job-tracker/);
+    assert.match(result.text, /https:\/\/github\.com\/pegasovich\/job-tracker\b/);
+    assert.match(result.text, /Gemini-powered Chrome extension/);
+    assert.match(result.text, /AI-assisted QA/);
+    assert.doesNotMatch(result.text, /linkedin\.com/);
     assert.doesNotMatch(result.text, /username|playwright-python-framework|csharp-specflow-automation/i);
 
     userProfile = "QA Engineer with Python and Playwright experience";

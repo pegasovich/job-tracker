@@ -503,19 +503,40 @@ function extractCandidateLinks(userProfile) {
 
 function buildPortfolioLinksAnswer(userProfile) {
   const links = extractCandidateLinks(userProfile);
-  if (links.length === 0) return "";
+  const isGitHub = link => ["github.com", "www.github.com"].includes(new URL(link).hostname.toLowerCase());
+  const isLinkedIn = link => ["linkedin.com", "www.linkedin.com"].includes(new URL(link).hostname.toLowerCase());
+  const pathSegments = link => new URL(link).pathname.split("/").filter(Boolean);
+  const githubProfile = links.find(link => isGitHub(link) && pathSegments(link).length === 1);
+  let githubRepository = links.find(link => isGitHub(link) && pathSegments(link).length > 1);
 
-  return links.map(link => {
-    const parsed = new URL(link);
-    const segments = parsed.pathname.split("/").filter(Boolean);
-    let label = "Portfolio";
-    if (["github.com", "www.github.com"].includes(parsed.hostname.toLowerCase())) {
-      label = segments.length > 1 ? "GitHub repository" : "GitHub profile";
-    } else if (["linkedin.com", "www.linkedin.com"].includes(parsed.hostname.toLowerCase())) {
-      label = "LinkedIn profile";
+  // The saved settings may contain only the GitHub profile, while the default resume
+  // identifies the candidate's featured repository. Reuse it only for that same owner.
+  if (!githubRepository && githubProfile) {
+    const owner = pathSegments(githubProfile)[0].toLowerCase();
+    const featuredRepository = extractCandidateLinks(DEFAULT_RESUME_PROFILE)
+      .find(link => isGitHub(link) && pathSegments(link).length > 1);
+    if (featuredRepository && pathSegments(featuredRepository)[0].toLowerCase() === owner) {
+      githubRepository = featuredRepository;
     }
-    return `${label}: ${link}`;
-  }).join("\n");
+  }
+
+  const portfolioLink = links.find(link => !isLinkedIn(link) && !isGitHub(link));
+  if (!githubProfile && !githubRepository && !portfolioLink) return "";
+
+  const answer = [];
+  if (githubProfile) answer.push(`GitHub profile: ${githubProfile}`);
+  if (githubRepository) {
+    answer.push(
+      `QA automation project: ${githubRepository} — Python, PyTest, SQLite and GitHub Actions. The repository also includes my Gemini-powered Chrome extension for job applications.`
+    );
+  } else if (portfolioLink) {
+    answer.push(`Portfolio: ${portfolioLink}`);
+  }
+
+  answer.push(
+    "AI-assisted QA: I use LLMs for API test generation, log triage/RCA, synthetic test data and self-healing locators."
+  );
+  return answer.join("\n\n");
 }
 
 function buildScreeningQuestionPrompt({ questionText, vacancyTitle, company, vacancyText, userProfile, language, degreeResult, schoolRationale }) {
