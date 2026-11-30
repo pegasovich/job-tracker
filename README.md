@@ -207,7 +207,7 @@ The sync writes Jira `Task` issues to project `JA`. For a safely matched employe
 
 LinkedIn recruiter messages are recorded as separate tasks with the `linkedin-message` label. Djinni message tasks can carry `djinni-message`. Emails that cannot be matched safely are marked `email-needs-review` so they can be checked manually. Issue summaries identify the employer and role when known; descriptions record the event and message date.
 
-The repository automates issue creation, comments, evidence, matching, and Jira status updates. Jira itself controls the Kanban board and its column-to-status mapping; this workflow does not create or configure the board. See [`docs/GMAIL_JIRA_SETUP.md`](./docs/GMAIL_JIRA_SETUP.md) for the matching and review rules.
+An application email that explicitly names its employer in the subject uses that company before incidental body text can match an existing issue. The repository automates issue creation, comments, evidence, matching, and Jira status updates. Jira itself controls the Kanban board and its column-to-status mapping; this workflow does not create or configure the board. See [`docs/GMAIL_JIRA_SETUP.md`](./docs/GMAIL_JIRA_SETUP.md) for the matching and review rules.
 
 ---
 

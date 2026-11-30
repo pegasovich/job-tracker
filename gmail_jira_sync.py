@@ -751,13 +751,17 @@ def find_company(text: str, sender: str, issues: list[dict[str, Any]]) -> str:
             if normalize(candidate) not in IGNORED_COMPANY_CAPTURES:
                 return candidate
 
-    body_matches = [name for name in known if _matches_known_company_in_body(text, name)]
-    if body_matches:
-        return max(body_matches, key=lambda value: len(normalize(value)))
-
+    # An explicit employer in an application subject is stronger evidence
+    # than a coincidental match against a company name already in Jira. This
+    # prevents generic body prose ("we will carefully review your profile")
+    # from attaching a different employer's message to a misnamed issue.
     subject_candidate = _extract_preposition_company(first_line, allow_with_person=True)
     if subject_candidate:
         return subject_candidate
+
+    body_matches = [name for name in known if _matches_known_company_in_body(text, name)]
+    if body_matches:
+        return max(body_matches, key=lambda value: len(normalize(value)))
 
     body_candidate = _extract_preposition_company(text, allow_with_person=False)
     if body_candidate:

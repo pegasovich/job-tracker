@@ -226,6 +226,18 @@ def test_find_company_uses_word_boundaries_and_ignores_generic_subdomains():
     assert sync.find_company("Update from Wise hiring team", "talent@wise.com", issues) == "Wise"
 
 
+def test_find_company_prefers_explicit_subject_over_incidental_known_company_in_body():
+    issues = [{"key": "JA-181", "fields": {"summary": "will carefully review your — Job application (role not stated)"}}]
+
+    company = sync.find_company(
+        "Thank you for applying to GR8_TECH\nWe will carefully review your application.",
+        "no-reply@ashbyhq.com",
+        issues,
+    )
+
+    assert company == "GR8_TECH"
+
+
 def test_linkedin_easy_apply_prefers_explicit_employer_over_body_company_match():
     issue = {
         "key": "JA-100",

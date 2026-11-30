@@ -32,6 +32,7 @@ Notable project changes are recorded here.
 ### Fixed
 
 - Find explicit employer application receipts even when Gmail categorizes them as Promotions, while continuing to ignore generic application-themed promotions and messages in Social or mailing-list categories (`gmail_jira_sync.py`, `tests/test_gmail_jira_sync.py`).
+- Prefer an employer explicitly named in an application subject over a coincidental body-text match to a misnamed Jira issue, preventing unrelated employer receipts from being attached to the same card (`gmail_jira_sync.py`, `tests/test_gmail_jira_sync.py`).
 - Reject U.S. Person restricted remote jobs (including the `U.S. citizen or lawful permanent resident` wording) even when an aggregator labels the location worldwide; cover both shared description filters and the WeWorkRemotely parser.
 - Close `main.py` `process_linkedin_jobs()` filtering parity gap by running Polish domestic title checks, non-software content-evaluator checks, and `has_non_allowed_language_requirement()` on LinkedIn cards/descriptions.
 - Run `config.has_non_allowed_language_requirement()` on full Arbeitnow descriptions before truncating, and preserve up to 2,000 description characters (`arbeitnow_scraper.py`) for accurate fingerprinting.
