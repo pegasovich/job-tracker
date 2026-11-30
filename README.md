@@ -110,6 +110,7 @@ Stores processed IDs in SQLite (`jobs_seen.db`). Duplicate items trigger `INSERT
 * Scans full job descriptions for domestic restrictions:
   * US state compensation disclosures (*"USA base pay range"*, *"base pay range (all other U.S. states)"*).
   * Domestic work authorization mandates (*"authorized to work in the US"*, *"remote within the US only"*).
+  * U.S.-person requirements, including roles requiring a U.S. Person, U.S. citizenship, or U.S. lawful permanent residency, even when an aggregator labels the role worldwide.
   * Foreign country residency locked clauses (*"must be resident in Germany"*, *"looking for an SDET based in Poland"*).
 
 ### 5. Level 3.5: Polish Domestic & Language Filtering
@@ -190,7 +191,7 @@ job-tracker/
 Every `git push` and Pull Request automatically triggers the test pipeline:
 1. Provisions an Ubuntu runner on Python 3.12.
 2. Installs runtime and testing dependencies with pip caching.
-3. Runs all **423 Python tests** with coverage collection (`pytest --cov=. --cov-report=term-missing`) and **12 Chrome extension Node tests**.
+3. Runs all **438 Python tests** with coverage collection (`pytest --cov=. --cov-report=term-missing`) and **12 Chrome extension Node tests**.
 4. Enforces the Quality Gate before merging.
 
 ### Gmail → Jira Application Updates
@@ -231,7 +232,7 @@ ADZUNA_APP_KEY=your_adzuna_app_key
 
 ### 3. Running the Test Suite
 ```bash
-# Run all 423 tests
+# Run all 438 tests
 pytest -q
 
 # Run with coverage report

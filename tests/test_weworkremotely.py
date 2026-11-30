@@ -70,6 +70,20 @@ class TestWeWorkRemotelyScraper:
         titles = [j["title"] for j in jobs]
         assert "Lead Software Test Engineer" not in titles
 
+    def test_parse_feed_rejects_us_person_requirement_even_when_region_is_worldwide(self):
+        xml = """<?xml version="1.0"?>
+        <rss><channel><item>
+          <title>Keeper Security: Lead QA Engineer, Enterprise Platform</title>
+          <link>https://weworkremotely.com/remote-jobs/keeper-security-lead-qa-engineer-enterprise-platform</link>
+          <guid>https://weworkremotely.com/remote-jobs/keeper-security-lead-qa-engineer-enterprise-platform</guid>
+          <region>Anywhere in the World</region>
+          <description><![CDATA[Qualified candidates must be a U.S. Person, defined as a U.S. citizen or lawful permanent resident.]]></description>
+        </item></channel></rss>"""
+
+        jobs = WeWorkRemotelyJobScraper().parse_feed(xml, qa_only=True)
+
+        assert jobs == []
+
     def test_parse_feed_preserves_country_even_with_worldwide_region(self):
         xml = """<?xml version="1.0"?>
         <rss><channel><item>

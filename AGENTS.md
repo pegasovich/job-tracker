@@ -11,7 +11,7 @@ This file gives coding agents (Codex, Antigravity, Cursor, Claude Code, Copilot)
 - **Allowed roles:** QA Engineer, SDET, QA Automation, Test Automation, Manual QA, Software Tester, Performance Test Engineer (`LinkedInJobScraper.is_qa_title` in `linkedin_scraper.py`, rules in `config.py`). Rejects pure Dev/DevOps/SRE/PM, pen-testing, compliance/SOX/audit, clinical/lab/industrial/A-B testing, and non-English native-speaker roles.
 - **Allowed locations & remote scope:**
   - `Ireland`, pan-European (`Europe`, `EU`, `EMEA`), or `Worldwide` / `Anywhere`.
-  - Rejects `UK-only`, `US-only`, `Canada`, `Latam`, `APAC`, and country-locked European roles excluding Ireland (e.g., `"must reside in Germany"`, `"Locations: Poland, Portugal"`, US salary range tables) via `is_location_blocked`, `is_description_blocked`, `detect_workplace_type`, and source-specific checks.
+  - Rejects `UK-only`, `US-only`, `Canada`, `Latam`, `APAC`, and country-locked European roles excluding Ireland (e.g., `"must reside in Germany"`, `"Locations: Poland, Portugal"`, US salary range tables, or a requirement to be a `U.S. Person`) via `is_location_blocked`, `is_description_blocked`, `detect_workplace_type`, and source-specific checks. Description-level U.S. Person requirements override aggregator-wide labels such as `Worldwide`.
   - Rejects `onsite` (`ALLOW_ONSITE = False`) and `hybrid` (`ALLOW_HYBRID = False`) **unless** `hybrid` is within commuting distance of Co. Kerry (`HYBRID_ALLOWED_LOCATIONS` in `config.py` / `is_hybrid_nearby` in `main.py`).
 - **Language filter:** English-only (`config.has_non_allowed_language_requirement` and `config.is_polish_domestic_title`).
 
@@ -35,7 +35,7 @@ This file gives coding agents (Codex, Antigravity, Cursor, Claude Code, Copilot)
 | `gmail_jira_sync.py` | Gmail message classification (ATS replies, LinkedIn InMail/messages/Easy Apply, Djinni recruiter messages/rejections/application acknowledgements, excluding Sponsored InMail/noise and Djinni job-alert digests), Jira matching/status updates, PDF proof attachments, and optional Telegram LinkedIn alerts. |
 | `configure_github_secrets.py` | One-time local OAuth consent and secure `gh secret set` helper; never prints credentials. |
 | `.github/workflows/tests.yml` | CI quality gate on push/PR: runs `node --test chrome-extension/tests/*.test.js` and `pytest --cov=. --cov-report=term-missing`. |
-| `tests/` | Pytest suite (436 tests). `conftest.py` provides `memory_db`, `sample_job`, `linkedin_scraper`, and `notifier_*` fixtures. |
+| `tests/` | Pytest suite (438 tests). `conftest.py` provides `memory_db`, `sample_job`, `linkedin_scraper`, and `notifier_*` fixtures. |
 
 ---
 
@@ -82,7 +82,7 @@ This file gives coding agents (Codex, Antigravity, Cursor, Claude Code, Copilot)
 ## 4. Common Commands
 
 ```bash
-# Run Python unit test suite (436 tests)
+# Run Python unit test suite (438 tests)
 pytest -q
 
 # Run full Python test suite with coverage (CI gate)

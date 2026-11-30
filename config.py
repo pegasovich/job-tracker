@@ -127,6 +127,8 @@ LINKEDIN_DESCRIPTION_STOP_PATTERNS = [
     r'\b(?:must\s+be\s+)?(?:authorized|eligible)\s+to\s+work\s+in\s+the\s+(?:u\.?s\.?|usa|united\s+states)\b',
     r'\b(?:u\.?s\.?|usa|united\s+states)\s+work\s+authorization\b',
     r'\bwork\s+authorization\s+in\s+the\s+(?:u\.?s\.?|usa|united\s+states)\b',
+    r'\b(?:must|need\s+to|required\s+to)\s+be\s+(?:a\s+)?(?:u\.?s\.?|united\s+states)\s+person\b',
+    r'\b(?:u\.?s\.?|united\s+states)\s+person\b[^.;\n]{0,120}\b(?:citizen|lawful\s+permanent\s+resident|green\s+card)\b',
     r'\bpositions?\s+based\s+in\s+san\s+francisco\s+or\s+los\s+angeles\b',
 ]
 

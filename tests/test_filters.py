@@ -605,6 +605,7 @@ class TestDescriptionStopPatterns:
             "Remote work is only permitted within the US.",
             "Candidates must be living in the US.",
             "Work authorization in the United States is required.",
+            "Qualified candidates must be a U.S. Person, defined as a U.S. citizen or lawful permanent resident.",
             "This fully remote role is for UK candidates only.",
             "For positions based in San Francisco or Los Angeles: Affirm considers qualified applicants.",
             "Resident in Spain for the last 5 consecutive years.",

@@ -31,6 +31,7 @@ Notable project changes are recorded here.
 
 ### Fixed
 
+- Reject U.S. Person restricted remote jobs (including the `U.S. citizen or lawful permanent resident` wording) even when an aggregator labels the location worldwide; cover both shared description filters and the WeWorkRemotely parser.
 - Close `main.py` `process_linkedin_jobs()` filtering parity gap by running Polish domestic title checks, non-software content-evaluator checks, and `has_non_allowed_language_requirement()` on LinkedIn cards/descriptions.
 - Run `config.has_non_allowed_language_requirement()` on full Arbeitnow descriptions before truncating, and preserve up to 2,000 description characters (`arbeitnow_scraper.py`) for accurate fingerprinting.
 - Update `remotive_scraper.is_remotive_location_eligible()` and `_parse_single_job()` to reject `"excluding Ireland"` restrictions and `is_description_blocked()` matches.
