@@ -725,20 +725,24 @@ def find_company(text: str, sender: str, issues: list[dict[str, Any]]) -> str:
     if header_matches:
         return max(header_matches, key=lambda value: len(normalize(value)))
 
-    body_matches = [name for name in known if _matches_known_company_in_body(text, name)]
-    if body_matches:
-        return max(body_matches, key=lambda value: len(normalize(value)))
-
+    # A team mention in ordinary prose (for example, "Our recruitment team
+    # will carefully review your profile") is not a company name. Accept only
+    # a standalone signature line, before considering incidental body mentions
+    # of companies that already exist in Jira.
     signature_patterns = (
-        r"(?:recruiting team|recruitment team|talent acquisition team|рекрутинг команда|команда рекрутингу)\s+([\w&.'-]+(?:\s+[\w&.'-]+){0,3})",
-        r"(?:відділ рекрутингу|відділу рекрутингу|команда найму)\s+([\w&.'-]+(?:\s+[\w&.'-]+){0,3})",
+        r"^\s*(?i:recruiting team|recruitment team|talent acquisition team|hr team|рекрутинг команда|команда рекрутингу)\s+([A-Z][\w&.'-]*(?:\s+[\w&.'-]+){0,3})\s*$",
+        r"^\s*(?i:відділ рекрутингу|відділу рекрутингу|команда найму)\s+([A-Z][\w&.'-]*(?:\s+[\w&.'-]+){0,3})\s*$",
     )
     for pattern in signature_patterns:
-        found = re.search(pattern, text, flags=re.IGNORECASE)
+        found = re.search(pattern, text, flags=re.MULTILINE)
         if found:
             candidate = re.split(r"[.!?\n,;]", found.group(1))[0].strip()
             if normalize(candidate) not in IGNORED_COMPANY_CAPTURES:
                 return candidate
+
+    body_matches = [name for name in known if _matches_known_company_in_body(text, name)]
+    if body_matches:
+        return max(body_matches, key=lambda value: len(normalize(value)))
 
     subject_candidate = _extract_preposition_company(first_line, allow_with_person=True)
     if subject_candidate:

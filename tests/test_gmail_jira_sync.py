@@ -572,6 +572,57 @@ def test_find_company_and_find_role_avoid_false_captures():
     assert sync.find_role("Update", "Interested in the role.") == ""
 
 
+def test_application_ack_uses_hr_team_signature_and_ignores_body_prose():
+    body = (
+        "Hello!\n\n"
+        "Thank you for your interest in our company and for submitting your application.\n"
+        "We have successfully received your information and added it to our database.\n"
+        "Our recruitment team will carefully review your profile. If your experience matches "
+        "our current or upcoming opportunities, we will contact you.\n"
+        "Thank you for taking the time to apply and for your interest in joining our team.\n\n"
+        "Best regards,\nHR Team Ixilix"
+    )
+    message = {
+        "id": "ixilix-ack-1",
+        "threadId": "ixilix-thread-1",
+        "labelIds": ["INBOX"],
+        "payload": {
+            "headers": [
+                {"name": "Subject", "value": "Thank you for your application"},
+                {"name": "From", "value": "IXILIX <sender@peopleforce.io>"},
+            ],
+            "mimeType": "text/plain",
+            "body": {"data": _b64(body)},
+        },
+    }
+
+    parsed = sync.email_match_data(message)
+
+    assert parsed["event"] is not None
+    assert parsed["event"].target_status == "Applied / Waiting"
+    assert parsed["company"] == "Ixilix"
+    assert parsed["role"] == ""
+
+    existing_issue = [{"fields": {"summary": "Acme — QA Engineer"}}]
+    body_with_incidental_company = body.replace(
+        "Best regards,", "Our current vendor is Acme.\n\nBest regards,"
+    )
+    assert sync.find_company(
+        f"Thank you for your application\n{body_with_incidental_company}",
+        "sender@peopleforce.io",
+        existing_issue,
+    ) == "Ixilix"
+
+    # The same acknowledgement without an employer signature must stay
+    # unassigned instead of turning generic review prose into a company.
+    unsigned_body = body.removesuffix("Best regards,\nHR Team Ixilix")
+    assert sync.find_company(
+        f"Thank you for your application\n{unsigned_body}",
+        "sender@peopleforce.io",
+        [],
+    ) == ""
+
+
 def test_select_issue_handles_exact_ids_and_role_disambiguation():
     issues = [
         {
