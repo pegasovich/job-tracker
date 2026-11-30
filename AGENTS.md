@@ -35,7 +35,7 @@ This file gives coding agents (Codex, Antigravity, Cursor, Claude Code, Copilot)
 | `gmail_jira_sync.py` | Gmail message classification (ATS replies, LinkedIn InMail/messages/Easy Apply, Djinni recruiter messages/rejections/application acknowledgements, excluding Sponsored InMail/noise and Djinni job-alert digests), Jira matching/status updates, PDF proof attachments, and optional Telegram LinkedIn alerts. |
 | `configure_github_secrets.py` | One-time local OAuth consent and secure `gh secret set` helper; never prints credentials. |
 | `.github/workflows/tests.yml` | CI quality gate on push/PR: runs `node --test chrome-extension/tests/*.test.js` and `pytest --cov=. --cov-report=term-missing`. |
-| `tests/` | Pytest suite (435 tests). `conftest.py` provides `memory_db`, `sample_job`, `linkedin_scraper`, and `notifier_*` fixtures. |
+| `tests/` | Pytest suite (436 tests). `conftest.py` provides `memory_db`, `sample_job`, `linkedin_scraper`, and `notifier_*` fixtures. |
 
 ---
 
@@ -73,7 +73,7 @@ This file gives coding agents (Codex, Antigravity, Cursor, Claude Code, Copilot)
    - The workflow requests only Gmail `gmail.readonly`; it must never mark, move, label, or send messages. It filters out Gmail promotions/social tabs and mailing-list headers (`List-Id`, `Precedence: list|junk`) except for verified non-ad LinkedIn message/InMail/Easy Apply notifications and Djinni recruiter/rejection/application-ack notifications (from `magic@djinni.co`), pins GitHub Actions by commit SHA and Python dependencies by SHA256 (`--require-hashes`), and suppresses raw exception tracebacks and Telegram bot tokens on unexpected errors.
    - Never log message content, Gmail IDs, or credentials. The Actions cache contains only a UTC last-run cursor; do not commit Gmail state to the repository.
    - Before adding an email update, check Jira comments for `Gmail message ID:` (falling back to thread link + subject + date only for legacy comments without message IDs). Attach a PDF proof and keep the direct Gmail thread URL.
-   - Each LinkedIn InMail, recruiter message, or sent reply gets its own Jira task. Match LinkedIn messages only by exact Gmail message ID for retry deduplication; do not reuse a task by Gmail thread URL, company, or role. LinkedIn Easy Apply receipts use the employer named in a `your application was sent to ...` subject before scanning job-description text or existing Jira cards, then match by company and role; LinkedIn application updates (`jobs-noreply@linkedin.com`, e.g. `Your application to <Role> at <Company>` / `Your update from <Company>`) are classified as `application_update` so they bypass Social/List-Id filtering and match existing employer Jira cards for status updates (such as `Rejected`). Djinni recruiter messages (subject pattern `Повідомлення від <Recruiter>, <Company>`) extract company and recruiter from the subject, try to match an existing Jira card by company name, and label new cards `djinni-message`; Djinni job-alert digests (`Нові вакансії за вашими підписками`) are ignored.
+   - Each LinkedIn InMail, recruiter message, or sent reply gets its own Jira task. Match LinkedIn messages only by exact Gmail message ID for retry deduplication; do not reuse a task by Gmail thread URL, company, or role. LinkedIn Easy Apply receipts use the employer named in a `your application was sent to ...` subject before scanning job-description text or existing Jira cards, then match by company and role; LinkedIn application updates (`jobs-noreply@linkedin.com`, e.g. `Your application to <Role> at <Company>` / `Your update from <Company>`) are queried separately via `linkedin_application_date_query()` without `-category:promotions` and classified as `application_update` so they bypass Promotions/Social/List-Id filtering (because Gmail often labels updates with "Top jobs" cards as Promotions) and match existing employer Jira cards for status updates (such as `Rejected`). Email classification normalizes line wraps, zero-width characters, and curly apostrophes, and falls back to `text/html` when `text/plain` is a short stub. Djinni recruiter messages (subject pattern `Повідомлення від <Recruiter>, <Company>`) extract company and recruiter from the subject, try to match an existing Jira card by company name, and label new cards `djinni-message`; Djinni job-alert digests (`Нові вакансії за вашими підписками`) are ignored.
    - Do not treat generic words such as `Candidate(s)` or `Applicant(s)` as employer names. Gmail-thread matching for other email is allowed only when the Jira card's summary identifies the same employer; otherwise rely on an exact message ID or create an `email-needs-review` card.
    - Only update status when the message clearly supports a known JA status without regressing to an earlier pipeline stage. Do not guess when the employer or role match is ambiguous (including tied role scores); report an aggregate manual-review count.
 
@@ -82,7 +82,7 @@ This file gives coding agents (Codex, Antigravity, Cursor, Claude Code, Copilot)
 ## 4. Common Commands
 
 ```bash
-# Run Python unit test suite (435 tests)
+# Run Python unit test suite (436 tests)
 pytest -q
 
 # Run full Python test suite with coverage (CI gate)

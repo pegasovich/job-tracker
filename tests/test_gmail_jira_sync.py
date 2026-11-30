@@ -1508,5 +1508,117 @@ def test_find_company_from_linkedin_application_update_subject_without_body_phra
     assert company == "World Wide Technology"
 
 
+def test_linkedin_application_update_handles_promotions_label_wrapped_lines_and_html_fallback(monkeypatch):
+    app_query = sync.linkedin_application_date_query(datetime(2026, 11, 29, tzinfo=timezone.utc))
+    assert "-category:promotions" not in app_query
+    assert "jobs-noreply@linkedin.com" in app_query
+
+    # 1) Promotions label + hard line wraps + zero-width char + curly apostrophe
+    wrapped_msg = {
+        "id": "msg-li-promo-wrap",
+        "threadId": "thr-li-promo-wrap",
+        "labelIds": ["INBOX", "CATEGORY_PROMOTIONS"],
+        "internalDate": str(int(datetime(2026, 11, 30, 9, 58, tzinfo=timezone.utc).timestamp() * 1000)),
+        "payload": {
+            "headers": [
+                {"name": "From", "value": "LinkedIn <jobs-noreply@linkedin.com>"},
+                {"name": "Subject", "value": "Your application to Senior Test Engineer at World Wide Technology"},
+                {"name": "List-Id", "value": "<jobs.linkedin.com>"},
+            ],
+            "mimeType": "text/plain",
+            "body": {
+                "data": _b64(
+                    "Your update from World Wide Technology\n\n"
+                    "Thank you for your interest. Unfortunately, we will not be moving\n"
+                    "for\u200cward with your application.\n\n"
+                    "Top jobs looking for your skills\n"
+                )
+            },
+        },
+    }
+    wrapped_data = sync.email_match_data(wrapped_msg)
+    assert wrapped_data["linkedin_kind"] == "application_update"
+    assert wrapped_data["event"] is not None
+    assert wrapped_data["event"].target_status == "Rejected"
+    assert wrapped_data["company"] == "World Wide Technology"
+    assert wrapped_data["role"] == "Senior Test Engineer"
+
+    # Matches an existing generic-role Easy Apply card like JA-28 and transitions it to Rejected.
+    transitions: list[str] = []
+    comments: list[str] = []
+    uploads: list[str] = []
+    ja_28 = {
+        "key": "JA-28",
+        "fields": {
+            "summary": "World Wide Technology — LinkedIn application sent (role not stated in alert)",
+            "status": {"name": "Applied / Waiting"},
+            "statuscategorychangedate": "2026-11-27T19:05:00+00:00",
+            "description": {},
+            "comment": {"comments": []},
+            "attachment": [],
+        },
+    }
+    monkeypatch.setattr(sync, "get_issue_comments", lambda b, a, k: [])
+    monkeypatch.setattr(sync, "transition_issue", lambda b, a, k, s: transitions.append(f"{k}:{s}") or True)
+    monkeypatch.setattr(sync, "add_comment", lambda b, a, k, e, ev, sc: comments.append(k) or {})
+    monkeypatch.setattr(sync, "build_pdf", lambda e, ev: b"%PDF")
+    monkeypatch.setattr(sync, "upload_pdf", lambda b, a, k, fn, d: uploads.append(k))
+    counts = {"created": 0, "status_updated": 0, "commented": 0, "pdf_attached": 0, "already_recorded": 0, "needs_review": 0, "telegram_sent": 0, "ignored": 0}
+    sync.update_one_email("https://pegasovich.atlassian.net", {}, "JA", wrapped_data, [ja_28], counts)
+    assert transitions == ["JA-28:Rejected"]
+    assert comments == ["JA-28"]
+    assert uploads == ["JA-28"]
+
+    # 2) Multipart message with minimal text/plain stub and full rejection in text/html
+    multipart_msg = {
+        "id": "msg-li-html-fallback",
+        "threadId": "thr-li-html-fallback",
+        "labelIds": ["INBOX", "CATEGORY_PROMOTIONS"],
+        "payload": {
+            "headers": [
+                {"name": "From", "value": "LinkedIn <jobs-noreply@linkedin.com>"},
+                {"name": "Subject", "value": "Your application to Senior Test Engineer at World Wide Technology"},
+            ],
+            "mimeType": "multipart/alternative",
+            "parts": [
+                {
+                    "mimeType": "text/plain",
+                    "body": {"data": _b64("View this update on LinkedIn: https://www.linkedin.com/jobs/")},
+                },
+                {
+                    "mimeType": "text/html",
+                    "body": {
+                        "data": _b64(
+                            "<table><tr><td><h2>Your update from World Wide Technology</h2></td>"
+                            "<td><p>Unfortunately, we won\u2019t be moving forward with your application.</p></td></tr></table>"
+                        )
+                    },
+                },
+            ],
+        },
+    }
+    html_data = sync.email_match_data(multipart_msg)
+    assert html_data["event"] is not None
+    assert html_data["event"].target_status == "Rejected"
+    assert html_data["company"] == "World Wide Technology"
+
+    # 3) Pure promo digest from jobs-noreply without application phrases is still ignored
+    promo_digest = {
+        "id": "msg-li-jobs-promo",
+        "threadId": "thr-li-jobs-promo",
+        "labelIds": ["INBOX", "CATEGORY_PROMOTIONS"],
+        "payload": {
+            "headers": [
+                {"name": "From", "value": "LinkedIn <jobs-noreply@linkedin.com>"},
+                {"name": "Subject", "value": "Top job picks for you"},
+            ],
+            "mimeType": "text/plain",
+            "body": {"data": _b64("Top job picks for QA Engineer. Jobs you may be interested in.")},
+        },
+    }
+    assert sync.email_match_data(promo_digest)["event"] is None
+
+
+
 
 
