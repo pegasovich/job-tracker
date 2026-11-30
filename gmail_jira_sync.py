@@ -47,9 +47,11 @@ GMAIL_SEARCH_TERMS = (
 )
 LINKEDIN_GMAIL_QUERY_TERMS = (
     "(from:(messages-noreply@linkedin.com OR inmail-hit-reply@linkedin.com "
-    "OR hit-reply@linkedin.com OR messaging-digest-noreply@linkedin.com) "
+    "OR hit-reply@linkedin.com OR messaging-digest-noreply@linkedin.com "
+    "OR jobs-noreply@linkedin.com) "
     "OR to:(inmail-hit-reply@linkedin.com OR hit-reply@linkedin.com) "
     'OR (from:linkedin.com ("your application was sent" OR "you applied for" '
+    'OR "your application to" OR "your update from" '
     'OR "sent you an InMail" OR "sent you a message" OR "new message from" OR "replied to")))'
 )
 DJINNI_GMAIL_QUERY_TERMS = (
@@ -659,6 +661,27 @@ def find_company(text: str, sender: str, issues: list[dict[str, Any]]) -> str:
         if explicit_company and normalize(explicit_company) not in IGNORED_COMPANY_CAPTURES:
             return explicit_company
 
+    # LinkedIn application-update emails use "Your update from <Company>" in
+    # the body and "Your application to <Role> at <Company>" in the subject.
+    update_from = re.search(
+        r"\byour update from\s+(.+?)(?:\s*$|\s*\n)",
+        text,
+        flags=re.IGNORECASE,
+    )
+    if update_from:
+        explicit_company = update_from.group(1).strip(" \t\r\n\"'.,;:")
+        if explicit_company and normalize(explicit_company) not in IGNORED_COMPANY_CAPTURES:
+            return explicit_company
+    app_at = re.search(
+        r"\byour application to\s+.+?\s+at\s+(.+?)\s*$",
+        first_line,
+        flags=re.IGNORECASE,
+    )
+    if app_at:
+        explicit_company = app_at.group(1).strip(" \t\r\n\"'.,;:")
+        if explicit_company and normalize(explicit_company) not in IGNORED_COMPANY_CAPTURES:
+            return explicit_company
+
     header_text = normalize(f"{first_line}\n{sender}")
     known: list[str] = []
     for issue in issues:
@@ -773,6 +796,20 @@ def linkedin_email_kind(message: dict[str, Any], headers: dict[str, str], subjec
     if is_from_linkedin_domain and re.search(r"\b(?:your application was sent|you applied (?:for|to))\b", combined, re.IGNORECASE):
         return "easy_apply"
 
+    # LinkedIn application-update emails (rejections, status changes) arrive
+    # from jobs-noreply@linkedin.com with subjects like "Your application to
+    # <Role> at <Company>" and body phrases like "Your update from <Company>".
+    is_from_linkedin_jobs = bool(from_addrs & LINKEDIN_APPLICATION_SENDERS)
+    if is_from_linkedin_jobs or (
+        is_from_linkedin_domain
+        and re.search(
+            r"\b(?:your application to\b|your update from\b)",
+            combined,
+            re.IGNORECASE,
+        )
+    ):
+        return "application_update"
+
     return ""
 
 
@@ -832,7 +869,7 @@ def is_ignored_message(message: dict[str, Any], headers: dict[str, str], linkedi
         return True
     if linkedin_kind == "noise":
         return True
-    if linkedin_kind in {"message", "inmail", "reply_sent", "easy_apply"}:
+    if linkedin_kind in {"message", "inmail", "reply_sent", "easy_apply", "application_update"}:
         return False
     if djinni_kind == "alert":
         return True

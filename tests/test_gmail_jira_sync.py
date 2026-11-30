@@ -1444,4 +1444,69 @@ def test_rank_issue_to_top_places_new_card_before_current_first(monkeypatch):
     assert sync.rank_issue_to_top("https://pegasovich.atlassian.net", {}, "JA", "JA-10", issues) is False
 
 
+def test_linkedin_application_update_rejection_is_classified_and_not_ignored():
+    assert "jobs-noreply@linkedin.com" in sync.LINKEDIN_GMAIL_QUERY_TERMS
+    assert "your application to" in sync.LINKEDIN_GMAIL_QUERY_TERMS.lower()
+    assert "your update from" in sync.LINKEDIN_GMAIL_QUERY_TERMS.lower()
+
+    msg = {
+        "id": "msg-li-rej-1",
+        "threadId": "thr-li-rej-1",
+        "labelIds": ["INBOX", "CATEGORY_SOCIAL"],
+        "payload": {
+            "headers": [
+                {"name": "From", "value": "LinkedIn <jobs-noreply@linkedin.com>"},
+                {"name": "Subject", "value": "Your application to Senior Test Engineer at World Wide Technology"},
+                {"name": "List-Id", "value": "<jobs.linkedin.com>"},
+            ],
+            "mimeType": "text/plain",
+            "body": {
+                "data": _b64(
+                    "Your update from World Wide Technology\n\n"
+                    "Senior Test Engineer\n"
+                    "World Wide Technology · United Kingdom\n"
+                    "Applied on Nov 27\n\n"
+                    "Thank you for your interest in the Senior Test Engineer position at World Wide "
+                    "Technology in United Kingdom. Unfortunately, we will not be moving forward "
+                    "with your application, but we appreciate your time and interest in World Wide "
+                    "Technology.\n\n"
+                    "Regards,\nWorld Wide Technology\n\n"
+                    "Top jobs looking for your skills\n"
+                    "QA Automation Engineer\n"
+                )
+            },
+        },
+    }
+
+    data = sync.email_match_data(msg)
+    assert data["linkedin_kind"] == "application_update"
+    assert data["is_linkedin_message"] is False
+    assert data["event"] is not None
+    assert data["event"].target_status == "Rejected"
+    assert data["company"] == "World Wide Technology"
+    assert data["role"] == "Senior Test Engineer"
+
+    # Matches an existing World Wide Technology Jira card.
+    existing_issue = {
+        "key": "JA-77",
+        "fields": {
+            "summary": "World Wide Technology — Senior Test Engineer",
+            "status": {"name": "Applied / Waiting"},
+            "description": {},
+            "comment": {"comments": []},
+        },
+    }
+    assert sync.select_issue(data, [existing_issue]) == existing_issue
+
+
+def test_find_company_from_linkedin_application_update_subject_without_body_phrase():
+    company = sync.find_company(
+        "Your application to Senior Test Engineer at World Wide Technology\nWe will not be moving forward.",
+        "LinkedIn <jobs-noreply@linkedin.com>",
+        [],
+    )
+    assert company == "World Wide Technology"
+
+
+
 
