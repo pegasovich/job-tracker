@@ -1111,6 +1111,25 @@ def summary_matches_company(summary: str, company: str) -> bool:
     return norm_summary == company_key or norm_summary.startswith(f"{company_key} ")
 
 
+def summary_matches_company_role(summary: str, company: str, role: str) -> bool:
+    """Match an exact company/role summary, including review cards with a date suffix."""
+    company_key = normalize(company)
+    role_key = normalize(role)
+    summary_key = normalize(summary)
+    prefix = f"{company_key} "
+    if not company_key or not role_key or not summary_key.startswith(prefix):
+        return False
+
+    summary_role = summary_key[len(prefix):]
+    if summary_role == role_key:
+        return True
+
+    # Review cards append the message date to an otherwise exact employer/role
+    # summary. Treat that generated suffix as metadata, not as a different role.
+    month = r"jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec"
+    return bool(re.fullmatch(rf"{re.escape(role_key)}\s+\d{{1,2}}\s+(?:{month})\s+\d{{4}}", summary_role))
+
+
 def select_issue(email: dict[str, Any], issues: list[dict[str, Any]]) -> dict[str, Any] | None:
     message_id = email["id"]
     gmail_url = email["gmail_url"]
@@ -1158,6 +1177,24 @@ def select_issue(email: dict[str, Any], issues: list[dict[str, Any]]) -> dict[st
         return None
     role = normalize(email["role"])
     if role:
+        exact_role_matches = [
+            issue
+            for issue in candidates
+            if summary_matches_company_role(
+                str(issue.get("fields", {}).get("summary", "")), company, email["role"]
+            )
+        ]
+        if exact_role_matches:
+            # Jira search is newest-first. Prefer the original unannotated card
+            # when duplicate review cards exist, then keep the choice stable.
+            unannotated = [
+                issue
+                for issue in exact_role_matches
+                if normalize(str(issue.get("fields", {}).get("summary", "")))
+                == normalize(f"{company} {email['role']}")
+            ]
+            return (unannotated or exact_role_matches)[-1]
+
         role_tokens = [token for token in role.split() if len(token) > 2]
         scored = []
         for issue in candidates:

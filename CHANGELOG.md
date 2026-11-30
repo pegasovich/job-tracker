@@ -31,6 +31,7 @@ Notable project changes are recorded here.
 
 ### Fixed
 
+- Reuse an existing Jira application task when the normalized employer and role match exactly, including review cards with generated date suffixes, so fuzzy-score ties across duplicate tasks do not create more copies (`gmail_jira_sync.py`).
 - Find explicit employer application receipts even when Gmail categorizes them as Promotions, while continuing to ignore generic application-themed promotions and messages in Social or mailing-list categories (`gmail_jira_sync.py`, `tests/test_gmail_jira_sync.py`).
 - Prefer an employer explicitly named in an application subject over a coincidental body-text match to a misnamed Jira issue, preventing unrelated employer receipts from being attached to the same card (`gmail_jira_sync.py`, `tests/test_gmail_jira_sync.py`).
 - Reject U.S. Person restricted remote jobs (including the `U.S. citizen or lawful permanent resident` wording) even when an aggregator labels the location worldwide; cover both shared description filters and the WeWorkRemotely parser.
