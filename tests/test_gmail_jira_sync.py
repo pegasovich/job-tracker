@@ -209,6 +209,15 @@ def test_date_query_excludes_promotions_social_and_covers_all_stages():
     assert '"unable to move forward"' in query
 
 
+def test_application_receipt_query_searches_promotions_for_explicit_receipts():
+    query = sync.application_receipt_date_query(datetime(2026, 11, 1, tzinfo=timezone.utc))
+
+    assert query.startswith("after:2026/11/01 -in:sent ")
+    assert '"received your information"' in query
+    assert "-category:promotions" not in query
+    assert "-category:social" not in query
+
+
 def test_find_company_uses_word_boundaries_and_ignores_generic_subdomains():
     issues = [{"key": "JA-1", "fields": {"summary": "Wise — QA Engineer"}}]
 
@@ -585,7 +594,9 @@ def test_application_ack_uses_hr_team_signature_and_ignores_body_prose():
     message = {
         "id": "ixilix-ack-1",
         "threadId": "ixilix-thread-1",
-        "labelIds": ["INBOX"],
+        # Gmail can categorize a genuine PeopleForce acknowledgement as a
+        # promotion even when it also appears in the Inbox.
+        "labelIds": ["INBOX", "CATEGORY_PROMOTIONS"],
         "payload": {
             "headers": [
                 {"name": "Subject", "value": "Thank you for your application"},

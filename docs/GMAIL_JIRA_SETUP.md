@@ -6,7 +6,7 @@ For this repository, setup has already been completed and the first backfill has
 
 ## What it does
 
-- Reads recent incoming Gmail messages that match application, interview, assessment, offer, or rejection wording, as well as LinkedIn Easy Apply receipts (`your application was sent`) and LinkedIn InMail / recruiter message notifications (including replies in LinkedIn email threads). It ignores ordinary job-alert newsletters, LinkedIn `Sponsored` InMail ads, and social network noise.
+- Reads recent incoming Gmail messages that match application, interview, assessment, offer, or rejection wording, as well as LinkedIn Easy Apply receipts (`your application was sent`) and LinkedIn InMail / recruiter message notifications (including replies in LinkedIn email threads). Explicit application receipts are searched separately so Gmail's Promotions category does not hide them; only bodies that clearly confirm receipt bypass that category. Ordinary promotional messages, Social, Spam/Trash, mailing-list messages, LinkedIn `Sponsored` InMail ads, and social network noise remain ignored.
 - Adds an English Jira comment with the event, date, status rationale, and a direct link to the Gmail thread.
 - Attaches a PDF export of the email headers and visible message body so a reviewer can open the evidence even without Gmail access.
 - Moves a matched application card to `Applied / Waiting`, `Screening`, `Interview`, `Assessment`, `Offer`, or `Rejected` when the email clearly supports that status.

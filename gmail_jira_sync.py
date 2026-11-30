@@ -45,6 +45,11 @@ GMAIL_SEARCH_TERMS = (
     '"співбесіда" "відмовили" "тестове завдання" "тестовое задание" '
     '"запрошуємо на співбесіду" "приглашаем на собеседование" "пропонуємо вам роботу"}'
 )
+APPLICATION_RECEIPT_GMAIL_QUERY_TERMS = (
+    '{"received your application" "application has been received" "application was received" '
+    '"received your information" "added it to our database" '
+    '"thank you for submitting your application" "application received"}'
+)
 LINKEDIN_GMAIL_QUERY_TERMS = (
     "(from:(messages-noreply@linkedin.com OR inmail-hit-reply@linkedin.com "
     "OR hit-reply@linkedin.com OR messaging-digest-noreply@linkedin.com "
@@ -120,6 +125,12 @@ APPLICATION_PATTERNS = (
     r"received your (?:application|cv|resume)", r"ми отримали твій відгук", r"отримали вашу заявку",
     r"отримали ваш відгук", r"дякуємо за відгук", r"дякуємо за вашу заявку",
     r"получили вашу заявку", r"получили ваш отклик", r"спасибо за отклик", r"заявка получена",
+)
+EXPLICIT_APPLICATION_RECEIPT_PATTERNS = (
+    r"\b(?:we\s+)?(?:have\s+)?(?:successfully\s+)?received\s+your\s+(?:application|information|cv|resume)\b",
+    r"\b(?:your\s+)?application\s+(?:has\s+been|was)\s+(?:successfully\s+)?received\b",
+    r"\bthank\s+you\s+for\s+(?:submitting|sending)\s+your\s+application\b",
+    r"\b(?:we|our\s+(?:recruitment|hiring)\s+team)\s+(?:have\s+)?added\s+(?:it|your\s+information)\s+to\s+(?:our|the)\s+database\b",
 )
 
 
@@ -900,7 +911,13 @@ def djinni_email_kind(headers: dict[str, str], subject: str, body: str) -> str:
     return ""
 
 
-def is_ignored_message(message: dict[str, Any], headers: dict[str, str], linkedin_kind: str = "", djinni_kind: str = "") -> bool:
+def is_ignored_message(
+    message: dict[str, Any],
+    headers: dict[str, str],
+    linkedin_kind: str = "",
+    djinni_kind: str = "",
+    explicit_application_receipt: bool = False,
+) -> bool:
     labels = {str(label).upper() for label in message.get("labelIds", []) or []}
     if labels & {"SPAM", "TRASH"}:
         return True
@@ -908,7 +925,10 @@ def is_ignored_message(message: dict[str, Any], headers: dict[str, str], linkedi
         return True
     if linkedin_kind in {"easy_apply", "application_update"}:
         return False
-    if labels & {"CATEGORY_PROMOTIONS"}:
+    # Gmail sometimes places transactional ATS receipts in Promotions. Only
+    # bypass that category when the body explicitly confirms receipt; a generic
+    # "thank you for applying" promotion remains ignored.
+    if labels & {"CATEGORY_PROMOTIONS"} and not explicit_application_receipt:
         return True
     if linkedin_kind in {"message", "inmail", "reply_sent"}:
         return False
@@ -977,8 +997,27 @@ def _classify_body_variant(
     is_linkedin_msg = linkedin_kind in _LINKEDIN_MSG_EVENTS
     djinni_kind = djinni_email_kind(headers, subject, reply_body) if not linkedin_kind else ""
     is_djinni_msg = djinni_kind in _DJINNI_EVENTS
-    ignored = is_ignored_message(message, headers, linkedin_kind, djinni_kind)
+    explicit_application_receipt = has_pattern(
+        _normalize_for_pattern(reply_body),
+        EXPLICIT_APPLICATION_RECEIPT_PATTERNS,
+    ) and has_pattern(
+        _normalize_for_pattern(f"{subject}\n{reply_body}"),
+        APPLICATION_PATTERNS,
+    )
+    ignored = is_ignored_message(
+        message,
+        headers,
+        linkedin_kind,
+        djinni_kind,
+        explicit_application_receipt,
+    )
     event = None if ignored else classify_email(subject, reply_body)
+    if not ignored and event is None and explicit_application_receipt:
+        event = EmailEvent(
+            "Applied / Waiting",
+            "Application received",
+            "The employer confirmed receipt of the application and will review the candidate's profile.",
+        )
     if not ignored and event is None and is_linkedin_msg:
         event = _LINKEDIN_MSG_EVENTS[linkedin_kind]
     if not ignored and event is None and is_djinni_msg:
@@ -1389,6 +1428,13 @@ def date_query(start: datetime) -> str:
     return f"after:{start.strftime('%Y/%m/%d')} -in:sent -category:promotions -category:social {GMAIL_SEARCH_TERMS}"
 
 
+def application_receipt_date_query(start: datetime) -> str:
+    # Some ATS services send real application acknowledgements that Gmail
+    # classifies as Promotions. Search for strong receipt wording separately;
+    # email_match_data still rejects generic promotions, social mail, and lists.
+    return f"after:{start.strftime('%Y/%m/%d')} -in:sent {APPLICATION_RECEIPT_GMAIL_QUERY_TERMS}"
+
+
 def linkedin_date_query(start: datetime) -> str:
     # LinkedIn message/InMail/Easy Apply alerts frequently land in Social; query
     # trusted LinkedIn notification threads separately while blocking Promotions.
@@ -1635,6 +1681,7 @@ def main() -> int:
     message_refs: list[dict[str, str]] = []
     for query in (
         date_query(start),
+        application_receipt_date_query(start),
         linkedin_date_query(start),
         linkedin_application_date_query(start),
         djinni_date_query(start),
