@@ -3,7 +3,6 @@
 [![Tests & Quality Gate](https://github.com/pegasovich/job-tracker/actions/workflows/tests.yml/badge.svg)](https://github.com/pegasovich/job-tracker/actions/workflows/tests.yml)
 ![Python Version](https://img.shields.io/badge/python-3.12%20%7C%203.13-blue.svg)
 ![Test Framework](https://img.shields.io/badge/tested_with-pytest-0A9EDC.svg)
-![Test Count](https://img.shields.io/badge/tests-423%20passed-brightgreen.svg)
 ![Code Coverage](https://img.shields.io/badge/coverage-core%2090%25%2B-brightgreen.svg)
 ![CI/CD](https://img.shields.io/badge/CI%2FCD-GitHub%20Actions-2088FF.svg)
 
@@ -11,7 +10,9 @@ An automated, multi-source job intelligence engine engineered for **QA & SDET pr
 
 The platform continuously aggregates, parses, filters, deduplicates, and alerts on verified openings across **direct ATS systems, curated remote portals, and APIs**, eliminating recruiter noise, domestic residency restrictions, and misleading "remote" listings.
 
-Built with a production-grade **Test Automation Framework (TAF)** and an automated **CI/CD Quality Gate** (423 Python unit & parameterized tests + 12 Chrome extension Node tests) ensuring zero regressions during continuous rule tuning.
+It also includes a user-triggered Chrome application assistant and an optional Gmail → Jira sync that records application updates and recruiter messages.
+
+Python and Chrome extension test suites run in the automated **CI/CD Quality Gate**.
 
 See [AGENTS.md](./AGENTS.md) for a concise architecture & invariants guide for AI coding assistants, and the [changelog](./CHANGELOG.md) for notable fixes and updates.
 
@@ -142,7 +143,7 @@ job-tracker/
 │   ├── tests/                 # Node unit tests for universal-autofill.js
 │   ├── icons/                 # Extension icons
 │   └── README.md              # Extension installation and usage guide
-├── tests/                     # 423 Pytest unit & parameterized tests
+├── tests/                     # Python unit and parameterized tests
 │   ├── conftest.py            # Pytest fixtures (tmp_path DB, test clients, dummy jobs)
 │   ├── test_filters.py        # Workplace/geo/Polish/rotation/guard rules
 │   ├── test_database.py       # SQLite persistence, merge_from, sync & rotation cursor tests
@@ -191,7 +192,7 @@ job-tracker/
 Every `git push` and Pull Request automatically triggers the test pipeline:
 1. Provisions an Ubuntu runner on Python 3.12.
 2. Installs runtime and testing dependencies with pip caching.
-3. Runs all **438 Python tests** with coverage collection (`pytest --cov=. --cov-report=term-missing`) and **12 Chrome extension Node tests**.
+3. Runs the Python test suite with coverage (`pytest --cov=. --cov-report=term-missing`) and Chrome extension tests with Node.js.
 4. Enforces the Quality Gate before merging.
 
 ### Gmail → Jira Application Updates
@@ -199,6 +200,14 @@ Every `git push` and Pull Request automatically triggers the test pipeline:
 The reusable [`gmail_jira_sync.yml`](./.github/workflows/gmail_jira_sync.yml) job runs inside `tracker_cron.yml` whenever the existing cron-job.org scheduler dispatches the tracker (every 30 minutes). It runs on GitHub-hosted infrastructure, so no computer needs to stay on and there is no separate Gmail timer. It recognizes clear application receipts (including LinkedIn Easy Apply `"your application was sent"`), screening/interview invitations, assessment requests, offers, rejections, and LinkedIn InMail / recruiter message notifications (excluding Sponsored InMail ads and social noise); updates matching cards or creates `linkedin-message` tasks in Jira project `JA`; adds an English comment with a direct Gmail link; attaches a PDF export of the email as evidence; and sends optional Telegram alerts for recent LinkedIn messages. LinkedIn Easy Apply uses the employer named in the notification subject before matching words from its job description to existing Jira cards. Direct Telegram recruiter chats remain manual.
 
 The repository Actions secrets are configured once in GitHub. A new computer needs no local Gmail OAuth file or Jira token to run the cloud workflows. Use [`docs/GMAIL_JIRA_SETUP.md`](./docs/GMAIL_JIRA_SETUP.md) only when configuring another repository or rotating credentials. The workflow uses Gmail read-only access and does not store message content or message IDs in the repository.
+
+#### Jira application tracking and Kanban workflow
+
+The sync writes Jira `Task` issues to project `JA`. For a safely matched employer email, it adds a comment with the event, date, status rationale, and Gmail link, attaches a PDF copy of the message, and moves the issue forward when the email clearly supports a status change. The tracked statuses are `Applied / Waiting`, `Screening`, `Interview`, `Assessment`, `Offer`, and `Rejected`. A rejection can update an issue from any earlier stage; other known statuses do not move backward.
+
+LinkedIn recruiter messages are recorded as separate tasks with the `linkedin-message` label. Djinni message tasks can carry `djinni-message`. Emails that cannot be matched safely are marked `email-needs-review` so they can be checked manually. Issue summaries identify the employer and role when known; descriptions record the event and message date.
+
+The repository automates issue creation, comments, evidence, matching, and Jira status updates. Jira itself controls the Kanban board and its column-to-status mapping; this workflow does not create or configure the board. See [`docs/GMAIL_JIRA_SETUP.md`](./docs/GMAIL_JIRA_SETUP.md) for the matching and review rules.
 
 ---
 
@@ -232,7 +241,7 @@ ADZUNA_APP_KEY=your_adzuna_app_key
 
 ### 3. Running the Test Suite
 ```bash
-# Run all 438 tests
+# Run the Python unit test suite
 pytest -q
 
 # Run with coverage report
@@ -290,25 +299,27 @@ The platform includes an automated cloud workflow (`.github/workflows/tracker_cr
 
 Located in [`chrome-extension/`](./chrome-extension/): A lightweight Manifest V3 browser extension that automatically analyzes job descriptions and drafts tailored, honest cover letters directly into application forms.
 
-* **Supported Platforms:** DOU (`jobs.dou.ua`), Djinni (`djinni.co`), LinkedIn, PeopleForce ATS (`*.peopleforce.io`), Greenhouse, Lever, Workable, Breezy HR, and standard job boards.
+* **Supported Platforms:** DOU, Djinni, LinkedIn, Robota.ua, Work.ua, PeopleForce, Greenhouse, Lever, Workable, Breezy HR, Recruitee, and SmartRecruiters. Contact autofill can also run on the active tab after the user grants access.
 * **Cross-Site Contact Autofill:** On demand, fills blank name, email, address, city/county, postal code, phone, country, and other-contact fields on the active page. It selects a phone prefix from the saved international number, leaves existing values untouched, checks accessible embedded frames, and never submits the application.
 * **Rich-Text & Plain Text Support:** Seamlessly autofills both native `<textarea>` and rich-text editors (Froala, contenteditable) with proper DOM change events.
-* **AI Engine:** Powered by Google's free **Gemini API** (`gemini-2.0-flash` / `gemini-3.8-flash` with automatic fallback).
+* **AI Engine:** Uses the Google Gemini API with a user-provided API key. The extension selects available Gemini models and falls back when a model is unavailable.
 * **Anti-Hallucination & Transferable Skills:** Strictly enforces truthful positioning based on the candidate's actual profile; bridges skill gaps via fundamental engineering concepts without fabricating experience.
 * **Paste-Ready Cover Letters:** Generates only the final application text, filters model-marked reasoning, and follows the selected concise/detailed format (85/120 words, respectively) without analysis, checklists, or draft notes.
+* **Data & Permissions:** The API key, profile, and contact settings use Chrome's sync storage. Cover-letter and recruiter-answer requests send the saved profile and relevant job or question text to Gemini. Form autofill is user-triggered, uses temporary access to the active tab (and asks for permission when needed for embedded forms), and never submits an application.
 * **Installation:** Open `chrome://extensions/` ➔ Enable Developer Mode ➔ **Load unpacked** ➔ Select `chrome-extension/`.
+* For setup details and examples, see the [Chrome extension guide](./chrome-extension/README.md).
 
 ---
 
 ## 🛠 Tech Stack
 
 * **Language:** Python 3.12
-* **Testing Framework:** Pytest 9, Pytest-Cov, Unittest.Mock (423 Python automated tests) + Node test runner (12 Chrome extension tests)
+* **Testing Framework:** Pytest, Pytest-Cov, Unittest.Mock, and the Node.js test runner for the Chrome extension
 * **CI/CD:** GitHub Actions 24/7 Cloud Automation & Quality Gate
 * **Persistence:** SQLite3 (idempotent schemas, Git-backed sync via `merge_from`)
 * **Networking & Parsing:** Standard library (`urllib.request`, `html.parser`, `xml.etree.ElementTree`, `json`)
 * **Integrations:** Telegram Bot API, LinkedIn Guest API, Djinni Schema.org, DOU RSS, Arbeitnow API, Greenhouse/Lever/Ashby/Workable/SmartRecruiters ATS, Himalayas API, Remotive API, WeWorkRemotely RSS, Jobicy API, Remote OK JSON, Working Nomads JSON, TechJobs.ie, WorkRemotely.eu, Reperio/RealTime/Archer Irish agencies
-* **AI Extension:** Chrome Manifest V3, Google Gemini API (2.0/3.8 Flash), frame-aware form autofill, Froala & DOM parser
+* **AI Extension:** Chrome Manifest V3, Google Gemini API, frame-aware form autofill, Froala & DOM parser
 
 ---
 
@@ -349,7 +360,6 @@ ADZUNA_APP_KEY=your_adzuna_app_key
 ### 4. Verify Local Tests
 ```bash
 pytest -q
-# Expecting: 423 passed
 
 # If Node.js 22+ is installed, also run Chrome extension tests:
 node --test chrome-extension/tests/*.test.js

@@ -35,7 +35,7 @@ This file gives coding agents (Codex, Antigravity, Cursor, Claude Code, Copilot)
 | `gmail_jira_sync.py` | Gmail message classification (ATS replies, LinkedIn InMail/messages/Easy Apply, Djinni recruiter messages/rejections/application acknowledgements, excluding Sponsored InMail/noise and Djinni job-alert digests), Jira matching/status updates, PDF proof attachments, and optional Telegram LinkedIn alerts. |
 | `configure_github_secrets.py` | One-time local OAuth consent and secure `gh secret set` helper; never prints credentials. |
 | `.github/workflows/tests.yml` | CI quality gate on push/PR: runs `node --test chrome-extension/tests/*.test.js` and `pytest --cov=. --cov-report=term-missing`. |
-| `tests/` | Pytest suite (439 tests). `conftest.py` provides `memory_db`, `sample_job`, `linkedin_scraper`, and `notifier_*` fixtures. |
+| `tests/` | Pytest suite. `conftest.py` provides `memory_db`, `sample_job`, `linkedin_scraper`, and `notifier_*` fixtures. |
 
 ---
 
@@ -83,7 +83,7 @@ This file gives coding agents (Codex, Antigravity, Cursor, Claude Code, Copilot)
 ## 4. Common Commands
 
 ```bash
-# Run Python unit test suite (439 tests)
+# Run Python unit test suite
 pytest -q
 
 # Run full Python test suite with coverage (CI gate)

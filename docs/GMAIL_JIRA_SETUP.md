@@ -18,6 +18,20 @@ For this repository, setup has already been completed and the first backfill has
 
 Direct Telegram bot chats outside email notifications remain manual. Continue moving Telegram-only job conversations manually.
 
+## Jira issue and Kanban lifecycle
+
+The workflow writes Jira `Task` issues to project `JA`. It does not create the Jira project, board, workflow, or board columns. The Jira board displays whatever columns are mapped to the project's statuses in Jira settings.
+
+For application emails that match an existing employer and role safely, the workflow adds a comment with the event, date, status rationale, and direct Gmail thread link, then attaches a PDF export of the email. When the message clearly indicates a new stage, the issue status can move to `Applied / Waiting`, `Screening`, `Interview`, `Assessment`, `Offer`, or `Rejected`. Known statuses do not move backward; `Rejected` can replace any earlier stage. `Interview` and `Assessment` are treated as the same progression rank.
+
+Messages that become new issues use Jira issue type `Task`. Summaries include the employer and role when known; descriptions include the email event, received date, and evidence link. The sync uses these labels to distinguish review paths:
+
+- `linkedin-message`: one task per LinkedIn InMail, recruiter message, or sent reply.
+- `djinni-message`: a task created from a Djinni recruiter message when no safe existing card is matched.
+- `email-needs-review`: employer or role information was not reliable enough for automatic matching.
+
+The automation deduplicates updates using Gmail message IDs and checks Jira comments and evidence filenames before retrying. Review `email-needs-review` issues manually in Jira project `JA`; do not treat their inferred employer or role as confirmed.
+
 The first run scans up to the previous 365 days so it can backfill recent application history. Later runs use a private Actions-cache timestamp cursor with a one-day overlap, and Jira comments plus message-specific PDF filenames are checked before writing so retries do not duplicate the same update. The cached state contains only the last-run timestamp, not Gmail message IDs or message content.
 
 ## One-time credentials setup
