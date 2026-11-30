@@ -127,3 +127,10 @@ python main.py --test --dry-run
 - **Recommended next engineering tasks:**
   - Monitor `gmail_jira_sync.yml` runs on GitHub Actions after the SHA/hash-pinning update and verify the new `gmail_jira_sync.py` unit test coverage on `tests.yml`.
   - Consider isolating `tests.yml` / `gmail_jira_sync.yml` logging & scoping (`JIRA_API_TOKEN` scoped token) as noted in pending security hardening above.
+
+## 7. Agent Response & Troubleshooting
+
+- When diagnosing a failure or unexpected result, do not stop at explaining the cause: include a concrete, actionable fix.
+- If there are multiple viable fixes, briefly compare their advantages and drawbacks, then recommend the best fit for the user's goal and this repository. If one option is clearly best, say so directly.
+- Before saying an outcome is impossible, inspect the relevant project code, configuration, and available service APIs. Distinguish limitations of the user interface or built-in automation from options available through code or an API.
+- When the user's request clearly authorizes a reversible fix, implement it and verify it. Otherwise, give the recommended change and its scope so the user can decide whether to apply it.
