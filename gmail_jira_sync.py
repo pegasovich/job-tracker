@@ -629,7 +629,7 @@ def fetch_jira_issues(base: str, auth: dict[str, str], project: str) -> list[dic
     while True:
         body: dict[str, Any] = {
             "jql": f"project = {project} ORDER BY created DESC",
-            "fields": ["summary", "description", "status", "attachment", "comment", "statuscategorychangedate", "updated"],
+            "fields": ["summary", "description", "status", "labels", "attachment", "comment", "statuscategorychangedate", "updated"],
             "maxResults": 100,
         }
         if page_token:

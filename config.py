@@ -485,5 +485,9 @@ def is_polish_domestic_title(title: str) -> bool:
 # Database file
 DATABASE_FILE = str(Path(__file__).parent / "jobs_seen.db")
 
+# Local description archive (outside jobs_seen.db so Git DB stays compact)
+JOB_ARCHIVE_FILE = str(Path(__file__).parent / "knowledge-base" / "data" / "job_descriptions.db")
+ENABLE_DESCRIPTION_ARCHIVE = True
+
 # Fetch full description snippet for Telegram message
 FETCH_SNIPPETS = True

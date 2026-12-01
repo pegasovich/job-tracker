@@ -68,6 +68,7 @@ from irish_agencies_scraper import ReperioJobScraper, RealTimeJobScraper, Archer
 from workable_scraper import WorkableJobScraper
 from smartrecruiters_scraper import SmartRecruitersJobScraper
 from database import JobDatabase
+from description_archive import JobDescriptionArchive
 from telegram_notifier import TelegramNotifier
 
 log_handlers = [
@@ -127,10 +128,30 @@ def _deliver_job_alert(
     dry_run: bool,
     region_label: str = "",
     description: str = "",
+    archive: Optional[JobDescriptionArchive] = None,
 ) -> bool:
     """Print (dry-run) or send a Telegram alert and persist only on successful delivery."""
     logger.info("✨ [%s] Новая вакансия [%s] (%s): %s @ %s", source_name, job["id"], workplace_type, job["title"], job["company"])
     desc_for_fingerprint = description or job.get("description", "")
+
+    def _archive_delivered() -> None:
+        if archive is None:
+            return
+        try:
+            payload = dict(job)
+            if source_name and not payload.get("source"):
+                payload["source"] = source_name
+            if workplace_type and not payload.get("workplace_type"):
+                payload["workplace_type"] = workplace_type
+            archive.save_job(
+                payload,
+                description=desc_for_fingerprint,
+                snippet=snippet,
+                archived_from="tracker",
+            )
+        except Exception as exc:
+            logger.warning("Не удалось сохранить описание вакансии %s в архив: %s", job.get("id", ""), exc)
+
     if dry_run:
         header_meta = f"{workplace_type.upper()} | {region_label}" if region_label else workplace_type.upper()
         print("\n" + "=" * 60)
@@ -148,12 +169,14 @@ def _deliver_job_alert(
         print("=" * 60 + "\n")
         db.add_job(job)
         db.mark_delivered(job, desc_for_fingerprint)
+        _archive_delivered()
         return True
 
     if notifier.send_job_alert(job, snippet=snippet, workplace_type=workplace_type):
         logger.info("✅ Отправлено в Telegram: %s", job["id"])
         db.add_job(job)
         db.mark_delivered(job, desc_for_fingerprint)
+        _archive_delivered()
         time.sleep(1.5)
         return True
 
@@ -176,6 +199,7 @@ def process_standard_jobs(
     check_polish: bool = True,
     allow_nearby_hybrid: bool = False,
     extra_filter: Optional[Callable[[Dict], str]] = None,
+    archive: Optional[JobDescriptionArchive] = None,
 ) -> tuple[int, int]:
     """Filter, deduplicate, and deliver alerts for a non-LinkedIn scraper batch."""
     new_count = 0
@@ -233,6 +257,7 @@ def process_standard_jobs(
             notifier,
             dry_run,
             description=description,
+            archive=archive,
         ):
             new_count += 1
 
@@ -285,6 +310,7 @@ def process_linkedin_jobs(
     notifier: TelegramNotifier,
     dry_run: bool,
     max_detail_fetches: int = 8,
+    archive: Optional[JobDescriptionArchive] = None,
 ) -> tuple[int, int]:
     """Filter, fetch details with 429 protection, and notify on unseen LinkedIn cards."""
     new_count = 0
@@ -429,6 +455,7 @@ def process_linkedin_jobs(
             dry_run,
             region_label=location,
             description=full_desc,
+            archive=archive,
         ):
             new_count += 1
 
@@ -440,6 +467,12 @@ def run_tracker(dry_run: bool = False, test_mode: bool = False):
     logger.info(f"--- Запуск трекера вакансий (Регионы: {', '.join(locations)}, Remote={config.REMOTE_ONLY}) ---")
 
     db = JobDatabase(config.DATABASE_FILE)
+    archive: Optional[JobDescriptionArchive] = None
+    if getattr(config, "ENABLE_DESCRIPTION_ARCHIVE", True):
+        try:
+            archive = JobDescriptionArchive(config.JOB_ARCHIVE_FILE)
+        except Exception as exc:
+            logger.warning("Не удалось инициализировать локальный архив описаний: %s", exc)
     notifier = TelegramNotifier(config.TELEGRAM_BOT_TOKEN, config.TELEGRAM_CHAT_ID)
 
     if not dry_run and not notifier.is_configured:
@@ -461,7 +494,7 @@ def run_tracker(dry_run: bool = False, test_mode: bool = False):
         total_scanned += len(jobs)
         total_already_seen += seen_cnt
         new_count, filtered_count = process_standard_jobs(
-            source_name, jobs, db, notifier, dry_run, **process_kwargs
+            source_name, jobs, db, notifier, dry_run, archive=archive, **process_kwargs
         )
         total_new += new_count
         total_filtered += filtered_count
@@ -798,6 +831,7 @@ def run_tracker(dry_run: bool = False, test_mode: bool = False):
                 notifier=notifier,
                 dry_run=dry_run,
                 max_detail_fetches=max_detail_fetches,
+                archive=archive,
             )
             total_new += new_cnt
             total_filtered += filtered_cnt

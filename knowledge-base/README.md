@@ -12,7 +12,24 @@ python -m http.server 8765 --bind 127.0.0.1 --directory knowledge-base
 
 Then open `http://127.0.0.1:8765/`. Binding to `127.0.0.1` keeps the server on this computer. The page reads `data/graph.json`; use **Загрузить базу** to open a local graph JSON if the default file is absent. Drag the graph to rotate it, use the mouse wheel or **+ / −** buttons to zoom from 55% to 500%, and choose **Все навыки** in the left panel to clear a category filter. After cloning or pulling the public repository on another computer, this tracked graph loads automatically. If you open `index.html` directly as a file, use **Загрузить базу** and select `knowledge-base/data/graph.json`.
 
-## Build the graph
+## Build and sync the graph
+
+### Automated Jira + Telegram/Archive sync
+
+`main.py` automatically archives full delivered job descriptions locally into `knowledge-base/data/job_descriptions.db` (outside `jobs_seen.db`, ignored by Git) so expired postings retain requirement evidence. You can also import and cache Telegram Desktop JSON exports (`result.json`) and sync directly from Jira project `JA`:
+
+```powershell
+# Import a Telegram Desktop export, pull JA cards via Jira API, extract skills, and build graph.json
+python knowledge-base/sync_vacancies.py --telegram-export path/to/result.json
+
+# Optional: use Gemini API with the canonical normalization prompt (falls back to rule-based extraction)
+$env:GEMINI_API_KEY="your-key"
+python knowledge-base/sync_vacancies.py --use-gemini --fetch-missing
+```
+
+Set `JIRA_EMAIL` and `JIRA_API_TOKEN` (same credentials as `gmail_jira_sync.py`), or pass `--jira-json path/to/issues.json` to run completely offline. Extracted requirements are cached in `knowledge-base/data/job_descriptions.db` by content hash so re-runs stay fast.
+
+### Manual build from `vacancies.json`
 
 Put a reviewed, privacy-safe `vacancies.json` at `knowledge-base/data/vacancies.json`. The input contains public posting URLs, source title/company, optional Jira keys/links, and requirement evidence paraphrased from the posting. Do not copy Gmail IDs, email bodies, credentials, or unrelated Telegram messages into this file.
 

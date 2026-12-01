@@ -154,7 +154,9 @@ job-tracker/
 │   └── test_*.py              # Per-scraper parsing and filtering tests
 ├── AGENTS.md                  # Architecture, invariants & quick context for AI assistants
 ├── CHANGELOG.md               # Notable project updates
+├── description_archive.py     # Local SQLite archive for delivered job descriptions & Telegram exports
 ├── gmail_jira_sync.py         # Gmail -> Jira application update & PDF evidence sync
+├── knowledge-base/            # QA Skills Atlas viewer, Jira/Telegram sync & graph builder
 ├── configure_github_secrets.py # One-time local OAuth + GitHub secret setup helper
 ├── main.py                    # Main orchestrator, shared filter/delivery pipeline & rotation
 ├── config.py                  # Search queries, regional targets, rate limits & filter patterns
@@ -211,7 +213,7 @@ An application email that explicitly names its employer in the subject uses that
 
 ### QA Skills Atlas
 
-The local [`knowledge-base/`](./knowledge-base/) page turns requirements from vacancy descriptions into a source-linked graph. Its 3D view, search, category filters, frequency counts, and evidence panel run in the browser without sending data to a service. Drag the graph to rotate it, use the mouse wheel or **+ / −** buttons to zoom from 55% to 500%, and choose **Все навыки** to clear a category filter. Start it from the repository root with `python -m http.server 8765 --bind 127.0.0.1 --directory knowledge-base` and open `http://127.0.0.1:8765/`. The public `knowledge-base/data/graph.json` snapshot is committed for cross-device access and includes vacancy evidence and Jira links; keep the raw `vacancies.json` source ignored. Use `python knowledge-base/build_graph.py` to aggregate a reviewed `vacancies.json` file into `graph.json`, and review the generated data before publishing an updated snapshot.
+The local [`knowledge-base/`](./knowledge-base/) page turns requirements from vacancy descriptions into a source-linked graph. Its 3D view, search, category filters, frequency counts, and evidence panel run in the browser without sending data to a service. Drag the graph to rotate it, use the mouse wheel or **+ / −** buttons to zoom from 55% to 500%, and choose **Все навыки** to clear a category filter. Start it from the repository root with `python -m http.server 8765 --bind 127.0.0.1 --directory knowledge-base` and open `http://127.0.0.1:8765/`. `main.py` archives delivered job descriptions locally in `knowledge-base/data/job_descriptions.db` (ignored by Git), and `python knowledge-base/sync_vacancies.py` links Jira project `JA` cards with `jobs_seen.db`, cached descriptions, and optional Telegram Desktop exports (`result.json`), normalizes skills against a canonical QA/SDET taxonomy (rule-based or optional `--use-gemini`), and rebuilds `graph.json`. The public `knowledge-base/data/graph.json` snapshot is committed for cross-device access and includes vacancy evidence and Jira links; keep raw `vacancies.json` and `job_descriptions.db` ignored, and review generated data before publishing an updated snapshot.
 
 ---
 

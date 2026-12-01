@@ -48,6 +48,28 @@ def normalized_requirement(item: dict) -> dict:
     }
 
 
+def _merge_requirements(existing_list: list[dict], incoming_list: list[dict]) -> list[dict]:
+    """Deduplicate requirements by id, keeping the highest priority level and non-empty evidence."""
+    merged: list[dict] = []
+    by_id: dict[str, dict] = {}
+    for item in (*existing_list, *incoming_list):
+        current = by_id.get(item["id"])
+        if current is None:
+            copy_item = dict(item)
+            merged.append(copy_item)
+            by_id[item["id"]] = copy_item
+            continue
+        if LEVEL_RANK[item["level"]] > LEVEL_RANK[current["level"]]:
+            current["level"] = item["level"]
+            if item["evidence"]:
+                current["evidence"] = item["evidence"]
+        elif not current["evidence"] and item["evidence"]:
+            current["evidence"] = item["evidence"]
+        if not current["description"] and item["description"]:
+            current["description"] = item["description"]
+    return merged
+
+
 def normalize_source(source: dict) -> dict:
     raw_links = source.get("sourceLinks", [])
     raw_links = raw_links if isinstance(raw_links, list) else []
@@ -72,7 +94,7 @@ def normalize_source(source: dict) -> dict:
     missing = [key for key in required if not str(source.get(key, "")).strip()]
     if missing:
         raise ValueError(f"Vacancy is missing: {', '.join(missing)}")
-    requirements = [normalized_requirement(item) for item in source.get("requirements", [])]
+    requirements = _merge_requirements([], [normalized_requirement(item) for item in source.get("requirements", [])])
     raw_jira_refs = list(source.get("jiraRefs", [])) if isinstance(source.get("jiraRefs", []), list) else []
     jira_keys = source.get("jiraKeys", [])
     if isinstance(jira_keys, list):
@@ -139,16 +161,7 @@ def merge_duplicate_sources(sources: list[dict]) -> list[dict]:
             first_jira_url = next((item["url"] for item in current["jiraRefs"] if item["url"]), "")
             if first_jira_url:
                 current["jiraUrl"] = first_jira_url
-            by_id = {item["id"]: item for item in current["requirements"]}
-            for item in source["requirements"]:
-                existing = by_id.get(item["id"])
-                if existing is None:
-                    current["requirements"].append(item)
-                    by_id[item["id"]] = item
-                elif LEVEL_RANK[item["level"]] > LEVEL_RANK[existing["level"]]:
-                    existing["level"] = item["level"]
-                    if item["evidence"]:
-                        existing["evidence"] = item["evidence"]
+            current["requirements"] = _merge_requirements(current["requirements"], source["requirements"])
         groups[identity] = current
         groups[source["url"]] = current
     return merged

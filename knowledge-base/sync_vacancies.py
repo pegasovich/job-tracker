@@ -1,0 +1,667 @@
+"""Sync Jira cards (JA), jobs_seen.db, Telegram export, and local archive into vacancies.json + graph.json."""
+
+from __future__ import annotations
+
+import argparse
+import html as html_lib
+import json
+import os
+import re
+import sqlite3
+import sys
+import urllib.error
+import urllib.request
+from datetime import datetime, timezone
+from html.parser import HTMLParser
+from pathlib import Path
+from typing import Any
+from urllib.parse import urlsplit
+
+ROOT = Path(__file__).resolve().parent
+REPO_ROOT = ROOT.parent
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+import build_graph as graph_builder
+import config
+import gmail_jira_sync as jira_sync
+from description_archive import (
+    JobDescriptionArchive,
+    canonicalize_job_url,
+    compute_text_hash,
+    extract_linkedin_job_id,
+)
+from linkedin_scraper import LinkedInJobScraper
+from scraper_utils import USER_AGENTS, is_safe_http_url
+from skill_taxonomy import (
+    extract_requirements_rule_based,
+    extract_requirements_with_gemini,
+    infer_role_type,
+    infer_source_type,
+)
+
+DEFAULT_VACANCIES_PATH = ROOT / "data" / "vacancies.json"
+DEFAULT_GRAPH_PATH = ROOT / "data" / "graph.json"
+
+_URL_RE = re.compile(r"https?://[^\s<>()\[\]\"']+")
+_COMPANY_SUFFIXES = {
+    "inc", "ltd", "llc", "gmbh", "corp", "corporation", "plc", "limited",
+    "co", "group", "technologies", "technology", "software", "solutions",
+    "labs", "studio", "poland", "ireland", "ukraine",
+}
+_TITLE_STOPWORDS = {
+    "remote", "ireland", "europe", "worldwide", "anywhere", "eu", "emea",
+    "uk", "poland", "contract", "b2b", "full", "time", "f", "m", "x",
+    "and", "or", "with", "for", "in", "at", "the", "a", "an",
+}
+_NON_POSTING_URL_PATTERNS = (
+    "/messaging/",
+    "/in/",
+    "/company/",
+    "/my/inbox",
+    "t.me/",
+    "telegram.me/",
+)
+_MESSAGE_CARD_LABELS = {"linkedin-message", "djinni-message"}
+_NON_SOFTWARE_QUALITY_RE = re.compile(
+    r"\b(?:pharma(?:ceutical)?|manufacturing|medical\s+device|biotech|gmp|cgmp|capa|aql|lot\s+release|supply\s+chain)\b",
+    re.IGNORECASE,
+)
+
+
+class _PlainTextHTMLParser(HTMLParser):
+    """Strip scripts/styles and extract readable text from fetched job pages."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self._skip_depth = 0
+        self._chunks: list[str] = []
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if tag.lower() in {"script", "style", "noscript", "svg"}:
+            self._skip_depth += 1
+        elif tag.lower() in {"p", "br", "li", "h1", "h2", "h3", "h4", "div", "section"}:
+            self._chunks.append("\n")
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag.lower() in {"script", "style", "noscript", "svg"} and self._skip_depth > 0:
+            self._skip_depth -= 1
+
+    def handle_data(self, data: str) -> None:
+        if self._skip_depth == 0 and data.strip():
+            self._chunks.append(data.strip() + " ")
+
+    def get_text(self) -> str:
+        raw = html_lib.unescape("".join(self._chunks))
+        lines = [re.sub(r"[ \t]+", " ", line).strip() for line in raw.splitlines()]
+        return "\n".join(line for line in lines if line)
+
+
+def fetch_public_job_text(url: str, timeout: int = 12) -> str:
+    """Politely fetch and strip text from a public non-LinkedIn job page."""
+    if not is_safe_http_url(url):
+        return ""
+    host = (urlsplit(url).hostname or "").casefold()
+    if "linkedin.com" in host:
+        # LinkedIn guest/detail pages aggressively throttle; rely on tracker/Telegram archive.
+        return ""
+    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENTS[0]})
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            if resp.status != 200:
+                return ""
+            ctype = (resp.headers.get("Content-Type") or "").casefold()
+            if "html" not in ctype and "text" not in ctype:
+                return ""
+            raw = resp.read(512_000).decode("utf-8", errors="replace")
+        parser = _PlainTextHTMLParser()
+        parser.feed(raw)
+        return parser.get_text()[:20000]
+    except (urllib.error.URLError, TimeoutError, ValueError):
+        return ""
+
+
+def _clean_company_tokens(company: str) -> list[str]:
+    norm = jira_sync.normalize(company)
+    tokens = [tok for tok in norm.split() if tok and tok not in _COMPANY_SUFFIXES]
+    return tokens or norm.split()
+
+
+def _clean_title_tokens(title: str) -> set[str]:
+    norm = jira_sync.normalize(title)
+    return {tok for tok in norm.split() if len(tok) > 1 and tok not in _TITLE_STOPWORDS}
+
+
+def parse_jira_summary(summary: str) -> tuple[str, str]:
+    """Extract (company, role) from a Jira card summary like 'Company — Role (date)'."""
+    text = str(summary or "").strip()
+    # Strip trailing metadata annotations generated by gmail_jira_sync
+    text = re.sub(r"\s*\((?:LinkedIn|Djinni):[^)]*\)\s*$", "", text, flags=re.IGNORECASE).strip()
+    text = re.sub(
+        r"\s*\(\d{1,2}\s+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+\d{4}\)\s*$",
+        "",
+        text,
+        flags=re.IGNORECASE,
+    ).strip()
+
+    for sep in (r"\s+[—–]\s+", r"\s+-\s+", r"\s+\|\s+", r":\s+"):
+        parts = re.split(sep, text, maxsplit=1)
+        if len(parts) == 2 and parts[0].strip() and parts[1].strip():
+            return parts[0].strip(), parts[1].strip()
+    return text, ""
+
+
+def extract_public_urls_from_jira_issue(issue: dict[str, Any]) -> list[str]:
+    """Extract canonical public job URLs from a Jira issue's description and comments."""
+    fields = issue.get("fields", {}) or {}
+    text_parts = [jira_sync.adf_to_text(fields.get("description", {}))]
+    comments = (fields.get("comment") or {}).get("comments", []) or []
+    for comment in comments:
+        text_parts.append(jira_sync.adf_to_text(comment.get("body", {})))
+    blob = "\n".join(text_parts)
+
+    urls: list[str] = []
+    seen: set[str] = set()
+    for raw in _URL_RE.findall(blob):
+        cleaned = raw.rstrip(".,;:)")
+        canon = canonicalize_job_url(cleaned)
+        if not canon:
+            continue
+        low = canon.casefold()
+        if any(bad in low for bad in _NON_POSTING_URL_PATTERNS):
+            continue
+        if canon not in seen:
+            seen.add(canon)
+            urls.append(canon)
+    return urls
+
+
+def is_message_only_jira_card(issue: dict[str, Any], public_urls: list[str]) -> bool:
+    """Return True when a Jira card represents a recruiter message without a job posting URL."""
+    if public_urls:
+        return False
+    fields = issue.get("fields", {}) or {}
+    labels = {str(lbl).casefold() for lbl in (fields.get("labels") or [])}
+    if labels & _MESSAGE_CARD_LABELS:
+        return True
+    summary = str(fields.get("summary", ""))
+    return bool(re.search(r"\((?:LinkedIn|Djinni):", summary, re.IGNORECASE))
+
+
+def is_qa_candidate_card(company: str, role: str, matched_job: dict[str, Any] | None = None) -> bool:
+    """Check whether a Jira card (or its matched posting) represents a software QA/SDET role."""
+    title = (matched_job or {}).get("title") or role
+    if not title:
+        return False
+    desc = (matched_job or {}).get("description", "")
+    if _NON_SOFTWARE_QUALITY_RE.search(title) and "software" not in title.casefold():
+        return False
+    if LinkedInJobScraper.is_non_software_quality_evaluation_role(title, desc):
+        return False
+    if LinkedInJobScraper.is_qa_title(title):
+        return True
+    # Allow explicit QA/SDET terms in Jira role summary if matched_job title was slightly variant
+    return bool(role and LinkedInJobScraper.is_qa_title(role))
+
+
+def load_seen_jobs_index(
+    seen_db_path: str | Path,
+    archive: JobDescriptionArchive | None = None,
+) -> dict[str, dict[str, Any]]:
+    """Combine jobs_seen.db and local description archive into a URL-keyed lookup dict."""
+    records_by_url: dict[str, dict[str, Any]] = {}
+
+    if Path(seen_db_path).exists():
+        conn = sqlite3.connect(str(seen_db_path))
+        conn.row_factory = sqlite3.Row
+        try:
+            tables = {
+                row[0]
+                for row in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")
+            }
+            delivered_ids: set[str] = set()
+            if "delivered_fingerprints" in tables:
+                delivered_ids = {
+                    str(row[0])
+                    for row in conn.execute("SELECT job_id FROM delivered_fingerprints WHERE job_id != ''")
+                }
+            if "seen_jobs" in tables:
+                for row in conn.execute("SELECT * FROM seen_jobs"):
+                    canon = canonicalize_job_url(row["url"] or "")
+                    if not canon:
+                        continue
+                    rec = records_by_url.setdefault(
+                        canon,
+                        {
+                            "canonical_url": canon,
+                            "job_id": row["job_id"] or "",
+                            "linkedin_id": extract_linkedin_job_id(canon),
+                            "title": row["title"] or "",
+                            "company": row["company"] or "",
+                            "location": row["location"] or "",
+                            "posted_date": row["posted_date"] or "",
+                            "source": "",
+                            "workplace_type": "",
+                            "description": "",
+                            "snippet": "",
+                            "delivered": False,
+                        },
+                    )
+                    if row["job_id"] in delivered_ids:
+                        rec["delivered"] = True
+        finally:
+            conn.close()
+
+    if archive is not None:
+        for row in archive.list_all():
+            canon = row["canonical_url"]
+            if canon.startswith("job_id:"):
+                continue
+            existing = records_by_url.get(canon)
+            if existing is None:
+                records_by_url[canon] = {
+                    "canonical_url": canon,
+                    "job_id": row.get("job_id", ""),
+                    "linkedin_id": row.get("linkedin_id", "") or extract_linkedin_job_id(canon),
+                    "title": row.get("title", ""),
+                    "company": row.get("company", ""),
+                    "location": row.get("location", ""),
+                    "posted_date": row.get("posted_date", ""),
+                    "source": row.get("source", ""),
+                    "workplace_type": row.get("workplace_type", ""),
+                    "description": row.get("description", ""),
+                    "snippet": row.get("snippet", ""),
+                    "delivered": True,
+                }
+            else:
+                for field in ("job_id", "linkedin_id", "title", "company", "location", "posted_date", "source", "workplace_type"):
+                    if not existing.get(field) and row.get(field):
+                        existing[field] = row[field]
+                if len(row.get("description", "")) > len(existing.get("description", "")):
+                    existing["description"] = row["description"]
+                if len(row.get("snippet", "")) > len(existing.get("snippet", "")):
+                    existing["snippet"] = row["snippet"]
+                existing["delivered"] = True
+
+    return records_by_url
+
+
+def _company_similarity(jira_company: str, job_company: str) -> float:
+    a_tokens = _clean_company_tokens(jira_company)
+    b_tokens = _clean_company_tokens(job_company)
+    if not a_tokens or not b_tokens:
+        return 0.0
+    a_str = " ".join(a_tokens)
+    b_str = " ".join(b_tokens)
+    if a_str == b_str:
+        return 1.0
+    if a_str in b_str or b_str in a_str:
+        return 0.85
+    overlap = len(set(a_tokens) & set(b_tokens))
+    if not overlap:
+        return 0.0
+    return overlap / max(len(set(a_tokens)), len(set(b_tokens)))
+
+
+def _title_similarity(jira_role: str, job_title: str) -> float:
+    a = _clean_title_tokens(jira_role)
+    b = _clean_title_tokens(job_title)
+    if not a or not b:
+        return 0.0
+    if a == b:
+        return 1.0
+    overlap = len(a & b)
+    if not overlap:
+        return 0.0
+    return overlap / len(a | b)
+
+
+def match_jira_issue_to_record(
+    issue: dict[str, Any],
+    records_by_url: dict[str, dict[str, Any]],
+    by_linkedin_id: dict[str, list[dict[str, Any]]],
+) -> tuple[dict[str, Any] | None, list[str]]:
+    """Match a Jira issue to a known vacancy record and return (matched_record, public_urls)."""
+    public_urls = extract_public_urls_from_jira_issue(issue)
+    for url in public_urls:
+        if url in records_by_url:
+            return records_by_url[url], public_urls
+        lid = extract_linkedin_job_id(url)
+        if lid and lid in by_linkedin_id:
+            candidates = sorted(
+                by_linkedin_id[lid],
+                key=lambda r: (bool(r.get("description")), bool(r.get("delivered"))),
+                reverse=True,
+            )
+            return candidates[0], public_urls
+
+    summary = str((issue.get("fields") or {}).get("summary", ""))
+    company, role = parse_jira_summary(summary)
+    if not company:
+        return None, public_urls
+
+    scored: list[tuple[float, dict[str, Any]]] = []
+    for rec in records_by_url.values():
+        comp_score = _company_similarity(company, rec.get("company", ""))
+        if comp_score < 0.7:
+            continue
+        role_score = _title_similarity(role, rec.get("title", "")) if role else 0.35
+        if role and role_score < 0.4:
+            continue
+        bonus = 0.05 * bool(rec.get("delivered")) + 0.08 * bool(rec.get("description") or rec.get("snippet"))
+        scored.append((comp_score * 2.0 + role_score * 2.5 + bonus, rec))
+
+    if not scored:
+        return None, public_urls
+    scored.sort(key=lambda item: item[0], reverse=True)
+    return scored[0][1], public_urls
+
+
+def _make_source_id(company: str, jira_keys: list[str], url: str) -> str:
+    comp_slug = re.sub(r"[^a-z0-9]+", "-", company.casefold()).strip("-") or "company"
+    lid = extract_linkedin_job_id(url)
+    if lid:
+        return f"{comp_slug}-{lid}"
+    if jira_keys:
+        key_slug = jira_keys[0].casefold().replace("-", "")
+        return f"{comp_slug}-{key_slug}"
+    url_hash = compute_text_hash(url)[:8]
+    return f"{comp_slug}-{url_hash}"
+
+
+def sync_vacancies(
+    *,
+    project_key: str = jira_sync.DEFAULT_PROJECT_KEY,
+    jira_base_url: str = jira_sync.DEFAULT_JIRA_BASE_URL,
+    jira_issues: list[dict[str, Any]] | None = None,
+    jira_json_path: Path | None = None,
+    save_jira_cache: Path | None = None,
+    seen_db_path: Path = Path(config.DATABASE_FILE),
+    archive_path: Path = Path(config.JOB_ARCHIVE_FILE),
+    telegram_exports: list[Path] | None = None,
+    output_vacancies: Path = DEFAULT_VACANCIES_PATH,
+    output_graph: Path = DEFAULT_GRAPH_PATH,
+    build: bool = True,
+    overwrite: bool = False,
+    fetch_missing: bool = False,
+    use_gemini: bool = False,
+    gemini_api_key: str = "",
+    include_non_qa: bool = False,
+    include_messages: bool = False,
+) -> dict[str, Any]:
+    """Run the end-to-end Jira + Telegram/DB -> vacancies.json -> graph.json sync."""
+    archive = JobDescriptionArchive(archive_path)
+
+    telegram_stats = {"messages_scanned": 0, "saved": 0, "skipped": 0}
+    for export_path in telegram_exports or []:
+        stats = archive.import_telegram_export(export_path)
+        for key in telegram_stats:
+            telegram_stats[key] += stats[key]
+
+    issues: list[dict[str, Any]]
+    if jira_issues is not None:
+        issues = jira_issues
+    elif jira_json_path is not None:
+        raw_jira = json.loads(jira_json_path.read_text(encoding="utf-8"))
+        issues = raw_jira.get("issues", raw_jira) if isinstance(raw_jira, dict) else list(raw_jira)
+    else:
+        base, auth = jira_sync.jira_client()
+        jira_base_url = base
+        issues = jira_sync.fetch_jira_issues(base, auth, project_key)
+
+    if save_jira_cache is not None:
+        save_jira_cache.parent.mkdir(parents=True, exist_ok=True)
+        save_jira_cache.write_text(json.dumps({"issues": issues}, ensure_ascii=False, indent=2), encoding="utf-8")
+
+    records_by_url = load_seen_jobs_index(seen_db_path, archive=archive)
+    by_linkedin_id: dict[str, list[dict[str, Any]]] = {}
+    for rec in records_by_url.values():
+        lid = rec.get("linkedin_id")
+        if lid:
+            by_linkedin_id.setdefault(lid, []).append(rec)
+
+    grouped_by_url: dict[str, dict[str, Any]] = {}
+    stats_counts = {
+        "jira_total": len(issues),
+        "skipped_messages": 0,
+        "skipped_non_qa": 0,
+        "qa_candidates": 0,
+        "matched_jira_cards": 0,
+        "unmatched_jira_cards": 0,
+        "fetched_missing_pages": 0,
+        "vacancies_with_text": 0,
+        "vacancies_without_text": 0,
+    }
+
+    for issue in issues:
+        issue_key = str(issue.get("key", "")).strip()
+        summary = str((issue.get("fields") or {}).get("summary", "")).strip()
+        company_guess, role_guess = parse_jira_summary(summary)
+        public_urls = extract_public_urls_from_jira_issue(issue)
+
+        if not include_messages and is_message_only_jira_card(issue, public_urls):
+            stats_counts["skipped_messages"] += 1
+            continue
+
+        matched_rec, found_urls = match_jira_issue_to_record(issue, records_by_url, by_linkedin_id)
+
+        if not include_non_qa and not is_qa_candidate_card(company_guess, role_guess, matched_rec):
+            stats_counts["skipped_non_qa"] += 1
+            continue
+
+        stats_counts["qa_candidates"] += 1
+        primary_url = ""
+        if matched_rec is not None:
+            primary_url = matched_rec["canonical_url"]
+        elif found_urls:
+            primary_url = found_urls[0]
+
+        if not primary_url:
+            stats_counts["unmatched_jira_cards"] += 1
+            continue
+
+        stats_counts["matched_jira_cards"] += 1
+        entry = grouped_by_url.setdefault(
+            primary_url,
+            {
+                "url": primary_url,
+                "extra_urls": set(),
+                "jira_keys": [],
+                "company": (matched_rec or {}).get("company") or company_guess or "Unknown",
+                "title": (matched_rec or {}).get("title") or role_guess or summary or "QA Engineer",
+                "location": (matched_rec or {}).get("location") or "Remote",
+                "source": (matched_rec or {}).get("source") or "",
+                "description": (matched_rec or {}).get("description") or "",
+                "snippet": (matched_rec or {}).get("snippet") or "",
+                "jira_text": jira_sync.adf_to_text((issue.get("fields") or {}).get("description", {})),
+            },
+        )
+        for u in found_urls:
+            if u != primary_url:
+                entry["extra_urls"].add(u)
+        if issue_key and issue_key not in entry["jira_keys"]:
+            entry["jira_keys"].append(issue_key)
+
+    extractor_mode = "gemini" if (use_gemini and gemini_api_key) else "rule_based"
+    synced_sources: list[dict[str, Any]] = []
+
+    for primary_url, entry in grouped_by_url.items():
+        text = entry["description"] or entry["snippet"]
+        if not text and fetch_missing:
+            fetched = fetch_public_job_text(primary_url)
+            if fetched:
+                text = fetched
+                stats_counts["fetched_missing_pages"] += 1
+                archive.save_job(
+                    {
+                        "url": primary_url,
+                        "title": entry["title"],
+                        "company": entry["company"],
+                        "location": entry["location"],
+                        "source": infer_source_type(primary_url, entry["source"]),
+                    },
+                    description=fetched,
+                    archived_from="fetched",
+                )
+        if not text and entry["jira_text"].strip():
+            text = entry["jira_text"].strip()
+
+        if text.strip():
+            stats_counts["vacancies_with_text"] += 1
+        else:
+            stats_counts["vacancies_without_text"] += 1
+
+        content_hash = compute_text_hash(f"{entry['title']}\n{text}")
+        cached = archive.get_cached_extraction(primary_url, content_hash, extractor_mode)
+        if cached is not None:
+            requirements, cached_role_type = cached
+            role_type = cached_role_type or infer_role_type(entry["title"])
+        else:
+            if extractor_mode == "gemini":
+                requirements = extract_requirements_with_gemini(
+                    entry["title"], entry["company"], text, api_key=gemini_api_key
+                )
+            else:
+                requirements = extract_requirements_rule_based(text, title=entry["title"])
+            role_type = infer_role_type(entry["title"])
+            archive.save_cached_extraction(primary_url, content_hash, extractor_mode, requirements, role_type)
+
+        jira_keys = sorted(entry["jira_keys"])
+        jira_refs = [
+            {"key": key, "url": f"{jira_base_url.rstrip('/')}/browse/{key}"}
+            for key in jira_keys
+        ]
+        source_type = infer_source_type(primary_url, entry["source"])
+        source_links = [{"url": primary_url, "label": source_type}]
+        for extra in sorted(entry["extra_urls"]):
+            source_links.append({"url": extra, "label": infer_source_type(extra)})
+
+        synced_sources.append(
+            {
+                "id": _make_source_id(entry["company"], jira_keys, primary_url),
+                "jiraKey": jira_keys[0] if jira_keys else "",
+                "jiraUrl": jira_refs[0]["url"] if jira_refs else "",
+                "jiraRefs": jira_refs,
+                "company": entry["company"],
+                "title": entry["title"],
+                "url": primary_url,
+                "sourceLinks": source_links,
+                "dedupeKey": "",
+                "location": entry["location"],
+                "roleType": role_type,
+                "sourceType": source_type,
+                "requirements": requirements,
+            }
+        )
+
+    existing_sources: list[dict[str, Any]] = []
+    if not overwrite and output_vacancies.exists():
+        try:
+            old_payload = json.loads(output_vacancies.read_text(encoding="utf-8"))
+            if isinstance(old_payload.get("sources"), list):
+                existing_sources = old_payload["sources"]
+        except (OSError, json.JSONDecodeError):
+            existing_sources = []
+
+    merged_by_url: dict[str, dict[str, Any]] = {}
+    for src in existing_sources:
+        canon = graph_builder.canonical_url(src.get("url", ""))
+        if canon:
+            merged_by_url[canon] = src
+    for src in synced_sources:
+        canon = src["url"]
+        prev = merged_by_url.get(canon)
+        if prev is not None and not src["requirements"] and prev.get("requirements"):
+            src["requirements"] = prev["requirements"]
+        if prev is not None and prev.get("dedupeKey") and not src.get("dedupeKey"):
+            src["dedupeKey"] = prev["dedupeKey"]
+        merged_by_url[canon] = src
+
+    today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    coverage_note = (
+        f"Автосинхронизация на {today}: в Jira проекте {project_key} просмотрено {stats_counts['jira_total']} карточек; "
+        f"QA-кандидатов: {stats_counts['qa_candidates']}; привязано к объявлениям: {stats_counts['matched_jira_cards']} "
+        f"({len(synced_sources)} уникальных URL, с текстом: {stats_counts['vacancies_with_text']}, "
+        f"без сохранённого текста: {stats_counts['vacancies_without_text']}); "
+        f"без подтверждённой ссылки: {stats_counts['unmatched_jira_cards']}."
+    )
+
+    vacancies_payload = {
+        "meta": {
+            "generatedAt": today,
+            "coverageNote": coverage_note,
+        },
+        "sources": list(merged_by_url.values()),
+    }
+    output_vacancies.parent.mkdir(parents=True, exist_ok=True)
+    output_vacancies.write_text(
+        json.dumps(vacancies_payload, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
+
+    graph = None
+    if build:
+        graph = graph_builder.build_graph(vacancies_payload)
+        output_graph.parent.mkdir(parents=True, exist_ok=True)
+        output_graph.write_text(
+            json.dumps(graph, ensure_ascii=False, indent=2) + "\n",
+            encoding="utf-8",
+        )
+
+    return {
+        "telegram": telegram_stats,
+        "stats": stats_counts,
+        "vacancies_count": len(vacancies_payload["sources"]),
+        "skills_count": len(graph["skills"]) if graph else 0,
+        "extractor_mode": extractor_mode,
+    }
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(
+        description="Sync Jira JA cards with jobs_seen.db / Telegram export and build QA Skills Atlas."
+    )
+    parser.add_argument("--project", default=os.environ.get("JIRA_PROJECT_KEY", jira_sync.DEFAULT_PROJECT_KEY))
+    parser.add_argument("--jira-json", type=Path, default=None, help="Optional offline Jira issues JSON file")
+    parser.add_argument("--save-jira-cache", type=Path, default=None, help="Optional local cache path for Jira JSON")
+    parser.add_argument("--db", type=Path, default=Path(config.DATABASE_FILE), help="Path to jobs_seen.db")
+    parser.add_argument("--archive", type=Path, default=Path(config.JOB_ARCHIVE_FILE), help="Path to local job_descriptions.db")
+    parser.add_argument("--telegram-export", type=Path, action="append", default=[], help="Telegram Desktop result.json export (repeatable)")
+    parser.add_argument("--output-vacancies", type=Path, default=DEFAULT_VACANCIES_PATH)
+    parser.add_argument("--output-graph", type=Path, default=DEFAULT_GRAPH_PATH)
+    parser.add_argument("--no-build", action="store_true", help="Only write vacancies.json without rebuilding graph.json")
+    parser.add_argument("--overwrite", action="store_true", help="Rebuild vacancies.json from scratch instead of merging")
+    parser.add_argument("--fetch-missing", action="store_true", help="Politely fetch non-LinkedIn public URLs missing archived text")
+    parser.add_argument("--use-gemini", action="store_true", help="Use GEMINI_API_KEY for canonical prompt extraction")
+    parser.add_argument("--include-non-qa", action="store_true", help="Include non-software-QA Jira cards")
+    parser.add_argument("--include-messages", action="store_true", help="Include linkedin-message/djinni-message cards")
+    args = parser.parse_args()
+
+    result = sync_vacancies(
+        project_key=args.project,
+        jira_json_path=args.jira_json,
+        save_jira_cache=args.save_jira_cache,
+        seen_db_path=args.db,
+        archive_path=args.archive,
+        telegram_exports=args.telegram_export,
+        output_vacancies=args.output_vacancies,
+        output_graph=args.output_graph,
+        build=not args.no_build,
+        overwrite=args.overwrite,
+        fetch_missing=args.fetch_missing,
+        use_gemini=args.use_gemini,
+        gemini_api_key=os.environ.get("GEMINI_API_KEY", "").strip(),
+        include_non_qa=args.include_non_qa,
+        include_messages=args.include_messages,
+    )
+    print(
+        f"Synced {result['vacancies_count']} vacancies "
+        f"(mode={result['extractor_mode']}, skills={result['skills_count']})."
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

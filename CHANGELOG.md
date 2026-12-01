@@ -11,6 +11,7 @@ Notable project changes are recorded here.
 
 ### Added
 
+- Add local job description archival (`description_archive.py`, wired into `main.py` delivery) and automated Jira/Telegram/DB knowledge-base sync (`knowledge-base/sync_vacancies.py`, `knowledge-base/skill_taxonomy.py`) to capture full posting texts outside `jobs_seen.db`, match `JA` Jira cards with `jobs_seen.db` and Telegram Desktop `result.json` exports, normalize QA/SDET requirements via a canonical alias catalog (rule-based or optional `--use-gemini`), and rebuild `graph.json` (`tests/test_description_archive.py`, `tests/test_knowledge_base.py`).
 - Add a local-only web viewer for a source-linked QA/SDET candidate knowledge graph, with interactive 3D exploration, frequency and requirement filters, canonical URL merging and verified cross-post grouping that preserves all posting/Jira links, and private generated data kept out of Git (`knowledge-base/`).
 - Track LinkedIn InMail, recruiter message notifications, email thread replies, and LinkedIn Easy Apply receipts (`"your application was sent"`) in `gmail_jira_sync.py` (filtering out `Sponsored` InMail ads and network digest noise), creating/updating Jira cards in project `JA` with `linkedin-message` labels and PDF proofs, and sending deduplicated Telegram alerts for recent LinkedIn messages (`gmail_jira_sync.yml`, `tracker_cron.yml`).
 - Add `Workable` (`workable_scraper.py`) and hourly-polled `SmartRecruiters` (`smartrecruiters_scraper.py`) direct ATS integrations, expand `LEVER_COMPANIES` from 5 to 11 active boards, and add Irish contract terms (`"Daily Rate"`, `"Day Rate"`, `"FTC"`) to LinkedIn contract queries in `config.py`.
@@ -32,6 +33,7 @@ Notable project changes are recorded here.
 
 ### Fixed
 
+- Deduplicate requirements by `id` inside `normalize_source()` in `knowledge-base/build_graph.py` so duplicate entries within a single vacancy do not inflate `requiredCount` above `sourceCount`.
 - Correct prefilled Workday `Given Name(s)` and `Family Name` fields from the saved profile so stale name spellings are refreshed during contact autofill (`chrome-extension/universal-autofill.js`).
 - Reuse an existing Jira application task when the normalized employer and role match exactly, including review cards with generated date suffixes, so fuzzy-score ties across duplicate tasks do not create more copies (`gmail_jira_sync.py`).
 - Find explicit employer application receipts even when Gmail categorizes them as Promotions, while continuing to ignore generic application-themed promotions and messages in Social or mailing-list categories (`gmail_jira_sync.py`, `tests/test_gmail_jira_sync.py`).
