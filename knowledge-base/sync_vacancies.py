@@ -781,10 +781,10 @@ def sync_vacancies(
         coverage_note = str(old_graph_payload["meta"]["coverageNote"])
     else:
         coverage_note = (
-            f"Автосинхронизация на {today}: в Jira проекте {project_key} просмотрено {stats_counts['jira_total']} карточек; "
-            f"QA-кандидатов: {stats_counts['qa_candidates']}; в графе покрыто {len(covered_qa_keys)} из {stats_counts['qa_candidates']} "
-            f"QA-карточек (всего в графе {len(merged_by_url)} уникальных вакансий и {len(covered_keys)} Jira-карточек; "
-            f"с требованиями: {with_reqs_count}; без подтверждённой ссылки: {len(missing_qa_keys)})."
+            f"Auto-sync on {today}: reviewed {stats_counts['jira_total']} cards in Jira project {project_key}; "
+            f"QA candidates: {stats_counts['qa_candidates']}; covered in graph: {len(covered_qa_keys)} of {stats_counts['qa_candidates']} "
+            f"QA cards ({len(merged_by_url)} unique vacancies and {len(covered_keys)} Jira cards total; "
+            f"with requirements: {with_reqs_count}; unlinked: {len(missing_qa_keys)})."
         )
 
     vacancies_payload = {

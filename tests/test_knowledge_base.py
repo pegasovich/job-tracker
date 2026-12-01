@@ -497,7 +497,7 @@ def test_coverage_note_counts_inherited_and_new_qa_cards_and_backfills_linkedin(
     assert result["graph_changed"] is True
 
     updated = json.loads(graph_out.read_text(encoding="utf-8"))
-    assert "покрыто 2 из 3 QA-карточек" in updated["meta"]["coverageNote"]
-    assert "без подтверждённой ссылки: 1" in updated["meta"]["coverageNote"]
+    assert "covered in graph: 2 of 3 QA cards" in updated["meta"]["coverageNote"]
+    assert "unlinked: 1" in updated["meta"]["coverageNote"]
     li_src = [s for s in updated["sources"] if s["jiraKey"] == "JA-2"][0]
     assert {"playwright", "python", "docker", "github_actions"}.issubset({r["id"] for r in li_src["requirements"]})

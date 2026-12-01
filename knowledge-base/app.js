@@ -12,20 +12,20 @@
     other: "#b1bdd4",
   };
   const categoryNames = {
-    testing: "Тестирование",
-    automation: "Автоматизация",
-    languages: "Языки и код",
-    api_data: "API и данные",
-    delivery: "CI/CD и инфраструктура",
-    domains: "Домены и продукты",
-    collaboration: "Работа в команде",
-    other: "Прочее",
+    testing: "Testing",
+    automation: "Automation",
+    languages: "Languages & Code",
+    api_data: "API & Data",
+    delivery: "CI/CD & Infra",
+    domains: "Domains & Products",
+    collaboration: "Collaboration",
+    other: "Other",
   };
   const categoryIcons = {
     testing: "◉", automation: "⌘", languages: "{ }", api_data: "↔",
     delivery: "⌁", domains: "◌", collaboration: "◎", other: "✳",
   };
-  const levelNames = { required: "Обязательно", preferred: "Желательно", mentioned: "Упомянуто" };
+  const levelNames = { required: "Required", preferred: "Preferred", mentioned: "Mentioned" };
 
   const canvas = document.querySelector("#graph-canvas");
   const graphPanel = document.querySelector(".graph-panel");
@@ -248,7 +248,7 @@
       }
     }
     document.querySelector("#visible-count").textContent = String(skills.length);
-    document.querySelector("#graph-summary").textContent = `${nodes.length} узлов · ${links.length} связей`;
+    document.querySelector("#graph-summary").textContent = `${nodes.length} nodes · ${links.length} links`;
     void byId;
   }
 
@@ -265,14 +265,14 @@
     document.querySelector("#stat-required").textContent = String(skills.filter((skill) => skill.requiredCount > 0).length);
     document.querySelector("#stat-sources").textContent = String(new Set(sources.map((source) => source.sourceType || "vacancy")).size);
     const date = graphData?.meta?.generatedAt;
-    document.querySelector("#updated-at").textContent = date ? `обновлено ${date}` : `${sources.length} вакансий в базе`;
+    document.querySelector("#updated-at").textContent = date ? `updated ${date}` : `${sources.length} vacancies loaded`;
   }
 
   function renderCategories() {
     const counts = new Map();
     for (const skill of graphData.skills) counts.set(skill.category, (counts.get(skill.category) || 0) + 1);
-    const categories = [...counts.keys()].sort((a, b) => (categoryNames[a] || a).localeCompare(categoryNames[b] || b, "ru"));
-    const allButton = `<button class="category-button ${activeCategory === "all" ? "selected" : ""}" data-category="all"><span class="category-icon" style="background:rgba(134,237,202,.10);color:var(--mint)">✳</span><span>Все навыки</span><span class="category-count">${graphData.skills.length}</span></button>`;
+    const categories = [...counts.keys()].sort((a, b) => (categoryNames[a] || a).localeCompare(categoryNames[b] || b, "en"));
+    const allButton = `<button class="category-button ${activeCategory === "all" ? "selected" : ""}" data-category="all"><span class="category-icon" style="background:rgba(134,237,202,.10);color:var(--mint)">✳</span><span>All skills</span><span class="category-count">${graphData.skills.length}</span></button>`;
     const buttons = categories.map((category) => {
       const color = colors[category] || colors.other;
       return `<button class="category-button ${activeCategory === category ? "selected" : ""}" data-category="${escapeHtml(category)}"><span class="category-icon" style="background:${color}19;color:${color}">${categoryIcons[category] || "✳"}</span><span>${escapeHtml(categoryNames[category] || category)}</span><span class="category-count">${counts.get(category)}</span></button>`;
@@ -287,18 +287,18 @@
   }
 
   function filteredSkillRows() {
-    return visibleSkills().sort((a, b) => b.sourceCount - a.sourceCount || a.name.localeCompare(b.name, "ru"));
+    return visibleSkills().sort((a, b) => b.sourceCount - a.sourceCount || a.name.localeCompare(b.name, "en"));
   }
 
   function renderList() {
     const skills = filteredSkillRows();
     if (!skills.length) {
-      listView.innerHTML = `<div class="list-empty">По этим фильтрам требований нет.</div>`;
+      listView.innerHTML = `<div class="list-empty">No requirements match these filters.</div>`;
       return;
     }
     listView.innerHTML = skills.map((skill) => {
       const color = colors[skill.category] || colors.other;
-      const levelText = skill.requiredCount ? "обязательно" : skill.preferredCount ? "желательно" : "упомянуто";
+      const levelText = skill.requiredCount ? "required" : skill.preferredCount ? "preferred" : "mentioned";
       return `<div class="skill-row" data-skill="${escapeHtml(skill.id)}"><strong><i style="color:${color}">●</i> ${escapeHtml(skill.name)}</strong><span class="skill-frequency">${skill.sourceCount}/${graphData.sources.length}</span><small>${escapeHtml(categoryNames[skill.category] || skill.category)} · ${levelText}</small></div>`;
     }).join("");
     listView.querySelectorAll(".skill-row").forEach((row) => row.addEventListener("click", () => selectSkill(row.dataset.skill)));
@@ -332,11 +332,11 @@
   function vacancyLinks(source) {
     const raw = Array.isArray(source.sourceLinks) && source.sourceLinks.length
       ? source.sourceLinks
-      : [{ url: source.url || "", label: source.sourceType || "Вакансия" }];
+      : [{ url: source.url || "", label: source.sourceType || "Vacancy" }];
     const seen = new Set();
     return raw.map((item) => ({
       url: safeLink(typeof item === "string" ? item : item.url || ""),
-      label: String(typeof item === "string" ? source.sourceType || "Вакансия" : item.label || source.sourceType || "Вакансия"),
+      label: String(typeof item === "string" ? source.sourceType || "Vacancy" : item.label || source.sourceType || "Vacancy"),
     })).filter((item) => item.url && !seen.has(item.url) && seen.add(item.url));
   }
 
@@ -360,9 +360,9 @@
       const sourceLabel = jiraRefs.map((item) => item.key).filter(Boolean).join(" · ") || vacancy.company;
       const jiraLinks = jiraRefs.filter((item) => item.url).map((item) => `<a href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(item.key || "Jira")} ↗</a>`).join(" ");
       const postingLinks = listingLinks.map((item) => `<a href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(item.label)} ↗</a>`).join(" ");
-      return `<article class="evidence-card"><span class="source-badge">${escapeHtml(levelNames[source.level] || "Упомянуто")} · ${escapeHtml(sourceLabel)}</span><p>${escapeHtml(source.evidence || "")}</p>${postingLinks}${jiraLinks ? ` ${jiraLinks}` : ""}</article>`;
+      return `<article class="evidence-card"><span class="source-badge">${escapeHtml(levelNames[source.level] || "Mentioned")} · ${escapeHtml(sourceLabel)}</span><p>${escapeHtml(source.evidence || "")}</p>${postingLinks}${jiraLinks ? ` ${jiraLinks}` : ""}</article>`;
     }).join("");
-    detailContent.innerHTML = `<div class="detail-category"><i style="color:${color}">●</i>${escapeHtml(categoryNames[skill.category] || skill.category)}</div><h2 class="detail-title">${escapeHtml(skill.name)}</h2><div class="detail-frequency"><strong>${skill.sourceCount}</strong><span>из ${graphData.sources.length} вакансий</span></div><div class="detail-levels">${levelChip("required", skill.requiredCount)}${levelChip("preferred", skill.preferredCount)}${levelChip("mentioned", skill.mentionedCount)}</div>${skill.description ? `<p class="detail-description">${escapeHtml(skill.description)}</p>` : ""}<div class="evidence-heading">ПОДТВЕРЖДЕНИЯ ИЗ ВАКАНСИЙ</div>${sourceCards || `<p class="detail-description">Для требования пока нет источника.</p>`}`;
+    detailContent.innerHTML = `<div class="detail-category"><i style="color:${color}">●</i>${escapeHtml(categoryNames[skill.category] || skill.category)}</div><h2 class="detail-title">${escapeHtml(skill.name)}</h2><div class="detail-frequency"><strong>${skill.sourceCount}</strong><span>of ${graphData.sources.length} vacancies</span></div><div class="detail-levels">${levelChip("required", skill.requiredCount)}${levelChip("preferred", skill.preferredCount)}${levelChip("mentioned", skill.mentionedCount)}</div>${skill.description ? `<p class="detail-description">${escapeHtml(skill.description)}</p>` : ""}<div class="evidence-heading">VACANCY EVIDENCE</div>${sourceCards || `<p class="detail-description">No source linked to this requirement yet.</p>`}`;
     document.querySelector("#detail-index").textContent = `${String(skill.sourceCount).padStart(2, "0")} / ${String(graphData.sources.length).padStart(2, "0")}`;
     refreshView();
   }
@@ -374,10 +374,10 @@
     const requirements = source.requirements || [];
     const listingLinks = vacancyLinks(source);
     const jiraRefs = jiraReferences(source);
-    const jiraLinks = jiraRefs.filter((item) => item.url).map((item) => `<a class="level-chip mentioned" href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(item.key || "Открыть Jira")} ↗</a>`).join("");
+    const jiraLinks = jiraRefs.filter((item) => item.url).map((item) => `<a class="level-chip mentioned" href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(item.key || "Open Jira")} ↗</a>`).join("");
     const listing = listingLinks.map((item) => `<a class="level-chip required" href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(item.label)} ↗</a>`).join("");
-    const items = requirements.map((requirement) => `<article class="evidence-card"><span class="source-badge">${escapeHtml(levelNames[requirement.level] || "Упомянуто")}</span><p><strong>${escapeHtml(requirement.name)}</strong>${requirement.evidence ? ` — ${escapeHtml(requirement.evidence)}` : ""}</p></article>`).join("");
-    detailContent.innerHTML = `<div class="detail-category"><i style="color:${colors.other}">●</i>ВАКАНСИЯ</div><h2 class="detail-title">${escapeHtml(source.title)}</h2><div class="detail-frequency"><strong>${escapeHtml(source.company)}</strong><span>${escapeHtml(source.location || "")}</span></div><div class="detail-levels">${source.roleType ? `<span class="level-chip mentioned">${escapeHtml(source.roleType)}</span>` : ""}</div><div class="detail-levels">${listing}${jiraLinks}</div><div class="evidence-heading">ТРЕБОВАНИЯ ИЗ ЭТОЙ ВАКАНСИИ</div>${items}`;
+    const items = requirements.map((requirement) => `<article class="evidence-card"><span class="source-badge">${escapeHtml(levelNames[requirement.level] || "Mentioned")}</span><p><strong>${escapeHtml(requirement.name)}</strong>${requirement.evidence ? ` — ${escapeHtml(requirement.evidence)}` : ""}</p></article>`).join("");
+    detailContent.innerHTML = `<div class="detail-category"><i style="color:${colors.other}">●</i>VACANCY</div><h2 class="detail-title">${escapeHtml(source.title)}</h2><div class="detail-frequency"><strong>${escapeHtml(source.company)}</strong><span>${escapeHtml(source.location || "")}</span></div><div class="detail-levels">${source.roleType ? `<span class="level-chip mentioned">${escapeHtml(source.roleType)}</span>` : ""}</div><div class="detail-levels">${listing}${jiraLinks}</div><div class="evidence-heading">REQUIREMENTS FROM THIS VACANCY</div>${items}`;
     const jiraKeys = jiraRefs.map((item) => item.key).filter(Boolean);
     document.querySelector("#detail-index").textContent = jiraKeys.length > 1 ? `${jiraKeys[0]} +${jiraKeys.length - 1}` : jiraKeys[0] || "SOURCE";
     refreshView();
@@ -405,8 +405,8 @@
   }
 
   function validateData(data) {
-    if (!data || !Array.isArray(data.sources) || !Array.isArray(data.skills)) throw new Error("В JSON должны быть списки sources и skills.");
-    if (data.skills.some((skill) => !skill.id || !skill.name || !Array.isArray(skill.sources))) throw new Error("В данных есть навык без id, названия или источников.");
+    if (!data || !Array.isArray(data.sources) || !Array.isArray(data.skills)) throw new Error("JSON must contain sources and skills arrays.");
+    if (data.skills.some((skill) => !skill.id || !skill.name || !Array.isArray(skill.sources))) throw new Error("Data contains a skill missing id, name, or sources.");
     return data;
   }
 
@@ -416,7 +416,7 @@
     updateStats();
     renderCategories();
     if (!graphData.sources.length || !graphData.skills.length) {
-      document.querySelector("#graph-summary").textContent = "Добавьте вакансии и требования";
+      document.querySelector("#graph-summary").textContent = "Add vacancies and requirements";
       return;
     }
     refreshView();
@@ -462,7 +462,7 @@
       hoveredNodeId = node?.id || "";
       canvas.style.cursor = node ? "pointer" : "grab";
       if (node) {
-        tooltip.textContent = node.type === "skill" ? `${node.label} · ${node.skill.sourceCount} вакансий` : node.type === "source" ? `${node.source.company} · ${node.source.title}` : node.label;
+        tooltip.textContent = node.type === "skill" ? `${node.label} · ${node.skill.sourceCount} vacancies` : node.type === "source" ? `${node.source.company} · ${node.source.title}` : node.label;
         tooltip.hidden = false;
         tooltip.style.left = `${Math.min(pointer.x + 14, rect.width - 230)}px`;
         tooltip.style.top = `${Math.max(8, pointer.y - 20)}px`;
@@ -488,7 +488,7 @@
     graphPanel.classList.toggle("is-fullscreen", enabled);
     if (fullscreenButton) {
       fullscreenButton.setAttribute("aria-pressed", String(enabled));
-      fullscreenButton.title = enabled ? "Свернуть (Esc)" : "На весь экран (F)";
+      fullscreenButton.title = enabled ? "Exit fullscreen (Esc)" : "Fullscreen (F)";
     }
     refreshView();
   }
@@ -507,7 +507,7 @@
     const file = importFile.files?.[0];
     if (!file) return;
     try { loadData(JSON.parse(await file.text())); }
-    catch (error) { window.alert(`Не удалось загрузить базу: ${error.message}`); }
+    catch (error) { window.alert(`Failed to load database: ${error.message}`); }
     importFile.value = "";
   });
   search.addEventListener("input", refreshView);

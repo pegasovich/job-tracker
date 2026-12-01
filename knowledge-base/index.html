@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ru">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -12,12 +12,12 @@
     <header class="topbar">
       <a class="brand" href="./" aria-label="QA Skills Atlas">
         <span class="brand-mark" aria-hidden="true">✳</span>
-        <span><strong>SKILLS ATLAS</strong><small>Карта требований к вакансиям</small></span>
+        <span><strong>SKILLS ATLAS</strong><small>Job requirements map</small></span>
       </a>
-      <div class="topbar-meta"><span class="local-dot"></span><span>Локальная база</span><span class="meta-separator">·</span><span id="updated-at">Нет загруженных данных</span></div>
+      <div class="topbar-meta"><span class="local-dot"></span><span>Local database</span><span class="meta-separator">·</span><span id="updated-at">No data loaded</span></div>
       <div class="topbar-actions">
-        <button id="import-button" class="quiet-button" type="button" title="Загрузить локальный JSON">
-          <span aria-hidden="true">↥</span><span>Загрузить базу</span>
+        <button id="import-button" class="quiet-button" type="button" title="Load local JSON">
+          <span aria-hidden="true">↥</span><span>Load database</span>
         </button>
         <input id="import-file" type="file" accept="application/json,.json" hidden>
       </div>
@@ -26,78 +26,78 @@
     <section class="hero">
       <div class="hero-copy">
         <div class="eyebrow"><span class="eyebrow-line"></span> FIELD GUIDE / QA · SDET</div>
-        <h1>Что действительно<br><em>нужно знать</em></h1>
-        <p>Требования из вакансий превращены в карту навыков с частотой, приоритетом и ссылкой на первоисточник.</p>
+        <h1>What you really<br><em>need to know</em></h1>
+        <p>Job requirements turned into a skill map with frequency, priority, and source links.</p>
       </div>
-      <div class="stats-strip" aria-label="Статистика базы">
-        <div class="stat"><strong id="stat-vacancies">—</strong><span>вакансий</span></div>
-        <div class="stat"><strong id="stat-skills">—</strong><span>требований</span></div>
-        <div class="stat"><strong id="stat-required">—</strong><span>обязательных</span></div>
-        <div class="stat"><strong id="stat-sources">—</strong><span>источников</span></div>
+      <div class="stats-strip" aria-label="Database statistics">
+        <div class="stat"><strong id="stat-vacancies">—</strong><span>vacancies</span></div>
+        <div class="stat"><strong id="stat-skills">—</strong><span>requirements</span></div>
+        <div class="stat"><strong id="stat-required">—</strong><span>required</span></div>
+        <div class="stat"><strong id="stat-sources">—</strong><span>sources</span></div>
       </div>
     </section>
 
     <main class="workspace">
       <aside class="sidebar panel">
         <div class="sidebar-heading">
-          <div><span class="section-kicker">01 / INDEX</span><h2>Навыки</h2></div>
+          <div><span class="section-kicker">01 / INDEX</span><h2>Skills</h2></div>
           <span id="visible-count" class="count-pill">0</span>
         </div>
 
         <label class="search-box">
           <span aria-hidden="true">⌕</span>
-          <input id="search" type="search" placeholder="Поиск навыка…" autocomplete="off">
+          <input id="search" type="search" placeholder="Search skill…" autocomplete="off">
           <kbd>/</kbd>
         </label>
 
         <div class="filter-block">
-          <span class="filter-label">ОБЛАСТЬ</span>
+          <span class="filter-label">DOMAIN</span>
           <div id="category-filters" class="category-filters"></div>
         </div>
 
         <div class="filter-block importance-block">
-          <span class="filter-label">ВАКАНСИИ УКАЗЫВАЮТ</span>
-          <label class="check-row"><input type="checkbox" value="required" checked><span class="check-mark"></span><span>Обязательно</span><i class="level-dot required-dot"></i></label>
-          <label class="check-row"><input type="checkbox" value="preferred" checked><span class="check-mark"></span><span>Желательно</span><i class="level-dot preferred-dot"></i></label>
-          <label class="check-row"><input type="checkbox" value="mentioned" checked><span class="check-mark"></span><span>Упомянуто</span><i class="level-dot mentioned-dot"></i></label>
+          <span class="filter-label">VACANCIES MARK AS</span>
+          <label class="check-row"><input type="checkbox" value="required" checked><span class="check-mark"></span><span>Required</span><i class="level-dot required-dot"></i></label>
+          <label class="check-row"><input type="checkbox" value="preferred" checked><span class="check-mark"></span><span>Preferred</span><i class="level-dot preferred-dot"></i></label>
+          <label class="check-row"><input type="checkbox" value="mentioned" checked><span class="check-mark"></span><span>Mentioned</span><i class="level-dot mentioned-dot"></i></label>
         </div>
 
-        <div class="sidebar-footer"><span class="source-icon">↗</span><span>Каждый пункт ведёт к вакансии, где он указан.</span></div>
+        <div class="sidebar-footer"><span class="source-icon">↗</span><span>Every item links back to the source vacancy.</span></div>
       </aside>
 
-      <section class="graph-panel panel" aria-label="3D карта знаний">
+      <section class="graph-panel panel" aria-label="3D skills map">
         <div class="graph-toolbar">
-          <div class="view-tabs" role="tablist" aria-label="Представление">
-            <button class="view-tab active" id="graph-tab" role="tab" aria-selected="true">Карта <span>3D</span></button>
-            <button class="view-tab" id="list-tab" role="tab" aria-selected="false">Список</button>
+          <div class="view-tabs" role="tablist" aria-label="View">
+            <button class="view-tab active" id="graph-tab" role="tab" aria-selected="true">Map <span>3D</span></button>
+            <button class="view-tab" id="list-tab" role="tab" aria-selected="false">List</button>
           </div>
           <div class="graph-actions">
-            <span class="hint"><span class="mouse-icon">✥</span> колесо — масштаб · потяните — вращение</span>
-            <div class="zoom-controls" role="group" aria-label="Масштаб карты">
-              <button id="zoom-out" class="icon-button zoom-button" type="button" aria-label="Уменьшить масштаб" title="Уменьшить масштаб">−</button>
+            <span class="hint"><span class="mouse-icon">✥</span> wheel — zoom · drag — rotate</span>
+            <div class="zoom-controls" role="group" aria-label="Map zoom">
+              <button id="zoom-out" class="icon-button zoom-button" type="button" aria-label="Zoom out" title="Zoom out">−</button>
               <output id="zoom-level" class="zoom-level" aria-live="polite">100%</output>
-              <button id="zoom-in" class="icon-button zoom-button" type="button" aria-label="Увеличить масштаб" title="Увеличить масштаб">+</button>
+              <button id="zoom-in" class="icon-button zoom-button" type="button" aria-label="Zoom in" title="Zoom in">+</button>
             </div>
-            <button id="reset-view" class="icon-button" type="button" aria-label="Сбросить вид" title="Сбросить вид">⟳</button>
-            <button id="toggle-fullscreen" class="icon-button" type="button" aria-label="На весь экран" title="На весь экран (F)">⛶</button>
+            <button id="reset-view" class="icon-button" type="button" aria-label="Reset view" title="Reset view">⟳</button>
+            <button id="toggle-fullscreen" class="icon-button" type="button" aria-label="Fullscreen" title="Fullscreen (F)">⛶</button>
           </div>
         </div>
         <div id="coverage-note" class="coverage-note" hidden aria-live="polite"></div>
 
         <div class="graph-stage" id="graph-stage">
-          <canvas id="graph-canvas" aria-label="Интерактивная 3D карта навыков"></canvas>
-          <div class="graph-center-label"><span class="center-star">✳</span><span>ТРЕБОВАНИЯ<br>КАНДИДАТА</span></div>
-          <div class="graph-legend"><span><i class="legend-swatch must"></i>Обязательно</span><span><i class="legend-swatch nice"></i>Желательно</span><span><i class="legend-swatch source"></i>Вакансия</span></div>
+          <canvas id="graph-canvas" aria-label="Interactive 3D skills map"></canvas>
+          <div class="graph-center-label"><span class="center-star">✳</span><span>CANDIDATE<br>REQUIREMENTS</span></div>
+          <div class="graph-legend"><span><i class="legend-swatch must"></i>Required</span><span><i class="legend-swatch nice"></i>Preferred</span><span><i class="legend-swatch source"></i>Vacancy</span></div>
           <div id="graph-empty" class="empty-state" hidden>
             <span class="empty-orbit" aria-hidden="true">✳</span>
-            <h3>Добавим источники — появится карта</h3>
-            <p>Загрузите локальный JSON с вакансиями и подтверждёнными требованиями. База остаётся на этом компьютере.</p>
-            <button id="empty-import" class="primary-button" type="button">Загрузить базу</button>
+            <h3>Add sources to build the map</h3>
+            <p>Load a local JSON with vacancies and verified requirements. Your data stays on this machine.</p>
+            <button id="empty-import" class="primary-button" type="button">Load database</button>
           </div>
           <div id="graph-tooltip" class="graph-tooltip" hidden></div>
         </div>
         <div id="list-view" class="list-view" hidden></div>
-        <div class="graph-foot"><span id="graph-summary">Нет данных</span><span class="foot-right">ИСТОЧНИКИ СВЯЗАНЫ С НАВЫКАМИ <span class="foot-spark">✳</span></span></div>
+        <div class="graph-foot"><span id="graph-summary">No data</span><span class="foot-right">SOURCES LINKED TO SKILLS <span class="foot-spark">✳</span></span></div>
       </section>
 
       <aside class="detail-panel panel" id="detail-panel">
@@ -105,15 +105,15 @@
         <div id="detail-content" class="detail-content">
           <div class="detail-placeholder">
             <div class="placeholder-orbit"><span>✳</span></div>
-            <span class="section-kicker">ВЫБЕРИТЕ УЗЕЛ</span>
-            <h2>Найдите свой<br><em>следующий навык</em></h2>
-            <p>Выберите точку на карте или навык в списке, чтобы увидеть, в скольких вакансиях он встречается и в каком контексте.</p>
+            <span class="section-kicker">SELECT A NODE</span>
+            <h2>Find your<br><em>next skill</em></h2>
+            <p>Select a point on the map or a skill in the list to see how many vacancies mention it and in what context.</p>
           </div>
         </div>
-        <div class="detail-footer"><span>↗</span> Основано на тексте объявлений</div>
+        <div class="detail-footer"><span>↗</span> Based on vacancy descriptions</div>
       </aside>
     </main>
-    <footer class="app-footer"><span>QA SKILLS ATLAS <b>·</b> PRIVATE BY DEFAULT</span><span>Данные не отправляются на сервер</span></footer>
+    <footer class="app-footer"><span>QA SKILLS ATLAS <b>·</b> PRIVATE BY DEFAULT</span><span>Data is never sent to a server</span></footer>
   </div>
   <script src="./app.js" defer></script>
 </body>
