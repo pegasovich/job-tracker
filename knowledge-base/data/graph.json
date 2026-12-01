@@ -3,7 +3,7 @@
     "generatedAt": "2026-12-01",
     "vacancyCount": 80,
     "requirementCount": 232,
-    "coverageNote": "Auto-sync on 2026-12-01: reviewed 183 cards in Jira project JA; QA candidates: 89; linked to postings: 44 (35 unique URLs in sync, with text: 26, without archived text: 9); unlinked: 45."
+    "coverageNote": "Auto-sync on 2026-12-01: reviewed 184 cards in Jira project JA; QA candidates: 89; covered in graph: 77 of 89 QA cards (80 unique vacancies and 86 Jira cards total; with requirements: 79; unlinked: 12)."
   },
   "sources": [
     {
@@ -3630,7 +3630,7 @@
       "requirements": [
         {
           "id": "test_automation",
-          "name": "Test Automation",
+          "name": "Автоматизация тестирования",
           "category": "automation",
           "level": "required",
           "evidence": "Test Automation JavaScript",
@@ -3646,7 +3646,7 @@
         },
         {
           "id": "gaming_domain",
-          "name": "Gaming & iGaming",
+          "name": "Игровые и iGaming-продукты",
           "category": "domains",
           "level": "mentioned",
           "evidence": "We are looking for a QA Automation Engineer to join a large-scale online betting and gaming platform supporting internationally recognized brands.",
@@ -3654,7 +3654,7 @@
         },
         {
           "id": "sdlc",
-          "name": "SDLC & Testing Methodologies",
+          "name": "SDLC и методологии тестирования",
           "category": "testing",
           "level": "preferred",
           "evidence": "Focus on quality throughout the entire Software Development Lifecycle",
@@ -3670,7 +3670,7 @@
         },
         {
           "id": "e2e_testing",
-          "name": "End-to-End Testing",
+          "name": "End-to-end тестирование",
           "category": "testing",
           "level": "required",
           "evidence": "Develop and maintain automated end-to-end tests using Playwright and JavaScript\\TypeScript",
@@ -3694,7 +3694,7 @@
         },
         {
           "id": "automation_frameworks",
-          "name": "Automation Frameworks",
+          "name": "Фреймворки автоматизации",
           "category": "automation",
           "level": "required",
           "evidence": "Improve and extend the existing automation framework",
@@ -3702,7 +3702,7 @@
         },
         {
           "id": "test_coverage",
-          "name": "Test Coverage",
+          "name": "Тестовое покрытие",
           "category": "testing",
           "level": "required",
           "evidence": "Analyse business requirements, user stories and acceptance criteria to define appropriate test coverage",
@@ -3710,7 +3710,7 @@
         },
         {
           "id": "requirements_analysis",
-          "name": "Requirements Analysis",
+          "name": "Анализ требований и спецификаций",
           "category": "testing",
           "level": "required",
           "evidence": "Analyse business requirements, user stories and acceptance criteria to define appropriate test coverage",
@@ -3718,7 +3718,7 @@
         },
         {
           "id": "exploratory_testing",
-          "name": "Exploratory Testing",
+          "name": "Исследовательское тестирование",
           "category": "testing",
           "level": "required",
           "evidence": "Perform functional, regression, integration and exploratory testing",
@@ -3726,7 +3726,7 @@
         },
         {
           "id": "root_cause_analysis",
-          "name": "Root Cause Analysis",
+          "name": "Анализ первопричин",
           "category": "testing",
           "level": "required",
           "evidence": "Support developers with root cause analysis",
@@ -3734,7 +3734,7 @@
         },
         {
           "id": "communication",
-          "name": "Communication & Collaboration",
+          "name": "Коммуникация и сотрудничество",
           "category": "collaboration",
           "level": "required",
           "evidence": "Collaborate with Developers, Product Owners, Business Analysts and other QA Engineers",
@@ -3742,7 +3742,7 @@
         },
         {
           "id": "agile_scrum",
-          "name": "Agile & Scrum",
+          "name": "Agile и Scrum",
           "category": "collaboration",
           "level": "required",
           "evidence": "Participate in refinement, planning and other Agile/Scrum activities",
@@ -3750,7 +3750,7 @@
         },
         {
           "id": "web_testing",
-          "name": "Web Application Testing",
+          "name": "Тестирование веб-приложений",
           "category": "testing",
           "level": "required",
           "evidence": "Experience with web application testing",
@@ -3758,7 +3758,7 @@
         },
         {
           "id": "integration_testing",
-          "name": "Integration Testing",
+          "name": "Интеграционное тестирование",
           "category": "testing",
           "level": "required",
           "evidence": "Good understanding of functional, regression and integration testing",
@@ -3766,7 +3766,7 @@
         },
         {
           "id": "regression_testing",
-          "name": "Regression Testing",
+          "name": "Регрессионное тестирование",
           "category": "testing",
           "level": "required",
           "evidence": "Experience working with automated regression suites and test frameworks",
@@ -3774,7 +3774,7 @@
         },
         {
           "id": "api_testing",
-          "name": "API Testing",
+          "name": "Тестирование API",
           "category": "api_data",
           "level": "preferred",
           "evidence": "Experience with API testing",
@@ -3782,7 +3782,7 @@
         },
         {
           "id": "english_upper_intermediate",
-          "name": "English B2+ / Upper-Intermediate",
+          "name": "Английский B2+",
           "category": "collaboration",
           "level": "preferred",
           "evidence": "English B2 - Upper Intermediate",
@@ -3790,7 +3790,7 @@
         },
         {
           "id": "years_5_plus",
-          "name": "5+ Years Experience",
+          "name": "5+ лет опыта",
           "category": "other",
           "level": "preferred",
           "evidence": "5 years of experience",
@@ -3798,7 +3798,7 @@
         },
         {
           "id": "years_3_plus",
-          "name": "3+ Years Experience",
+          "name": "3+ года опыта",
           "category": "other",
           "level": "preferred",
           "evidence": "Considering with 4 years of experience",
@@ -4576,7 +4576,7 @@
       "requirements": [
         {
           "id": "regulatory_compliance",
-          "name": "Regulatory Compliance",
+          "name": "Регуляторное соответствие",
           "category": "domains",
           "level": "mentioned",
           "evidence": "We specialize in delivering complex projects on time, with exceptional quality, and always meeting the highest compliance standards.",
@@ -4584,7 +4584,7 @@
         },
         {
           "id": "communication",
-          "name": "Communication & Collaboration",
+          "name": "Коммуникация и сотрудничество",
           "category": "collaboration",
           "level": "required",
           "evidence": "Strong communication skills in English (C1+).",
@@ -4592,7 +4592,7 @@
         },
         {
           "id": "test_automation",
-          "name": "Test Automation",
+          "name": "Автоматизация тестирования",
           "category": "automation",
           "level": "required",
           "evidence": "Experience designing, developing, and maintaining automated test frameworks.",
@@ -4624,7 +4624,7 @@
         },
         {
           "id": "automation_frameworks",
-          "name": "Automation Frameworks",
+          "name": "Фреймворки автоматизации",
           "category": "automation",
           "level": "required",
           "evidence": "Experience designing, developing, and maintaining automated test frameworks.",
@@ -4632,7 +4632,7 @@
         },
         {
           "id": "regression_testing",
-          "name": "Regression Testing",
+          "name": "Регрессионное тестирование",
           "category": "testing",
           "level": "preferred",
           "evidence": "Regression testing",
@@ -4640,7 +4640,7 @@
         },
         {
           "id": "test_coverage",
-          "name": "Test Coverage",
+          "name": "Тестовое покрытие",
           "category": "testing",
           "level": "mentioned",
           "evidence": "Integrate automated tests into CI/CD pipelines and continuously improve test coverage and reliability.",
@@ -4664,7 +4664,7 @@
         },
         {
           "id": "code_review",
-          "name": "Code Review",
+          "name": "Code review",
           "category": "delivery",
           "level": "mentioned",
           "evidence": "Participate in code reviews and mentor teammates on automation and AI-assisted practices, documenting conventions and sharing knowledge across the team.",
@@ -4672,7 +4672,7 @@
         },
         {
           "id": "mentoring",
-          "name": "Mentoring & Coaching",
+          "name": "Наставничество и развитие команды",
           "category": "collaboration",
           "level": "preferred",
           "evidence": "Transparent Communication - Regular 360° feedback sessions and mentor support to help you grow.",
@@ -4680,7 +4680,7 @@
         },
         {
           "id": "test_design",
-          "name": "Test Design & Scenarios",
+          "name": "Тест-дизайн и сценарии",
           "category": "testing",
           "level": "mentioned",
           "evidence": "Use AI coding assistants (e.g., Claude Code, Cursor, GitHub Copilot) as a regular part of the workflow to generate and refactor test code, analyze failures, and derive test cases from requirements.",
@@ -4688,7 +4688,7 @@
         },
         {
           "id": "ai_testing",
-          "name": "AI-Assisted Test Generation",
+          "name": "AI-assisted генерация тестов",
           "category": "automation",
           "level": "required",
           "evidence": "Practical, day-to-day experience using AI coding assistants (Claude Code, Cursor, GitHub Copilot, or equivalent) in production projects.",
@@ -4696,7 +4696,7 @@
         },
         {
           "id": "test_management_tools",
-          "name": "Bug Tracking & Test Management",
+          "name": "Bug tracking и test management",
           "category": "testing",
           "level": "preferred",
           "evidence": "Experience with Qase, Jira, and Confluence.",
@@ -4704,7 +4704,7 @@
         },
         {
           "id": "mcp_integrations",
-          "name": "MCP & Agent Integrations",
+          "name": "MCP и интеграции с агентами",
           "category": "api_data",
           "level": "required",
           "evidence": "Ability to write effective prompts, structure context for AI agents, and work with agent instruction files, custom commands, skills, and MCP integrations.",
@@ -4712,7 +4712,7 @@
         },
         {
           "id": "e2e_testing",
-          "name": "End-to-End Testing",
+          "name": "End-to-end тестирование",
           "category": "testing",
           "level": "required",
           "evidence": "Good understanding of software testing methodologies and experience with API, integration, regression, and end-to-end testing.",
@@ -4752,7 +4752,7 @@
         },
         {
           "id": "ai_agent_testing",
-          "name": "AI Agent Testing",
+          "name": "Тестирование AI-агентов",
           "category": "testing",
           "level": "required",
           "evidence": "Ability to write effective prompts, structure context for AI agents, and work with agent instruction files, custom commands, skills, and MCP integrations.",
@@ -4760,7 +4760,7 @@
         },
         {
           "id": "english_upper_intermediate",
-          "name": "English B2+ / Upper-Intermediate",
+          "name": "Английский B2+",
           "category": "collaboration",
           "level": "required",
           "evidence": "Strong communication skills in English (C1+).",
@@ -4792,7 +4792,7 @@
         },
         {
           "id": "api_testing",
-          "name": "API Testing",
+          "name": "Тестирование API",
           "category": "api_data",
           "level": "preferred",
           "evidence": "API Testing",
@@ -4800,7 +4800,7 @@
         },
         {
           "id": "test_strategy",
-          "name": "Test Strategy",
+          "name": "Стратегия тестирования",
           "category": "testing",
           "level": "preferred",
           "evidence": "Test Strategy",
@@ -4808,7 +4808,7 @@
         },
         {
           "id": "integration_testing",
-          "name": "Integration Testing",
+          "name": "Интеграционное тестирование",
           "category": "testing",
           "level": "preferred",
           "evidence": "Integration testing",
@@ -4848,7 +4848,7 @@
         },
         {
           "id": "gaming_domain",
-          "name": "Gaming & iGaming",
+          "name": "Игровые и iGaming-продукты",
           "category": "domains",
           "level": "preferred",
           "evidence": "LeoVegas Mobile Gaming Group",
@@ -4864,7 +4864,7 @@
         },
         {
           "id": "agile_scrum",
-          "name": "Agile & Scrum",
+          "name": "Agile и Scrum",
           "category": "collaboration",
           "level": "preferred",
           "evidence": "Agile/Scrum",
@@ -4880,7 +4880,7 @@
         },
         {
           "id": "performance_testing",
-          "name": "Performance Testing",
+          "name": "Тестирование производительности",
           "category": "testing",
           "level": "preferred",
           "evidence": "Performance testing",
@@ -12738,7 +12738,7 @@
       "requirements": [
         {
           "id": "test_automation",
-          "name": "Test Automation",
+          "name": "Автоматизация тестирования",
           "category": "automation",
           "level": "required",
           "evidence": "Test Automation Engineer",
@@ -12877,7 +12877,7 @@
       "requirements": [
         {
           "id": "sdlc",
-          "name": "SDLC & Testing Methodologies",
+          "name": "SDLC и методологии тестирования",
           "category": "testing",
           "level": "mentioned",
           "evidence": "Our Agile team operates from multiple locations with headquarters in Bonn, Germany, and is responsible for the complete software development lifecycle; including initiating, implementation, and operation of the physic...",
@@ -12885,7 +12885,7 @@
         },
         {
           "id": "agile_scrum",
-          "name": "Agile & Scrum",
+          "name": "Agile и Scrum",
           "category": "collaboration",
           "level": "mentioned",
           "evidence": "Our Agile team operates from multiple locations with headquarters in Bonn, Germany, and is responsible for the complete software development lifecycle; including initiating, implementation, and operation of the physic...",
@@ -12893,7 +12893,7 @@
         },
         {
           "id": "communication",
-          "name": "Communication & Collaboration",
+          "name": "Коммуникация и сотрудничество",
           "category": "collaboration",
           "level": "mentioned",
           "evidence": "Collaborate closely with the Product Manager and development team to supervise product quality.",
@@ -12901,7 +12901,7 @@
         },
         {
           "id": "ownership",
-          "name": "Ownership & Autonomy",
+          "name": "Ownership и самостоятельность",
           "category": "collaboration",
           "level": "mentioned",
           "evidence": "Product & Process Ownership: Help shape not only the product, but also how we build and deliver it your ideas and decisions will have visible impact.",
@@ -12909,7 +12909,7 @@
         },
         {
           "id": "manual_testing",
-          "name": "Manual Testing",
+          "name": "Ручное тестирование",
           "category": "testing",
           "level": "mentioned",
           "evidence": "Experience in manual QA testing (web, mobile and/or desktop), preferably in physical security systems or similar domains.",
@@ -12917,7 +12917,7 @@
         },
         {
           "id": "test_coverage",
-          "name": "Test Coverage",
+          "name": "Тестовое покрытие",
           "category": "testing",
           "level": "mentioned",
           "evidence": "Hands-on experience with automation testing and maintaining automated test coverage.",
@@ -12925,7 +12925,7 @@
         },
         {
           "id": "test_automation",
-          "name": "Test Automation",
+          "name": "Автоматизация тестирования",
           "category": "automation",
           "level": "mentioned",
           "evidence": "Hands-on experience with automation testing and maintaining automated test coverage.",
@@ -12933,7 +12933,7 @@
         },
         {
           "id": "test_planning",
-          "name": "Test Planning & Coverage",
+          "name": "Планирование тестов и покрытие",
           "category": "testing",
           "level": "mentioned",
           "evidence": "Experience with test planning, execution, and reporting.",
@@ -12941,7 +12941,7 @@
         },
         {
           "id": "api_testing",
-          "name": "API Testing",
+          "name": "Тестирование API",
           "category": "api_data",
           "level": "mentioned",
           "evidence": "Experience in API testing.",
@@ -12965,7 +12965,7 @@
         },
         {
           "id": "security_testing_awareness",
-          "name": "Security Testing Basics",
+          "name": "Основы тестирования безопасности",
           "category": "testing",
           "level": "mentioned",
           "evidence": "Understanding of general security concepts and security testing.",
@@ -12981,7 +12981,7 @@
         },
         {
           "id": "web_testing",
-          "name": "Web Application Testing",
+          "name": "Тестирование веб-приложений",
           "category": "testing",
           "level": "preferred",
           "evidence": "Web testing 4 years",
@@ -12989,7 +12989,7 @@
         },
         {
           "id": "english_upper_intermediate",
-          "name": "English B2+ / Upper-Intermediate",
+          "name": "Английский B2+",
           "category": "collaboration",
           "level": "preferred",
           "evidence": "English B2 - Upper Intermediate",
@@ -12997,7 +12997,7 @@
         },
         {
           "id": "years_3_plus",
-          "name": "3+ Years Experience",
+          "name": "3+ года опыта",
           "category": "other",
           "level": "preferred",
           "evidence": "4 years of experience",
@@ -18492,72 +18492,6 @@
       "mentionedCount": 1
     },
     {
-      "id": "ai_agent_testing",
-      "name": "AI Agent Testing",
-      "category": "testing",
-      "description": "",
-      "sources": [
-        {
-          "id": "llinformatics-qa-automation-justjoin",
-          "jiraKey": "JA-16",
-          "level": "required",
-          "evidence": "Ability to write effective prompts, structure context for AI agents, and work with agent instruction files, custom commands, skills, and MCP integrations."
-        },
-        {
-          "id": "zyte-ja122",
-          "jiraKey": "JA-122",
-          "level": "required",
-          "evidence": "Объявление включает этот навык в обязательные требования или ключевые обязанности."
-        },
-        {
-          "id": "innovecs-ja121",
-          "jiraKey": "JA-121",
-          "level": "required",
-          "evidence": "Объявление включает этот навык в обязательные требования или ключевые обязанности."
-        },
-        {
-          "id": "upgrade-ja120",
-          "jiraKey": "JA-120",
-          "level": "required",
-          "evidence": "Объявление включает этот навык в обязательные требования или ключевые обязанности."
-        },
-        {
-          "id": "ihcs-ja123",
-          "jiraKey": "JA-123",
-          "level": "preferred",
-          "evidence": "В объявлении это отмечено как желательный опыт или дополнительное преимущество."
-        },
-        {
-          "id": "hims-ja36",
-          "jiraKey": "JA-36",
-          "level": "required",
-          "evidence": "Объявление включает этот навык в обязательные требования или ключевые обязанности."
-        },
-        {
-          "id": "astek-ja116",
-          "jiraKey": "JA-116",
-          "level": "required",
-          "evidence": "Объявление включает этот навык в обязательные требования или ключевые обязанности."
-        },
-        {
-          "id": "micro1-ja7",
-          "jiraKey": "JA-7",
-          "level": "required",
-          "evidence": "Объявление включает этот навык в обязательные требования или ключевые обязанности."
-        },
-        {
-          "id": "sdg-ai-ja34",
-          "jiraKey": "JA-34",
-          "level": "required",
-          "evidence": "Объявление включает этот навык в обязательные требования или ключевые обязанности."
-        }
-      ],
-      "sourceCount": 9,
-      "requiredCount": 8,
-      "preferredCount": 1,
-      "mentionedCount": 0
-    },
-    {
       "id": "aws",
       "name": "AWS",
       "category": "delivery",
@@ -18754,6 +18688,72 @@
       "requiredCount": 6,
       "preferredCount": 0,
       "mentionedCount": 3
+    },
+    {
+      "id": "ai_agent_testing",
+      "name": "Тестирование AI-агентов",
+      "category": "testing",
+      "description": "",
+      "sources": [
+        {
+          "id": "llinformatics-qa-automation-justjoin",
+          "jiraKey": "JA-16",
+          "level": "required",
+          "evidence": "Ability to write effective prompts, structure context for AI agents, and work with agent instruction files, custom commands, skills, and MCP integrations."
+        },
+        {
+          "id": "zyte-ja122",
+          "jiraKey": "JA-122",
+          "level": "required",
+          "evidence": "Объявление включает этот навык в обязательные требования или ключевые обязанности."
+        },
+        {
+          "id": "innovecs-ja121",
+          "jiraKey": "JA-121",
+          "level": "required",
+          "evidence": "Объявление включает этот навык в обязательные требования или ключевые обязанности."
+        },
+        {
+          "id": "upgrade-ja120",
+          "jiraKey": "JA-120",
+          "level": "required",
+          "evidence": "Объявление включает этот навык в обязательные требования или ключевые обязанности."
+        },
+        {
+          "id": "ihcs-ja123",
+          "jiraKey": "JA-123",
+          "level": "preferred",
+          "evidence": "В объявлении это отмечено как желательный опыт или дополнительное преимущество."
+        },
+        {
+          "id": "hims-ja36",
+          "jiraKey": "JA-36",
+          "level": "required",
+          "evidence": "Объявление включает этот навык в обязательные требования или ключевые обязанности."
+        },
+        {
+          "id": "astek-ja116",
+          "jiraKey": "JA-116",
+          "level": "required",
+          "evidence": "Объявление включает этот навык в обязательные требования или ключевые обязанности."
+        },
+        {
+          "id": "micro1-ja7",
+          "jiraKey": "JA-7",
+          "level": "required",
+          "evidence": "Объявление включает этот навык в обязательные требования или ключевые обязанности."
+        },
+        {
+          "id": "sdg-ai-ja34",
+          "jiraKey": "JA-34",
+          "level": "required",
+          "evidence": "Объявление включает этот навык в обязательные требования или ключевые обязанности."
+        }
+      ],
+      "sourceCount": 9,
+      "requiredCount": 8,
+      "preferredCount": 1,
+      "mentionedCount": 0
     },
     {
       "id": "http",
@@ -20857,7 +20857,7 @@
     },
     {
       "id": "mcp_integrations",
-      "name": "MCP & Agent Integrations",
+      "name": "MCP и интеграции с агентами",
       "category": "api_data",
       "description": "",
       "sources": [
