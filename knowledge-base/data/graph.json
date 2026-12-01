@@ -3630,7 +3630,7 @@
       "requirements": [
         {
           "id": "test_automation",
-          "name": "Test Automation",
+          "name": "Автоматизация тестирования",
           "category": "automation",
           "level": "required",
           "evidence": "Test Automation JavaScript",
@@ -3646,7 +3646,7 @@
         },
         {
           "id": "gaming_domain",
-          "name": "Gaming & iGaming products",
+          "name": "Игровые и iGaming-продукты",
           "category": "domains",
           "level": "mentioned",
           "evidence": "We are looking for a QA Automation Engineer to join a large-scale online betting and gaming platform supporting internationally recognized brands.",
@@ -3654,7 +3654,7 @@
         },
         {
           "id": "sdlc",
-          "name": "SDLC & testing methodologies",
+          "name": "SDLC и методологии тестирования",
           "category": "testing",
           "level": "preferred",
           "evidence": "Focus on quality throughout the entire Software Development Lifecycle",
@@ -3670,7 +3670,7 @@
         },
         {
           "id": "e2e_testing",
-          "name": "End-to-end testing",
+          "name": "End-to-end тестирование",
           "category": "testing",
           "level": "required",
           "evidence": "Develop and maintain automated end-to-end tests using Playwright and JavaScript\\TypeScript",
@@ -3694,7 +3694,7 @@
         },
         {
           "id": "automation_frameworks",
-          "name": "Automation frameworks",
+          "name": "Фреймворки автоматизации",
           "category": "automation",
           "level": "required",
           "evidence": "Improve and extend the existing automation framework",
@@ -3702,7 +3702,7 @@
         },
         {
           "id": "test_coverage",
-          "name": "Test coverage",
+          "name": "Тестовое покрытие",
           "category": "testing",
           "level": "required",
           "evidence": "Analyse business requirements, user stories and acceptance criteria to define appropriate test coverage",
@@ -3710,7 +3710,7 @@
         },
         {
           "id": "requirements_analysis",
-          "name": "Requirements & specification analysis",
+          "name": "Анализ требований и спецификаций",
           "category": "testing",
           "level": "required",
           "evidence": "Analyse business requirements, user stories and acceptance criteria to define appropriate test coverage",
@@ -3718,7 +3718,7 @@
         },
         {
           "id": "exploratory_testing",
-          "name": "Exploratory Testing",
+          "name": "Исследовательское тестирование",
           "category": "testing",
           "level": "required",
           "evidence": "Perform functional, regression, integration and exploratory testing",
@@ -3726,7 +3726,7 @@
         },
         {
           "id": "root_cause_analysis",
-          "name": "Root cause analysis",
+          "name": "Анализ первопричин",
           "category": "testing",
           "level": "required",
           "evidence": "Support developers with root cause analysis",
@@ -3734,7 +3734,7 @@
         },
         {
           "id": "communication",
-          "name": "Communication & Collaboration",
+          "name": "Коммуникация и сотрудничество",
           "category": "collaboration",
           "level": "required",
           "evidence": "Collaborate with Developers, Product Owners, Business Analysts and other QA Engineers",
@@ -3742,7 +3742,7 @@
         },
         {
           "id": "agile_scrum",
-          "name": "Agile & Scrum",
+          "name": "Agile и Scrum",
           "category": "collaboration",
           "level": "required",
           "evidence": "Participate in refinement, planning and other Agile/Scrum activities",
@@ -3750,7 +3750,7 @@
         },
         {
           "id": "web_testing",
-          "name": "Web application testing",
+          "name": "Тестирование веб-приложений",
           "category": "testing",
           "level": "required",
           "evidence": "Experience with web application testing",
@@ -3758,7 +3758,7 @@
         },
         {
           "id": "integration_testing",
-          "name": "Integration Testing",
+          "name": "Интеграционное тестирование",
           "category": "testing",
           "level": "required",
           "evidence": "Good understanding of functional, regression and integration testing",
@@ -3766,7 +3766,7 @@
         },
         {
           "id": "regression_testing",
-          "name": "Regression Testing",
+          "name": "Регрессионное тестирование",
           "category": "testing",
           "level": "required",
           "evidence": "Experience working with automated regression suites and test frameworks",
@@ -3774,7 +3774,7 @@
         },
         {
           "id": "api_testing",
-          "name": "API Testing",
+          "name": "Тестирование API",
           "category": "api_data",
           "level": "preferred",
           "evidence": "Experience with API testing",
@@ -3782,7 +3782,7 @@
         },
         {
           "id": "english_upper_intermediate",
-          "name": "English B2+",
+          "name": "Английский B2+",
           "category": "collaboration",
           "level": "preferred",
           "evidence": "English B2 - Upper Intermediate",
@@ -3790,7 +3790,7 @@
         },
         {
           "id": "years_5_plus",
-          "name": "5+ years of experience",
+          "name": "5+ лет опыта",
           "category": "other",
           "level": "preferred",
           "evidence": "5 years of experience",
@@ -3798,7 +3798,7 @@
         },
         {
           "id": "years_3_plus",
-          "name": "3+ years of experience",
+          "name": "3+ года опыта",
           "category": "other",
           "level": "preferred",
           "evidence": "Considering with 4 years of experience",
@@ -4576,7 +4576,7 @@
       "requirements": [
         {
           "id": "regulatory_compliance",
-          "name": "Regulatory compliance",
+          "name": "Регуляторное соответствие",
           "category": "domains",
           "level": "mentioned",
           "evidence": "We specialize in delivering complex projects on time, with exceptional quality, and always meeting the highest compliance standards.",
@@ -4584,7 +4584,7 @@
         },
         {
           "id": "communication",
-          "name": "Communication & Collaboration",
+          "name": "Коммуникация и сотрудничество",
           "category": "collaboration",
           "level": "required",
           "evidence": "Strong communication skills in English (C1+).",
@@ -4592,7 +4592,7 @@
         },
         {
           "id": "test_automation",
-          "name": "Test Automation",
+          "name": "Автоматизация тестирования",
           "category": "automation",
           "level": "required",
           "evidence": "Experience designing, developing, and maintaining automated test frameworks.",
@@ -4624,7 +4624,7 @@
         },
         {
           "id": "automation_frameworks",
-          "name": "Automation frameworks",
+          "name": "Фреймворки автоматизации",
           "category": "automation",
           "level": "required",
           "evidence": "Experience designing, developing, and maintaining automated test frameworks.",
@@ -4632,7 +4632,7 @@
         },
         {
           "id": "regression_testing",
-          "name": "Regression Testing",
+          "name": "Регрессионное тестирование",
           "category": "testing",
           "level": "preferred",
           "evidence": "Regression testing",
@@ -4640,7 +4640,7 @@
         },
         {
           "id": "test_coverage",
-          "name": "Test coverage",
+          "name": "Тестовое покрытие",
           "category": "testing",
           "level": "mentioned",
           "evidence": "Integrate automated tests into CI/CD pipelines and continuously improve test coverage and reliability.",
@@ -4672,7 +4672,7 @@
         },
         {
           "id": "mentoring",
-          "name": "Mentoring & team development",
+          "name": "Наставничество и развитие команды",
           "category": "collaboration",
           "level": "preferred",
           "evidence": "Transparent Communication - Regular 360° feedback sessions and mentor support to help you grow.",
@@ -4680,7 +4680,7 @@
         },
         {
           "id": "test_design",
-          "name": "Test Design & Scenarios",
+          "name": "Тест-дизайн и сценарии",
           "category": "testing",
           "level": "mentioned",
           "evidence": "Use AI coding assistants (e.g., Claude Code, Cursor, GitHub Copilot) as a regular part of the workflow to generate and refactor test code, analyze failures, and derive test cases from requirements.",
@@ -4688,7 +4688,7 @@
         },
         {
           "id": "ai_testing",
-          "name": "AI-assisted test generation",
+          "name": "AI-assisted генерация тестов",
           "category": "automation",
           "level": "required",
           "evidence": "Practical, day-to-day experience using AI coding assistants (Claude Code, Cursor, GitHub Copilot, or equivalent) in production projects.",
@@ -4696,7 +4696,7 @@
         },
         {
           "id": "test_management_tools",
-          "name": "Bug tracking & test management",
+          "name": "Bug tracking и test management",
           "category": "testing",
           "level": "preferred",
           "evidence": "Experience with Qase, Jira, and Confluence.",
@@ -4704,7 +4704,7 @@
         },
         {
           "id": "mcp_integrations",
-          "name": "MCP & agent integrations",
+          "name": "MCP и интеграции с агентами",
           "category": "api_data",
           "level": "required",
           "evidence": "Ability to write effective prompts, structure context for AI agents, and work with agent instruction files, custom commands, skills, and MCP integrations.",
@@ -4712,7 +4712,7 @@
         },
         {
           "id": "e2e_testing",
-          "name": "End-to-end testing",
+          "name": "End-to-end тестирование",
           "category": "testing",
           "level": "required",
           "evidence": "Good understanding of software testing methodologies and experience with API, integration, regression, and end-to-end testing.",
@@ -4752,7 +4752,7 @@
         },
         {
           "id": "ai_agent_testing",
-          "name": "AI agent testing",
+          "name": "Тестирование AI-агентов",
           "category": "testing",
           "level": "required",
           "evidence": "Ability to write effective prompts, structure context for AI agents, and work with agent instruction files, custom commands, skills, and MCP integrations.",
@@ -4760,7 +4760,7 @@
         },
         {
           "id": "english_upper_intermediate",
-          "name": "English B2+",
+          "name": "Английский B2+",
           "category": "collaboration",
           "level": "required",
           "evidence": "Strong communication skills in English (C1+).",
@@ -4792,7 +4792,7 @@
         },
         {
           "id": "api_testing",
-          "name": "API Testing",
+          "name": "Тестирование API",
           "category": "api_data",
           "level": "preferred",
           "evidence": "API Testing",
@@ -4800,7 +4800,7 @@
         },
         {
           "id": "test_strategy",
-          "name": "Test strategy",
+          "name": "Стратегия тестирования",
           "category": "testing",
           "level": "preferred",
           "evidence": "Test Strategy",
@@ -4808,7 +4808,7 @@
         },
         {
           "id": "integration_testing",
-          "name": "Integration Testing",
+          "name": "Интеграционное тестирование",
           "category": "testing",
           "level": "preferred",
           "evidence": "Integration testing",
@@ -4848,7 +4848,7 @@
         },
         {
           "id": "gaming_domain",
-          "name": "Gaming & iGaming products",
+          "name": "Игровые и iGaming-продукты",
           "category": "domains",
           "level": "preferred",
           "evidence": "LeoVegas Mobile Gaming Group",
@@ -4864,7 +4864,7 @@
         },
         {
           "id": "agile_scrum",
-          "name": "Agile & Scrum",
+          "name": "Agile и Scrum",
           "category": "collaboration",
           "level": "preferred",
           "evidence": "Agile/Scrum",
@@ -4880,7 +4880,7 @@
         },
         {
           "id": "performance_testing",
-          "name": "Performance testing",
+          "name": "Тестирование производительности",
           "category": "testing",
           "level": "preferred",
           "evidence": "Performance testing",
@@ -12738,7 +12738,7 @@
       "requirements": [
         {
           "id": "test_automation",
-          "name": "Test Automation",
+          "name": "Автоматизация тестирования",
           "category": "automation",
           "level": "required",
           "evidence": "Test Automation Engineer",
@@ -12877,7 +12877,7 @@
       "requirements": [
         {
           "id": "sdlc",
-          "name": "SDLC & testing methodologies",
+          "name": "SDLC и методологии тестирования",
           "category": "testing",
           "level": "mentioned",
           "evidence": "Our Agile team operates from multiple locations with headquarters in Bonn, Germany, and is responsible for the complete software development lifecycle; including initiating, implementation, and operation of the physic...",
@@ -12885,7 +12885,7 @@
         },
         {
           "id": "agile_scrum",
-          "name": "Agile & Scrum",
+          "name": "Agile и Scrum",
           "category": "collaboration",
           "level": "mentioned",
           "evidence": "Our Agile team operates from multiple locations with headquarters in Bonn, Germany, and is responsible for the complete software development lifecycle; including initiating, implementation, and operation of the physic...",
@@ -12893,7 +12893,7 @@
         },
         {
           "id": "communication",
-          "name": "Communication & Collaboration",
+          "name": "Коммуникация и сотрудничество",
           "category": "collaboration",
           "level": "mentioned",
           "evidence": "Collaborate closely with the Product Manager and development team to supervise product quality.",
@@ -12901,7 +12901,7 @@
         },
         {
           "id": "ownership",
-          "name": "Ownership & autonomy",
+          "name": "Ownership и самостоятельность",
           "category": "collaboration",
           "level": "mentioned",
           "evidence": "Product & Process Ownership: Help shape not only the product, but also how we build and deliver it your ideas and decisions will have visible impact.",
@@ -12909,7 +12909,7 @@
         },
         {
           "id": "manual_testing",
-          "name": "Manual Testing",
+          "name": "Ручное тестирование",
           "category": "testing",
           "level": "mentioned",
           "evidence": "Experience in manual QA testing (web, mobile and/or desktop), preferably in physical security systems or similar domains.",
@@ -12917,7 +12917,7 @@
         },
         {
           "id": "test_coverage",
-          "name": "Test coverage",
+          "name": "Тестовое покрытие",
           "category": "testing",
           "level": "mentioned",
           "evidence": "Hands-on experience with automation testing and maintaining automated test coverage.",
@@ -12925,7 +12925,7 @@
         },
         {
           "id": "test_automation",
-          "name": "Test Automation",
+          "name": "Автоматизация тестирования",
           "category": "automation",
           "level": "mentioned",
           "evidence": "Hands-on experience with automation testing and maintaining automated test coverage.",
@@ -12933,7 +12933,7 @@
         },
         {
           "id": "test_planning",
-          "name": "Test Planning & Coverage",
+          "name": "Планирование тестов и покрытие",
           "category": "testing",
           "level": "mentioned",
           "evidence": "Experience with test planning, execution, and reporting.",
@@ -12941,7 +12941,7 @@
         },
         {
           "id": "api_testing",
-          "name": "API Testing",
+          "name": "Тестирование API",
           "category": "api_data",
           "level": "mentioned",
           "evidence": "Experience in API testing.",
@@ -12965,7 +12965,7 @@
         },
         {
           "id": "security_testing_awareness",
-          "name": "Security testing fundamentals",
+          "name": "Основы тестирования безопасности",
           "category": "testing",
           "level": "mentioned",
           "evidence": "Understanding of general security concepts and security testing.",
@@ -12981,7 +12981,7 @@
         },
         {
           "id": "web_testing",
-          "name": "Web application testing",
+          "name": "Тестирование веб-приложений",
           "category": "testing",
           "level": "preferred",
           "evidence": "Web testing 4 years",
@@ -12989,7 +12989,7 @@
         },
         {
           "id": "english_upper_intermediate",
-          "name": "English B2+",
+          "name": "Английский B2+",
           "category": "collaboration",
           "level": "preferred",
           "evidence": "English B2 - Upper Intermediate",
@@ -12997,7 +12997,7 @@
         },
         {
           "id": "years_3_plus",
-          "name": "3+ years of experience",
+          "name": "3+ года опыта",
           "category": "other",
           "level": "preferred",
           "evidence": "4 years of experience",
@@ -18691,7 +18691,7 @@
     },
     {
       "id": "ai_agent_testing",
-      "name": "AI agent testing",
+      "name": "Тестирование AI-агентов",
       "category": "testing",
       "description": "",
       "sources": [
@@ -19332,50 +19332,50 @@
       "mentionedCount": 3
     },
     {
-      "id": "requirements_analysis",
-      "name": "Requirements Analysis",
+      "id": "quality_systems",
+      "name": "Quality systems & auditing",
       "category": "testing",
       "description": "",
       "sources": [
         {
-          "id": "hbsuk-ja167",
-          "jiraKey": "JA-167",
+          "id": "bd-software-quality-engineer-4462704251",
+          "jiraKey": "JA-21",
           "level": "required",
-          "evidence": "Must verify all acceptance criteria for sprint tasks."
+          "evidence": "Listed in the posting as required: Quality systems & auditing."
         },
         {
-          "id": "morson-edge-senior-qa-4480959775",
-          "jiraKey": "JA-168",
+          "id": "vouched-ja81",
+          "jiraKey": "JA-81",
           "level": "mentioned",
-          "evidence": "Mentioned in the posting: Requirements & specification analysis."
+          "evidence": "Skill or tool is mentioned in the description; requirement level is not specified."
         },
         {
-          "id": "aimprosoft-manual-qa-381082",
-          "jiraKey": "JA-46",
-          "level": "required",
-          "evidence": "Listed in the posting as required: Acceptance criteria."
-        },
-        {
-          "id": "sii-ukraine-test-automation-js-849024",
-          "jiraKey": "JA-42",
-          "level": "required",
-          "evidence": "Analyse business requirements, user stories and acceptance criteria to define appropriate test coverage"
-        },
-        {
-          "id": "patrianna-ai-native-qa-381205",
-          "jiraKey": "JA-1",
-          "level": "required",
-          "evidence": "Listed in the posting as required: Requirements & specification analysis."
-        },
-        {
-          "id": "morgan-qa-ja3",
-          "jiraKey": "JA-3",
+          "id": "total-talent-ja173",
+          "jiraKey": "JA-173",
           "level": "required",
           "evidence": "The posting includes this skill in required qualifications or core duties."
         },
         {
-          "id": "ruegilt-ja2",
-          "jiraKey": "JA-2",
+          "id": "pe-global-ja159",
+          "jiraKey": "JA-159",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "dps-ja156",
+          "jiraKey": "JA-156",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "edwards-ja106",
+          "jiraKey": "JA-106",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "jobgether-ja29",
+          "jiraKey": "JA-29",
           "level": "required",
           "evidence": "The posting includes this skill in required qualifications or core duties."
         }
@@ -19440,50 +19440,50 @@
       "mentionedCount": 0
     },
     {
-      "id": "quality_systems",
-      "name": "Quality systems & auditing",
+      "id": "requirements_analysis",
+      "name": "Requirements Analysis",
       "category": "testing",
       "description": "",
       "sources": [
         {
-          "id": "bd-software-quality-engineer-4462704251",
-          "jiraKey": "JA-21",
+          "id": "hbsuk-ja167",
+          "jiraKey": "JA-167",
           "level": "required",
-          "evidence": "Listed in the posting as required: Quality systems & auditing."
+          "evidence": "Must verify all acceptance criteria for sprint tasks."
         },
         {
-          "id": "vouched-ja81",
-          "jiraKey": "JA-81",
+          "id": "morson-edge-senior-qa-4480959775",
+          "jiraKey": "JA-168",
           "level": "mentioned",
-          "evidence": "Skill or tool is mentioned in the description; requirement level is not specified."
+          "evidence": "Mentioned in the posting: Requirements & specification analysis."
         },
         {
-          "id": "total-talent-ja173",
-          "jiraKey": "JA-173",
+          "id": "aimprosoft-manual-qa-381082",
+          "jiraKey": "JA-46",
+          "level": "required",
+          "evidence": "Listed in the posting as required: Acceptance criteria."
+        },
+        {
+          "id": "sii-ukraine-test-automation-js-849024",
+          "jiraKey": "JA-42",
+          "level": "required",
+          "evidence": "Analyse business requirements, user stories and acceptance criteria to define appropriate test coverage"
+        },
+        {
+          "id": "patrianna-ai-native-qa-381205",
+          "jiraKey": "JA-1",
+          "level": "required",
+          "evidence": "Listed in the posting as required: Requirements & specification analysis."
+        },
+        {
+          "id": "morgan-qa-ja3",
+          "jiraKey": "JA-3",
           "level": "required",
           "evidence": "The posting includes this skill in required qualifications or core duties."
         },
         {
-          "id": "pe-global-ja159",
-          "jiraKey": "JA-159",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        },
-        {
-          "id": "dps-ja156",
-          "jiraKey": "JA-156",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        },
-        {
-          "id": "edwards-ja106",
-          "jiraKey": "JA-106",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        },
-        {
-          "id": "jobgether-ja29",
-          "jiraKey": "JA-29",
+          "id": "ruegilt-ja2",
+          "jiraKey": "JA-2",
           "level": "required",
           "evidence": "The posting includes this skill in required qualifications or core duties."
         }
@@ -19492,6 +19492,54 @@
       "requiredCount": 6,
       "preferredCount": 0,
       "mentionedCount": 1
+    },
+    {
+      "id": "problem_solving",
+      "name": "Analytical problem solving",
+      "category": "collaboration",
+      "description": "",
+      "sources": [
+        {
+          "id": "intec-ja110",
+          "jiraKey": "JA-110",
+          "level": "required",
+          "evidence": "Requires analytical thinking and problem solving."
+        },
+        {
+          "id": "mphasis-ja163",
+          "jiraKey": "JA-163",
+          "level": "required",
+          "evidence": "Requires analysis, debugging, and troubleshooting skills."
+        },
+        {
+          "id": "akvelon-middle-sdet-4492607808",
+          "jiraKey": "JA-105",
+          "level": "required",
+          "evidence": "Listed in the posting as required: Analytical problem solving."
+        },
+        {
+          "id": "adaptiq-networking-qa-automation-856181",
+          "jiraKey": "JA-6",
+          "level": "required",
+          "evidence": "Listed in the posting as required: Analytical problem solving."
+        },
+        {
+          "id": "engenious-ja114",
+          "jiraKey": "JA-114",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "pe-global-ja159",
+          "jiraKey": "JA-159",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        }
+      ],
+      "sourceCount": 6,
+      "requiredCount": 6,
+      "preferredCount": 0,
+      "mentionedCount": 0
     },
     {
       "id": "banking_domain",
@@ -19878,6 +19926,54 @@
       "mentionedCount": 2
     },
     {
+      "id": "risk_management",
+      "name": "Quality risk management",
+      "category": "testing",
+      "description": "",
+      "sources": [
+        {
+          "id": "bd-software-quality-engineer-4462704251",
+          "jiraKey": "JA-21",
+          "level": "required",
+          "evidence": "Listed in the posting as required: Quality risk management."
+        },
+        {
+          "id": "total-talent-ja173",
+          "jiraKey": "JA-173",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "pe-global-ja159",
+          "jiraKey": "JA-159",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "dps-ja156",
+          "jiraKey": "JA-156",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "edwards-ja106",
+          "jiraKey": "JA-106",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "jobgether-ja29",
+          "jiraKey": "JA-29",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        }
+      ],
+      "sourceCount": 6,
+      "requiredCount": 6,
+      "preferredCount": 0,
+      "mentionedCount": 0
+    },
+    {
       "id": "test_reporting",
       "name": "Test Reporting & Allure",
       "category": "testing",
@@ -19974,102 +20070,6 @@
       "mentionedCount": 0
     },
     {
-      "id": "problem_solving",
-      "name": "Analytical problem solving",
-      "category": "collaboration",
-      "description": "",
-      "sources": [
-        {
-          "id": "intec-ja110",
-          "jiraKey": "JA-110",
-          "level": "required",
-          "evidence": "Requires analytical thinking and problem solving."
-        },
-        {
-          "id": "mphasis-ja163",
-          "jiraKey": "JA-163",
-          "level": "required",
-          "evidence": "Requires analysis, debugging, and troubleshooting skills."
-        },
-        {
-          "id": "akvelon-middle-sdet-4492607808",
-          "jiraKey": "JA-105",
-          "level": "required",
-          "evidence": "Listed in the posting as required: Analytical problem solving."
-        },
-        {
-          "id": "adaptiq-networking-qa-automation-856181",
-          "jiraKey": "JA-6",
-          "level": "required",
-          "evidence": "Listed in the posting as required: Analytical problem solving."
-        },
-        {
-          "id": "engenious-ja114",
-          "jiraKey": "JA-114",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        },
-        {
-          "id": "pe-global-ja159",
-          "jiraKey": "JA-159",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        }
-      ],
-      "sourceCount": 6,
-      "requiredCount": 6,
-      "preferredCount": 0,
-      "mentionedCount": 0
-    },
-    {
-      "id": "risk_management",
-      "name": "Quality risk management",
-      "category": "testing",
-      "description": "",
-      "sources": [
-        {
-          "id": "bd-software-quality-engineer-4462704251",
-          "jiraKey": "JA-21",
-          "level": "required",
-          "evidence": "Listed in the posting as required: Quality risk management."
-        },
-        {
-          "id": "total-talent-ja173",
-          "jiraKey": "JA-173",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        },
-        {
-          "id": "pe-global-ja159",
-          "jiraKey": "JA-159",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        },
-        {
-          "id": "dps-ja156",
-          "jiraKey": "JA-156",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        },
-        {
-          "id": "edwards-ja106",
-          "jiraKey": "JA-106",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        },
-        {
-          "id": "jobgether-ja29",
-          "jiraKey": "JA-29",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        }
-      ],
-      "sourceCount": 6,
-      "requiredCount": 6,
-      "preferredCount": 0,
-      "mentionedCount": 0
-    },
-    {
       "id": "appium",
       "name": "Appium",
       "category": "automation",
@@ -20151,6 +20151,48 @@
       "sourceCount": 5,
       "requiredCount": 5,
       "preferredCount": 0,
+      "mentionedCount": 0
+    },
+    {
+      "id": "cloud",
+      "name": "Cloud environments",
+      "category": "delivery",
+      "description": "",
+      "sources": [
+        {
+          "id": "gr8-tech-ja182",
+          "jiraKey": "JA-182",
+          "level": "preferred",
+          "evidence": "Familiarity with cloud environments is listed as an advantage."
+        },
+        {
+          "id": "akvelon-middle-sdet-4492607808",
+          "jiraKey": "JA-105",
+          "level": "preferred",
+          "evidence": "Listed in the posting as preferred: Cloud environments."
+        },
+        {
+          "id": "druva-senior-staff-qa-4434133679",
+          "jiraKey": "JA-97",
+          "level": "required",
+          "evidence": "Listed in the posting as required: Cloud environments."
+        },
+        {
+          "id": "innovecs-ja121",
+          "jiraKey": "JA-121",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "sysdig-ja41",
+          "jiraKey": "JA-41",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        }
+      ],
+      "sourceCount": 5,
+      "requiredCount": 3,
+      "preferredCount": 2,
       "mentionedCount": 0
     },
     {
@@ -20490,48 +20532,6 @@
       "mentionedCount": 0
     },
     {
-      "id": "cloud",
-      "name": "Cloud environments",
-      "category": "delivery",
-      "description": "",
-      "sources": [
-        {
-          "id": "gr8-tech-ja182",
-          "jiraKey": "JA-182",
-          "level": "preferred",
-          "evidence": "Familiarity with cloud environments is listed as an advantage."
-        },
-        {
-          "id": "akvelon-middle-sdet-4492607808",
-          "jiraKey": "JA-105",
-          "level": "preferred",
-          "evidence": "Listed in the posting as preferred: Cloud environments."
-        },
-        {
-          "id": "druva-senior-staff-qa-4434133679",
-          "jiraKey": "JA-97",
-          "level": "required",
-          "evidence": "Listed in the posting as required: Cloud environments."
-        },
-        {
-          "id": "innovecs-ja121",
-          "jiraKey": "JA-121",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        },
-        {
-          "id": "sysdig-ja41",
-          "jiraKey": "JA-41",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        }
-      ],
-      "sourceCount": 5,
-      "requiredCount": 3,
-      "preferredCount": 2,
-      "mentionedCount": 0
-    },
-    {
       "id": "dotnet",
       "name": ".NET",
       "category": "languages",
@@ -20668,6 +20668,42 @@
           "jiraKey": "JA-29",
           "level": "required",
           "evidence": "The posting includes this skill in required qualifications or core duties."
+        }
+      ],
+      "sourceCount": 4,
+      "requiredCount": 4,
+      "preferredCount": 0,
+      "mentionedCount": 0
+    },
+    {
+      "id": "client_server",
+      "name": "Client-server architecture",
+      "category": "api_data",
+      "description": "",
+      "sources": [
+        {
+          "id": "gr8-tech-ja182",
+          "jiraKey": "JA-182",
+          "level": "required",
+          "evidence": "Must understand client-server architecture."
+        },
+        {
+          "id": "dripify-ja96",
+          "jiraKey": "JA-96",
+          "level": "required",
+          "evidence": "Must understand the client-server model of web applications."
+        },
+        {
+          "id": "dream-play-qa-engineer-859712",
+          "jiraKey": "JA-50",
+          "level": "required",
+          "evidence": "Listed in the posting as required: Client-server architecture."
+        },
+        {
+          "id": "patrianna-ai-native-qa-381205",
+          "jiraKey": "JA-1",
+          "level": "required",
+          "evidence": "Listed in the posting as required: Client-server architecture."
         }
       ],
       "sourceCount": 4,
@@ -20857,7 +20893,7 @@
     },
     {
       "id": "mcp_integrations",
-      "name": "MCP & agent integrations",
+      "name": "MCP и интеграции с агентами",
       "category": "api_data",
       "description": "",
       "sources": [
@@ -20889,6 +20925,42 @@
       "sourceCount": 4,
       "requiredCount": 2,
       "preferredCount": 1,
+      "mentionedCount": 1
+    },
+    {
+      "id": "pharma_gxp",
+      "name": "Pharmaceuticals & GxP",
+      "category": "domains",
+      "description": "",
+      "sources": [
+        {
+          "id": "oxford-global-automation-tester-4493660186",
+          "jiraKey": "JA-13",
+          "level": "required",
+          "evidence": "Listed in the posting as required: Pharmaceuticals & GxP."
+        },
+        {
+          "id": "innovecs-ja121",
+          "jiraKey": "JA-121",
+          "level": "mentioned",
+          "evidence": "Skill or tool is mentioned in the description; requirement level is not specified."
+        },
+        {
+          "id": "pe-global-ja159",
+          "jiraKey": "JA-159",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "dps-ja156",
+          "jiraKey": "JA-156",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        }
+      ],
+      "sourceCount": 4,
+      "requiredCount": 3,
+      "preferredCount": 0,
       "mentionedCount": 1
     },
     {
@@ -21000,78 +21072,6 @@
       "mentionedCount": 2
     },
     {
-      "id": "client_server",
-      "name": "Client-server architecture",
-      "category": "api_data",
-      "description": "",
-      "sources": [
-        {
-          "id": "gr8-tech-ja182",
-          "jiraKey": "JA-182",
-          "level": "required",
-          "evidence": "Must understand client-server architecture."
-        },
-        {
-          "id": "dripify-ja96",
-          "jiraKey": "JA-96",
-          "level": "required",
-          "evidence": "Must understand the client-server model of web applications."
-        },
-        {
-          "id": "dream-play-qa-engineer-859712",
-          "jiraKey": "JA-50",
-          "level": "required",
-          "evidence": "Listed in the posting as required: Client-server architecture."
-        },
-        {
-          "id": "patrianna-ai-native-qa-381205",
-          "jiraKey": "JA-1",
-          "level": "required",
-          "evidence": "Listed in the posting as required: Client-server architecture."
-        }
-      ],
-      "sourceCount": 4,
-      "requiredCount": 4,
-      "preferredCount": 0,
-      "mentionedCount": 0
-    },
-    {
-      "id": "pharma_gxp",
-      "name": "Pharmaceuticals & GxP",
-      "category": "domains",
-      "description": "",
-      "sources": [
-        {
-          "id": "oxford-global-automation-tester-4493660186",
-          "jiraKey": "JA-13",
-          "level": "required",
-          "evidence": "Listed in the posting as required: Pharmaceuticals & GxP."
-        },
-        {
-          "id": "innovecs-ja121",
-          "jiraKey": "JA-121",
-          "level": "mentioned",
-          "evidence": "Skill or tool is mentioned in the description; requirement level is not specified."
-        },
-        {
-          "id": "pe-global-ja159",
-          "jiraKey": "JA-159",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        },
-        {
-          "id": "dps-ja156",
-          "jiraKey": "JA-156",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        }
-      ],
-      "sourceCount": 4,
-      "requiredCount": 3,
-      "preferredCount": 0,
-      "mentionedCount": 1
-    },
-    {
       "id": "kafka",
       "name": "Apache Kafka",
       "category": "api_data",
@@ -21099,6 +21099,36 @@
       "sourceCount": 3,
       "requiredCount": 1,
       "preferredCount": 2,
+      "mentionedCount": 0
+    },
+    {
+      "id": "automation_strategy",
+      "name": "Automation strategy & architecture",
+      "category": "automation",
+      "description": "",
+      "sources": [
+        {
+          "id": "twenty8-ja166",
+          "jiraKey": "JA-166",
+          "level": "required",
+          "evidence": "Must design automation strategy, architecture, and methodology."
+        },
+        {
+          "id": "8west-lead-quality-engineer-4490285748",
+          "jiraKey": "JA-45",
+          "level": "required",
+          "evidence": "Listed in the posting as required: Automation strategy & architecture."
+        },
+        {
+          "id": "fruition-ja139",
+          "jiraKey": "JA-139",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        }
+      ],
+      "sourceCount": 3,
+      "requiredCount": 3,
+      "preferredCount": 0,
       "mentionedCount": 0
     },
     {
@@ -21252,6 +21282,36 @@
       "mentionedCount": 0
     },
     {
+      "id": "networking_l2_l3",
+      "name": "L2/L3 networking: switching & routing",
+      "category": "domains",
+      "description": "",
+      "sources": [
+        {
+          "id": "canonical-distributed-testing-2969042",
+          "jiraKey": "JA-22",
+          "level": "required",
+          "evidence": "Listed in the posting as required: L2/L3 networking: switching & routing."
+        },
+        {
+          "id": "adaptiq-networking-qa-automation-856181",
+          "jiraKey": "JA-6",
+          "level": "required",
+          "evidence": "Listed in the posting as required: L2/L3 networking: switching & routing."
+        },
+        {
+          "id": "engenious-ja114",
+          "jiraKey": "JA-114",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        }
+      ],
+      "sourceCount": 3,
+      "requiredCount": 3,
+      "preferredCount": 0,
+      "mentionedCount": 0
+    },
+    {
       "id": "maven",
       "name": "Maven",
       "category": "delivery",
@@ -21402,6 +21462,66 @@
       "mentionedCount": 0
     },
     {
+      "id": "quality_leadership",
+      "name": "QA & testing leadership",
+      "category": "collaboration",
+      "description": "",
+      "sources": [
+        {
+          "id": "excelgens-axiomsl-qa-lead-4484644813",
+          "jiraKey": "JA-98",
+          "level": "required",
+          "evidence": "Listed in the posting as required: QA & testing leadership."
+        },
+        {
+          "id": "8west-lead-quality-engineer-4490285748",
+          "jiraKey": "JA-45",
+          "level": "required",
+          "evidence": "Listed in the posting as required: QA & testing leadership."
+        },
+        {
+          "id": "bd-software-quality-engineer-4462704251",
+          "jiraKey": "JA-21",
+          "level": "required",
+          "evidence": "Listed in the posting as required: QA & testing leadership."
+        }
+      ],
+      "sourceCount": 3,
+      "requiredCount": 3,
+      "preferredCount": 0,
+      "mentionedCount": 0
+    },
+    {
+      "id": "russian",
+      "name": "Russian language",
+      "category": "collaboration",
+      "description": "",
+      "sources": [
+        {
+          "id": "sdg-mobile-ja35",
+          "jiraKey": "JA-35",
+          "level": "required",
+          "evidence": "Skill or tool is mentioned in the description; requirement level is not specified."
+        },
+        {
+          "id": "sdg-ai-ja34",
+          "jiraKey": "JA-34",
+          "level": "required",
+          "evidence": "Skill or tool is mentioned in the description; requirement level is not specified."
+        },
+        {
+          "id": "sdg-web-ja33",
+          "jiraKey": "JA-33",
+          "level": "required",
+          "evidence": "Skill or tool is mentioned in the description; requirement level is not specified."
+        }
+      ],
+      "sourceCount": 3,
+      "requiredCount": 3,
+      "preferredCount": 0,
+      "mentionedCount": 0
+    },
+    {
       "id": "sentry",
       "name": "Sentry",
       "category": "delivery",
@@ -21492,6 +21612,36 @@
       "mentionedCount": 0
     },
     {
+      "id": "statistical_analysis",
+      "name": "Statistical quality analysis",
+      "category": "api_data",
+      "description": "",
+      "sources": [
+        {
+          "id": "total-talent-ja173",
+          "jiraKey": "JA-173",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "pe-global-ja159",
+          "jiraKey": "JA-159",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "edwards-ja106",
+          "jiraKey": "JA-106",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        }
+      ],
+      "sourceCount": 3,
+      "requiredCount": 3,
+      "preferredCount": 0,
+      "mentionedCount": 0
+    },
+    {
       "id": "tosca",
       "name": "Tricentis Tosca",
       "category": "automation",
@@ -21552,156 +21702,6 @@
       "mentionedCount": 0
     },
     {
-      "id": "quality_leadership",
-      "name": "QA & testing leadership",
-      "category": "collaboration",
-      "description": "",
-      "sources": [
-        {
-          "id": "excelgens-axiomsl-qa-lead-4484644813",
-          "jiraKey": "JA-98",
-          "level": "required",
-          "evidence": "Listed in the posting as required: QA & testing leadership."
-        },
-        {
-          "id": "8west-lead-quality-engineer-4490285748",
-          "jiraKey": "JA-45",
-          "level": "required",
-          "evidence": "Listed in the posting as required: QA & testing leadership."
-        },
-        {
-          "id": "bd-software-quality-engineer-4462704251",
-          "jiraKey": "JA-21",
-          "level": "required",
-          "evidence": "Listed in the posting as required: QA & testing leadership."
-        }
-      ],
-      "sourceCount": 3,
-      "requiredCount": 3,
-      "preferredCount": 0,
-      "mentionedCount": 0
-    },
-    {
-      "id": "russian",
-      "name": "Russian language",
-      "category": "collaboration",
-      "description": "",
-      "sources": [
-        {
-          "id": "sdg-mobile-ja35",
-          "jiraKey": "JA-35",
-          "level": "required",
-          "evidence": "Skill or tool is mentioned in the description; requirement level is not specified."
-        },
-        {
-          "id": "sdg-ai-ja34",
-          "jiraKey": "JA-34",
-          "level": "required",
-          "evidence": "Skill or tool is mentioned in the description; requirement level is not specified."
-        },
-        {
-          "id": "sdg-web-ja33",
-          "jiraKey": "JA-33",
-          "level": "required",
-          "evidence": "Skill or tool is mentioned in the description; requirement level is not specified."
-        }
-      ],
-      "sourceCount": 3,
-      "requiredCount": 3,
-      "preferredCount": 0,
-      "mentionedCount": 0
-    },
-    {
-      "id": "networking_l2_l3",
-      "name": "L2/L3 networking: switching & routing",
-      "category": "domains",
-      "description": "",
-      "sources": [
-        {
-          "id": "canonical-distributed-testing-2969042",
-          "jiraKey": "JA-22",
-          "level": "required",
-          "evidence": "Listed in the posting as required: L2/L3 networking: switching & routing."
-        },
-        {
-          "id": "adaptiq-networking-qa-automation-856181",
-          "jiraKey": "JA-6",
-          "level": "required",
-          "evidence": "Listed in the posting as required: L2/L3 networking: switching & routing."
-        },
-        {
-          "id": "engenious-ja114",
-          "jiraKey": "JA-114",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        }
-      ],
-      "sourceCount": 3,
-      "requiredCount": 3,
-      "preferredCount": 0,
-      "mentionedCount": 0
-    },
-    {
-      "id": "statistical_analysis",
-      "name": "Statistical quality analysis",
-      "category": "api_data",
-      "description": "",
-      "sources": [
-        {
-          "id": "total-talent-ja173",
-          "jiraKey": "JA-173",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        },
-        {
-          "id": "pe-global-ja159",
-          "jiraKey": "JA-159",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        },
-        {
-          "id": "edwards-ja106",
-          "jiraKey": "JA-106",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        }
-      ],
-      "sourceCount": 3,
-      "requiredCount": 3,
-      "preferredCount": 0,
-      "mentionedCount": 0
-    },
-    {
-      "id": "automation_strategy",
-      "name": "Automation strategy & architecture",
-      "category": "automation",
-      "description": "",
-      "sources": [
-        {
-          "id": "twenty8-ja166",
-          "jiraKey": "JA-166",
-          "level": "required",
-          "evidence": "Must design automation strategy, architecture, and methodology."
-        },
-        {
-          "id": "8west-lead-quality-engineer-4490285748",
-          "jiraKey": "JA-45",
-          "level": "required",
-          "evidence": "Listed in the posting as required: Automation strategy & architecture."
-        },
-        {
-          "id": "fruition-ja139",
-          "jiraKey": "JA-139",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        }
-      ],
-      "sourceCount": 3,
-      "requiredCount": 3,
-      "preferredCount": 0,
-      "mentionedCount": 0
-    },
-    {
       "id": "accessibility_wcag",
       "name": "Accessibility & WCAG",
       "category": "testing",
@@ -21724,6 +21724,30 @@
       "requiredCount": 1,
       "preferredCount": 1,
       "mentionedCount": 0
+    },
+    {
+      "id": "analytical_thinking",
+      "name": "Analytics & diagnostics",
+      "category": "collaboration",
+      "description": "",
+      "sources": [
+        {
+          "id": "treaty-ja161",
+          "jiraKey": "JA-161",
+          "level": "required",
+          "evidence": "Requires complex issue diagnostics and analytical thinking."
+        },
+        {
+          "id": "morson-edge-senior-qa-4480959775",
+          "jiraKey": "JA-168",
+          "level": "mentioned",
+          "evidence": "Mentioned in the posting: Analytics & diagnostics."
+        }
+      ],
+      "sourceCount": 2,
+      "requiredCount": 1,
+      "preferredCount": 0,
+      "mentionedCount": 1
     },
     {
       "id": "contract_testing",
@@ -21774,6 +21798,30 @@
       "mentionedCount": 0
     },
     {
+      "id": "data_integrity",
+      "name": "Data integrity",
+      "category": "api_data",
+      "description": "",
+      "sources": [
+        {
+          "id": "padsplit-ja141-ja32",
+          "jiraKey": "JA-141",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "pe-global-ja159",
+          "jiraKey": "JA-159",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        }
+      ],
+      "sourceCount": 2,
+      "requiredCount": 2,
+      "preferredCount": 0,
+      "mentionedCount": 0
+    },
+    {
       "id": "data_migration",
       "name": "Data Migration & Reconciliation",
       "category": "api_data",
@@ -21788,6 +21836,78 @@
         {
           "id": "morgan-qa-ja3",
           "jiraKey": "JA-3",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        }
+      ],
+      "sourceCount": 2,
+      "requiredCount": 2,
+      "preferredCount": 0,
+      "mentionedCount": 0
+    },
+    {
+      "id": "data_pipelines",
+      "name": "Data pipeline verification",
+      "category": "api_data",
+      "description": "",
+      "sources": [
+        {
+          "id": "akvelon-middle-sdet-4492607808",
+          "jiraKey": "JA-105",
+          "level": "required",
+          "evidence": "Listed in the posting as required: Data pipeline verification."
+        },
+        {
+          "id": "mckesson-ja18",
+          "jiraKey": "JA-18",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        }
+      ],
+      "sourceCount": 2,
+      "requiredCount": 2,
+      "preferredCount": 0,
+      "mentionedCount": 0
+    },
+    {
+      "id": "database_testing",
+      "name": "Database testing",
+      "category": "api_data",
+      "description": "",
+      "sources": [
+        {
+          "id": "innovecs-ja121",
+          "jiraKey": "JA-121",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "ruegilt-ja2",
+          "jiraKey": "JA-2",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        }
+      ],
+      "sourceCount": 2,
+      "requiredCount": 2,
+      "preferredCount": 0,
+      "mentionedCount": 0
+    },
+    {
+      "id": "deviation_management",
+      "name": "Deviations & investigations",
+      "category": "testing",
+      "description": "",
+      "sources": [
+        {
+          "id": "total-talent-ja173",
+          "jiraKey": "JA-173",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "pe-global-ja159",
+          "jiraKey": "JA-159",
           "level": "required",
           "evidence": "The posting includes this skill in required qualifications or core duties."
         }
@@ -21966,6 +22086,30 @@
       "mentionedCount": 2
     },
     {
+      "id": "high_load",
+      "name": "High-load products",
+      "category": "domains",
+      "description": "",
+      "sources": [
+        {
+          "id": "gr8-tech-ja182",
+          "jiraKey": "JA-182",
+          "level": "preferred",
+          "evidence": "Experience in a high-load or product environment is listed as an advantage."
+        },
+        {
+          "id": "morgan-sdet-ja4",
+          "jiraKey": "JA-4",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        }
+      ],
+      "sourceCount": 2,
+      "requiredCount": 1,
+      "preferredCount": 1,
+      "mentionedCount": 0
+    },
+    {
       "id": "html_css",
       "name": "HTML & CSS",
       "category": "languages",
@@ -22014,6 +22158,54 @@
       "mentionedCount": 1
     },
     {
+      "id": "medical_devices",
+      "name": "Medical devices & software",
+      "category": "domains",
+      "description": "",
+      "sources": [
+        {
+          "id": "bd-software-quality-engineer-4462704251",
+          "jiraKey": "JA-21",
+          "level": "required",
+          "evidence": "Listed in the posting as required: Medical devices & software."
+        },
+        {
+          "id": "edwards-ja106",
+          "jiraKey": "JA-106",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        }
+      ],
+      "sourceCount": 2,
+      "requiredCount": 2,
+      "preferredCount": 0,
+      "mentionedCount": 0
+    },
+    {
+      "id": "manual_to_automation",
+      "name": "Migrating manual checks to automation",
+      "category": "automation",
+      "description": "",
+      "sources": [
+        {
+          "id": "twenty8-ja166",
+          "jiraKey": "JA-166",
+          "level": "required",
+          "evidence": "Must support the transition from manual testing to automation."
+        },
+        {
+          "id": "8west-lead-quality-engineer-4490285748",
+          "jiraKey": "JA-45",
+          "level": "required",
+          "evidence": "Listed in the posting as required: Migrating manual checks to automation."
+        }
+      ],
+      "sourceCount": 2,
+      "requiredCount": 2,
+      "preferredCount": 0,
+      "mentionedCount": 0
+    },
+    {
       "id": "openapi",
       "name": "OpenAPI / Swagger",
       "category": "api_data",
@@ -22036,6 +22228,54 @@
       "requiredCount": 1,
       "preferredCount": 0,
       "mentionedCount": 1
+    },
+    {
+      "id": "regulatory_reporting",
+      "name": "Regulatory financial reporting",
+      "category": "domains",
+      "description": "",
+      "sources": [
+        {
+          "id": "excelgens-axiomsl-qa-lead-4484644813",
+          "jiraKey": "JA-98",
+          "level": "required",
+          "evidence": "Listed in the posting as required: Regulatory financial reporting."
+        },
+        {
+          "id": "morgan-qa-ja3",
+          "jiraKey": "JA-3",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        }
+      ],
+      "sourceCount": 2,
+      "requiredCount": 2,
+      "preferredCount": 0,
+      "mentionedCount": 0
+    },
+    {
+      "id": "traceability",
+      "name": "Requirements & test traceability",
+      "category": "testing",
+      "description": "",
+      "sources": [
+        {
+          "id": "oxford-global-automation-tester-4493660186",
+          "jiraKey": "JA-13",
+          "level": "required",
+          "evidence": "Listed in the posting as required: Requirements & test traceability."
+        },
+        {
+          "id": "morgan-qa-ja3",
+          "jiraKey": "JA-3",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        }
+      ],
+      "sourceCount": 2,
+      "requiredCount": 2,
+      "preferredCount": 0,
+      "mentionedCount": 0
     },
     {
       "id": "responsive_testing",
@@ -22062,6 +22302,30 @@
       "mentionedCount": 0
     },
     {
+      "id": "slot_mechanics",
+      "name": "Slot game mechanics & game states",
+      "category": "domains",
+      "description": "",
+      "sources": [
+        {
+          "id": "dream-play-qa-engineer-859712",
+          "jiraKey": "JA-50",
+          "level": "preferred",
+          "evidence": "Listed in the posting as preferred: Slot game mechanics & game states."
+        },
+        {
+          "id": "iconic21-manual-qa-380921",
+          "jiraKey": "JA-15",
+          "level": "required",
+          "evidence": "Listed in the posting as required: Slot game mechanics & game states."
+        }
+      ],
+      "sourceCount": 2,
+      "requiredCount": 1,
+      "preferredCount": 1,
+      "mentionedCount": 0
+    },
+    {
       "id": "soapui",
       "name": "SoapUI",
       "category": "api_data",
@@ -22084,6 +22348,30 @@
       "requiredCount": 0,
       "preferredCount": 1,
       "mentionedCount": 1
+    },
+    {
+      "id": "transformation_programs",
+      "name": "Technology transformation programs",
+      "category": "domains",
+      "description": "",
+      "sources": [
+        {
+          "id": "intec-ja110",
+          "jiraKey": "JA-110",
+          "level": "required",
+          "evidence": "Experience in transformation or system implementations is listed among criteria."
+        },
+        {
+          "id": "8west-lead-quality-engineer-4490285748",
+          "jiraKey": "JA-45",
+          "level": "required",
+          "evidence": "Listed in the posting as required: Technology transformation programs."
+        }
+      ],
+      "sourceCount": 2,
+      "requiredCount": 2,
+      "preferredCount": 0,
+      "mentionedCount": 0
     },
     {
       "id": "testrail",
@@ -22158,294 +22446,6 @@
       "mentionedCount": 0
     },
     {
-      "id": "analytical_thinking",
-      "name": "Analytics & diagnostics",
-      "category": "collaboration",
-      "description": "",
-      "sources": [
-        {
-          "id": "treaty-ja161",
-          "jiraKey": "JA-161",
-          "level": "required",
-          "evidence": "Requires complex issue diagnostics and analytical thinking."
-        },
-        {
-          "id": "morson-edge-senior-qa-4480959775",
-          "jiraKey": "JA-168",
-          "level": "mentioned",
-          "evidence": "Mentioned in the posting: Analytics & diagnostics."
-        }
-      ],
-      "sourceCount": 2,
-      "requiredCount": 1,
-      "preferredCount": 0,
-      "mentionedCount": 1
-    },
-    {
-      "id": "high_load",
-      "name": "High-load products",
-      "category": "domains",
-      "description": "",
-      "sources": [
-        {
-          "id": "gr8-tech-ja182",
-          "jiraKey": "JA-182",
-          "level": "preferred",
-          "evidence": "Experience in a high-load or product environment is listed as an advantage."
-        },
-        {
-          "id": "morgan-sdet-ja4",
-          "jiraKey": "JA-4",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        }
-      ],
-      "sourceCount": 2,
-      "requiredCount": 1,
-      "preferredCount": 1,
-      "mentionedCount": 0
-    },
-    {
-      "id": "medical_devices",
-      "name": "Medical devices & software",
-      "category": "domains",
-      "description": "",
-      "sources": [
-        {
-          "id": "bd-software-quality-engineer-4462704251",
-          "jiraKey": "JA-21",
-          "level": "required",
-          "evidence": "Listed in the posting as required: Medical devices & software."
-        },
-        {
-          "id": "edwards-ja106",
-          "jiraKey": "JA-106",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        }
-      ],
-      "sourceCount": 2,
-      "requiredCount": 2,
-      "preferredCount": 0,
-      "mentionedCount": 0
-    },
-    {
-      "id": "slot_mechanics",
-      "name": "Slot game mechanics & game states",
-      "category": "domains",
-      "description": "",
-      "sources": [
-        {
-          "id": "dream-play-qa-engineer-859712",
-          "jiraKey": "JA-50",
-          "level": "preferred",
-          "evidence": "Listed in the posting as preferred: Slot game mechanics & game states."
-        },
-        {
-          "id": "iconic21-manual-qa-380921",
-          "jiraKey": "JA-15",
-          "level": "required",
-          "evidence": "Listed in the posting as required: Slot game mechanics & game states."
-        }
-      ],
-      "sourceCount": 2,
-      "requiredCount": 1,
-      "preferredCount": 1,
-      "mentionedCount": 0
-    },
-    {
-      "id": "deviation_management",
-      "name": "Deviations & investigations",
-      "category": "testing",
-      "description": "",
-      "sources": [
-        {
-          "id": "total-talent-ja173",
-          "jiraKey": "JA-173",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        },
-        {
-          "id": "pe-global-ja159",
-          "jiraKey": "JA-159",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        }
-      ],
-      "sourceCount": 2,
-      "requiredCount": 2,
-      "preferredCount": 0,
-      "mentionedCount": 0
-    },
-    {
-      "id": "manual_to_automation",
-      "name": "Migrating manual checks to automation",
-      "category": "automation",
-      "description": "",
-      "sources": [
-        {
-          "id": "twenty8-ja166",
-          "jiraKey": "JA-166",
-          "level": "required",
-          "evidence": "Must support the transition from manual testing to automation."
-        },
-        {
-          "id": "8west-lead-quality-engineer-4490285748",
-          "jiraKey": "JA-45",
-          "level": "required",
-          "evidence": "Listed in the posting as required: Migrating manual checks to automation."
-        }
-      ],
-      "sourceCount": 2,
-      "requiredCount": 2,
-      "preferredCount": 0,
-      "mentionedCount": 0
-    },
-    {
-      "id": "data_pipelines",
-      "name": "Data pipeline verification",
-      "category": "api_data",
-      "description": "",
-      "sources": [
-        {
-          "id": "akvelon-middle-sdet-4492607808",
-          "jiraKey": "JA-105",
-          "level": "required",
-          "evidence": "Listed in the posting as required: Data pipeline verification."
-        },
-        {
-          "id": "mckesson-ja18",
-          "jiraKey": "JA-18",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        }
-      ],
-      "sourceCount": 2,
-      "requiredCount": 2,
-      "preferredCount": 0,
-      "mentionedCount": 0
-    },
-    {
-      "id": "transformation_programs",
-      "name": "Technology transformation programs",
-      "category": "domains",
-      "description": "",
-      "sources": [
-        {
-          "id": "intec-ja110",
-          "jiraKey": "JA-110",
-          "level": "required",
-          "evidence": "Experience in transformation or system implementations is listed among criteria."
-        },
-        {
-          "id": "8west-lead-quality-engineer-4490285748",
-          "jiraKey": "JA-45",
-          "level": "required",
-          "evidence": "Listed in the posting as required: Technology transformation programs."
-        }
-      ],
-      "sourceCount": 2,
-      "requiredCount": 2,
-      "preferredCount": 0,
-      "mentionedCount": 0
-    },
-    {
-      "id": "regulatory_reporting",
-      "name": "Regulatory financial reporting",
-      "category": "domains",
-      "description": "",
-      "sources": [
-        {
-          "id": "excelgens-axiomsl-qa-lead-4484644813",
-          "jiraKey": "JA-98",
-          "level": "required",
-          "evidence": "Listed in the posting as required: Regulatory financial reporting."
-        },
-        {
-          "id": "morgan-qa-ja3",
-          "jiraKey": "JA-3",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        }
-      ],
-      "sourceCount": 2,
-      "requiredCount": 2,
-      "preferredCount": 0,
-      "mentionedCount": 0
-    },
-    {
-      "id": "database_testing",
-      "name": "Database testing",
-      "category": "api_data",
-      "description": "",
-      "sources": [
-        {
-          "id": "innovecs-ja121",
-          "jiraKey": "JA-121",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        },
-        {
-          "id": "ruegilt-ja2",
-          "jiraKey": "JA-2",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        }
-      ],
-      "sourceCount": 2,
-      "requiredCount": 2,
-      "preferredCount": 0,
-      "mentionedCount": 0
-    },
-    {
-      "id": "traceability",
-      "name": "Requirements & test traceability",
-      "category": "testing",
-      "description": "",
-      "sources": [
-        {
-          "id": "oxford-global-automation-tester-4493660186",
-          "jiraKey": "JA-13",
-          "level": "required",
-          "evidence": "Listed in the posting as required: Requirements & test traceability."
-        },
-        {
-          "id": "morgan-qa-ja3",
-          "jiraKey": "JA-3",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        }
-      ],
-      "sourceCount": 2,
-      "requiredCount": 2,
-      "preferredCount": 0,
-      "mentionedCount": 0
-    },
-    {
-      "id": "data_integrity",
-      "name": "Data integrity",
-      "category": "api_data",
-      "description": "",
-      "sources": [
-        {
-          "id": "padsplit-ja141-ja32",
-          "jiraKey": "JA-141",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        },
-        {
-          "id": "pe-global-ja159",
-          "jiraKey": "JA-159",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        }
-      ],
-      "sourceCount": 2,
-      "requiredCount": 2,
-      "preferredCount": 0,
-      "mentionedCount": 0
-    },
-    {
       "id": "years_10_plus",
       "name": "10+ years of experience",
       "category": "other",
@@ -22500,6 +22500,24 @@
       "mentionedCount": 0
     },
     {
+      "id": "model_safety_testing",
+      "name": "AI model safety & robustness",
+      "category": "testing",
+      "description": "",
+      "sources": [
+        {
+          "id": "innovecs-ja121",
+          "jiraKey": "JA-121",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        }
+      ],
+      "sourceCount": 1,
+      "requiredCount": 1,
+      "preferredCount": 0,
+      "mentionedCount": 0
+    },
+    {
       "id": "alm_tools",
       "name": "ALM / ALM Octane",
       "category": "testing",
@@ -22534,6 +22552,24 @@
       "requiredCount": 0,
       "preferredCount": 0,
       "mentionedCount": 1
+    },
+    {
+      "id": "app_store_release",
+      "name": "App Store & Google Play releases",
+      "category": "delivery",
+      "description": "",
+      "sources": [
+        {
+          "id": "sdg-mobile-ja35",
+          "jiraKey": "JA-35",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        }
+      ],
+      "sourceCount": 1,
+      "requiredCount": 1,
+      "preferredCount": 0,
+      "mentionedCount": 0
     },
     {
       "id": "aql_inspection",
@@ -22606,6 +22642,24 @@
       "requiredCount": 0,
       "preferredCount": 0,
       "mentionedCount": 1
+    },
+    {
+      "id": "lot_release",
+      "name": "Batch & lot release",
+      "category": "domains",
+      "description": "",
+      "sources": [
+        {
+          "id": "pe-global-ja159",
+          "jiraKey": "JA-159",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        }
+      ],
+      "sourceCount": 1,
+      "requiredCount": 1,
+      "preferredCount": 0,
+      "mentionedCount": 0
     },
     {
       "id": "browserstack",
@@ -22698,6 +22752,24 @@
       "mentionedCount": 0
     },
     {
+      "id": "concurrent_user_journeys",
+      "name": "Concurrent user scenarios",
+      "category": "testing",
+      "description": "",
+      "sources": [
+        {
+          "id": "treaty-ja161",
+          "jiraKey": "JA-161",
+          "level": "required",
+          "evidence": "Must model realistic concurrent multi-user scenarios."
+        }
+      ],
+      "sourceCount": 1,
+      "requiredCount": 1,
+      "preferredCount": 0,
+      "mentionedCount": 0
+    },
+    {
       "id": "databricks",
       "name": "Databricks",
       "category": "api_data",
@@ -22752,6 +22824,24 @@
       "mentionedCount": 0
     },
     {
+      "id": "system_architecture",
+      "name": "Distributed systems architecture",
+      "category": "api_data",
+      "description": "",
+      "sources": [
+        {
+          "id": "sdg-ai-ja34",
+          "jiraKey": "JA-34",
+          "level": "mentioned",
+          "evidence": "Skill or tool is mentioned in the description; requirement level is not specified."
+        }
+      ],
+      "sourceCount": 1,
+      "requiredCount": 0,
+      "preferredCount": 0,
+      "mentionedCount": 1
+    },
+    {
       "id": "retail_ecommerce",
       "name": "E-Commerce & Retail",
       "category": "domains",
@@ -22762,6 +22852,60 @@
           "jiraKey": "JA-2",
           "level": "required",
           "evidence": "The posting includes this skill in required qualifications or core duties."
+        }
+      ],
+      "sourceCount": 1,
+      "requiredCount": 1,
+      "preferredCount": 0,
+      "mentionedCount": 0
+    },
+    {
+      "id": "edge_cases",
+      "name": "Edge cases",
+      "category": "testing",
+      "description": "",
+      "sources": [
+        {
+          "id": "hbsuk-ja167",
+          "jiraKey": "JA-167",
+          "level": "required",
+          "evidence": "Must identify and verify edge cases and preconditions."
+        }
+      ],
+      "sourceCount": 1,
+      "requiredCount": 1,
+      "preferredCount": 0,
+      "mentionedCount": 0
+    },
+    {
+      "id": "education_technology",
+      "name": "EdTech",
+      "category": "domains",
+      "description": "",
+      "sources": [
+        {
+          "id": "turnitin-sqe1-4467226931",
+          "jiraKey": "JA-39",
+          "level": "required",
+          "evidence": "Listed in the posting as required: EdTech."
+        }
+      ],
+      "sourceCount": 1,
+      "requiredCount": 1,
+      "preferredCount": 0,
+      "mentionedCount": 0
+    },
+    {
+      "id": "english_a2",
+      "name": "English A2",
+      "category": "collaboration",
+      "description": "",
+      "sources": [
+        {
+          "id": "dream-play-qa-engineer-859712",
+          "jiraKey": "JA-50",
+          "level": "required",
+          "evidence": "Listed in the posting as required: English A2."
         }
       ],
       "sourceCount": 1,
@@ -22785,6 +22929,24 @@
       "sourceCount": 1,
       "requiredCount": 0,
       "preferredCount": 1,
+      "mentionedCount": 0
+    },
+    {
+      "id": "external_systems",
+      "name": "External systems & device integration",
+      "category": "api_data",
+      "description": "",
+      "sources": [
+        {
+          "id": "treaty-ja161",
+          "jiraKey": "JA-161",
+          "level": "required",
+          "evidence": "Must verify external systems and devices in reproducible isolation."
+        }
+      ],
+      "sourceCount": 1,
+      "requiredCount": 1,
+      "preferredCount": 0,
       "mentionedCount": 0
     },
     {
@@ -22860,6 +23022,24 @@
       "mentionedCount": 1
     },
     {
+      "id": "german_language",
+      "name": "German language",
+      "category": "collaboration",
+      "description": "",
+      "sources": [
+        {
+          "id": "deutsche-telekom-hu-test-automation-ref5606u",
+          "jiraKey": "JA-171",
+          "level": "required",
+          "evidence": "Listed in the posting as required: German language."
+        }
+      ],
+      "sourceCount": 1,
+      "requiredCount": 1,
+      "preferredCount": 0,
+      "mentionedCount": 0
+    },
+    {
       "id": "go",
       "name": "Go",
       "category": "languages",
@@ -22929,6 +23109,24 @@
       "sourceCount": 1,
       "requiredCount": 0,
       "preferredCount": 1,
+      "mentionedCount": 0
+    },
+    {
+      "id": "device_debugging",
+      "name": "iOS/Android device logs & diagnostics",
+      "category": "api_data",
+      "description": "",
+      "sources": [
+        {
+          "id": "sdg-mobile-ja35",
+          "jiraKey": "JA-35",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        }
+      ],
+      "sourceCount": 1,
+      "requiredCount": 1,
+      "preferredCount": 0,
       "mentionedCount": 0
     },
     {
@@ -23040,6 +23238,42 @@
       "mentionedCount": 0
     },
     {
+      "id": "multi_tenant_saas",
+      "name": "Multi-tenant SaaS architecture",
+      "category": "domains",
+      "description": "",
+      "sources": [
+        {
+          "id": "akvelon-middle-sdet-4492607808",
+          "jiraKey": "JA-105",
+          "level": "preferred",
+          "evidence": "Listed in the posting as preferred: Multi-tenant SaaS architecture."
+        }
+      ],
+      "sourceCount": 1,
+      "requiredCount": 0,
+      "preferredCount": 1,
+      "mentionedCount": 0
+    },
+    {
+      "id": "murex",
+      "name": "Murex platform",
+      "category": "domains",
+      "description": "",
+      "sources": [
+        {
+          "id": "sii-manual-murex-4481466475",
+          "jiraKey": "JA-43",
+          "level": "mentioned",
+          "evidence": "Mentioned in the posting: Murex platform."
+        }
+      ],
+      "sourceCount": 1,
+      "requiredCount": 0,
+      "preferredCount": 0,
+      "mentionedCount": 1
+    },
+    {
       "id": "netconf_yang",
       "name": "NETCONF, YANG & gNMI",
       "category": "domains",
@@ -23074,6 +23308,24 @@
       "requiredCount": 0,
       "preferredCount": 0,
       "mentionedCount": 1
+    },
+    {
+      "id": "ai_nondeterminism",
+      "name": "Non-deterministic AI output testing",
+      "category": "testing",
+      "description": "",
+      "sources": [
+        {
+          "id": "hims-ja36",
+          "jiraKey": "JA-36",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        }
+      ],
+      "sourceCount": 1,
+      "requiredCount": 1,
+      "preferredCount": 0,
+      "mentionedCount": 0
     },
     {
       "id": "oauth_oidc_jwt",
@@ -23166,6 +23418,42 @@
       "mentionedCount": 1
     },
     {
+      "id": "product_quality",
+      "name": "Product quality",
+      "category": "testing",
+      "description": "",
+      "sources": [
+        {
+          "id": "morson-edge-senior-qa-4480959775",
+          "jiraKey": "JA-168",
+          "level": "mentioned",
+          "evidence": "Mentioned in the posting: Product quality."
+        }
+      ],
+      "sourceCount": 1,
+      "requiredCount": 0,
+      "preferredCount": 0,
+      "mentionedCount": 1
+    },
+    {
+      "id": "ai_prompting",
+      "name": "Prompting & AI output verification",
+      "category": "automation",
+      "description": "",
+      "sources": [
+        {
+          "id": "patrianna-ai-native-qa-381205",
+          "jiraKey": "JA-1",
+          "level": "required",
+          "evidence": "Listed in the posting as required: Prompting & AI output verification."
+        }
+      ],
+      "sourceCount": 1,
+      "requiredCount": 1,
+      "preferredCount": 0,
+      "mentionedCount": 0
+    },
+    {
       "id": "qtest",
       "name": "qTest",
       "category": "testing",
@@ -23182,6 +23470,24 @@
       "requiredCount": 0,
       "preferredCount": 0,
       "mentionedCount": 1
+    },
+    {
+      "id": "test_observability",
+      "name": "Quality & test observability",
+      "category": "delivery",
+      "description": "",
+      "sources": [
+        {
+          "id": "micro1-ja7",
+          "jiraKey": "JA-7",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        }
+      ],
+      "sourceCount": 1,
+      "requiredCount": 1,
+      "preferredCount": 0,
+      "mentionedCount": 0
     },
     {
       "id": "rabbitmq",
@@ -23230,6 +23536,24 @@
           "jiraKey": "JA-160",
           "level": "required",
           "evidence": "Listed in the posting as required: Robot Framework."
+        }
+      ],
+      "sourceCount": 1,
+      "requiredCount": 1,
+      "preferredCount": 0,
+      "mentionedCount": 0
+    },
+    {
+      "id": "salesforce_development",
+      "name": "Salesforce development: Apex, LWC & Flows",
+      "category": "languages",
+      "description": "",
+      "sources": [
+        {
+          "id": "intec-salesforce-ja119",
+          "jiraKey": "JA-119",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
         }
       ],
       "sourceCount": 1,
@@ -23346,6 +23670,24 @@
       "mentionedCount": 0
     },
     {
+      "id": "test_estimation",
+      "name": "Test estimation",
+      "category": "testing",
+      "description": "",
+      "sources": [
+        {
+          "id": "patrianna-ai-native-qa-381205",
+          "jiraKey": "JA-1",
+          "level": "required",
+          "evidence": "Listed in the posting as required: Test estimation."
+        }
+      ],
+      "sourceCount": 1,
+      "requiredCount": 1,
+      "preferredCount": 0,
+      "mentionedCount": 0
+    },
+    {
       "id": "testng",
       "name": "TestNG",
       "category": "automation",
@@ -23418,6 +23760,42 @@
       "mentionedCount": 0
     },
     {
+      "id": "visual_design_review",
+      "name": "UI verification against design mockups",
+      "category": "testing",
+      "description": "",
+      "sources": [
+        {
+          "id": "nlb-services-ux-ui-tester-4483876056",
+          "jiraKey": "JA-174",
+          "level": "required",
+          "evidence": "Listed in the posting as required: UI verification against design mockups."
+        }
+      ],
+      "sourceCount": 1,
+      "requiredCount": 1,
+      "preferredCount": 0,
+      "mentionedCount": 0
+    },
+    {
+      "id": "ukrainian_or_russian",
+      "name": "Ukrainian or Russian",
+      "category": "collaboration",
+      "description": "",
+      "sources": [
+        {
+          "id": "gr8-tech-ja182",
+          "jiraKey": "JA-182",
+          "level": "required",
+          "evidence": "Fluency in Ukrainian or Russian is specified."
+        }
+      ],
+      "sourceCount": 1,
+      "requiredCount": 1,
+      "preferredCount": 0,
+      "mentionedCount": 0
+    },
+    {
       "id": "usability_testing",
       "name": "Usability Testing",
       "category": "testing",
@@ -23428,6 +23806,24 @@
           "jiraKey": "JA-174",
           "level": "required",
           "evidence": "Listed in the posting as required: Usability testing."
+        }
+      ],
+      "sourceCount": 1,
+      "requiredCount": 1,
+      "preferredCount": 0,
+      "mentionedCount": 0
+    },
+    {
+      "id": "utilities_domain",
+      "name": "Utility infrastructure & utilities",
+      "category": "domains",
+      "description": "",
+      "sources": [
+        {
+          "id": "aimprosoft-manual-qa-381082",
+          "jiraKey": "JA-46",
+          "level": "required",
+          "evidence": "Listed in the posting as required: Utility infrastructure & utilities."
         }
       ],
       "sourceCount": 1,
@@ -23451,6 +23847,24 @@
       "sourceCount": 1,
       "requiredCount": 1,
       "preferredCount": 0,
+      "mentionedCount": 0
+    },
+    {
+      "id": "warehouse_systems",
+      "name": "Warehouse systems WMS/TMS/OMS",
+      "category": "domains",
+      "description": "",
+      "sources": [
+        {
+          "id": "innovecs-ja121",
+          "jiraKey": "JA-121",
+          "level": "preferred",
+          "evidence": "Marked in the posting as preferred experience or an added advantage."
+        }
+      ],
+      "sourceCount": 1,
+      "requiredCount": 0,
+      "preferredCount": 1,
       "mentionedCount": 0
     },
     {
@@ -23523,420 +23937,6 @@
       "sourceCount": 1,
       "requiredCount": 0,
       "preferredCount": 1,
-      "mentionedCount": 0
-    },
-    {
-      "id": "english_a2",
-      "name": "English A2",
-      "category": "collaboration",
-      "description": "",
-      "sources": [
-        {
-          "id": "dream-play-qa-engineer-859712",
-          "jiraKey": "JA-50",
-          "level": "required",
-          "evidence": "Listed in the posting as required: English A2."
-        }
-      ],
-      "sourceCount": 1,
-      "requiredCount": 1,
-      "preferredCount": 0,
-      "mentionedCount": 0
-    },
-    {
-      "id": "system_architecture",
-      "name": "Distributed systems architecture",
-      "category": "api_data",
-      "description": "",
-      "sources": [
-        {
-          "id": "sdg-ai-ja34",
-          "jiraKey": "JA-34",
-          "level": "mentioned",
-          "evidence": "Skill or tool is mentioned in the description; requirement level is not specified."
-        }
-      ],
-      "sourceCount": 1,
-      "requiredCount": 0,
-      "preferredCount": 0,
-      "mentionedCount": 1
-    },
-    {
-      "id": "model_safety_testing",
-      "name": "AI model safety & robustness",
-      "category": "testing",
-      "description": "",
-      "sources": [
-        {
-          "id": "innovecs-ja121",
-          "jiraKey": "JA-121",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        }
-      ],
-      "sourceCount": 1,
-      "requiredCount": 1,
-      "preferredCount": 0,
-      "mentionedCount": 0
-    },
-    {
-      "id": "lot_release",
-      "name": "Batch & lot release",
-      "category": "domains",
-      "description": "",
-      "sources": [
-        {
-          "id": "pe-global-ja159",
-          "jiraKey": "JA-159",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        }
-      ],
-      "sourceCount": 1,
-      "requiredCount": 1,
-      "preferredCount": 0,
-      "mentionedCount": 0
-    },
-    {
-      "id": "external_systems",
-      "name": "External systems & device integration",
-      "category": "api_data",
-      "description": "",
-      "sources": [
-        {
-          "id": "treaty-ja161",
-          "jiraKey": "JA-161",
-          "level": "required",
-          "evidence": "Must verify external systems and devices in reproducible isolation."
-        }
-      ],
-      "sourceCount": 1,
-      "requiredCount": 1,
-      "preferredCount": 0,
-      "mentionedCount": 0
-    },
-    {
-      "id": "product_quality",
-      "name": "Product quality",
-      "category": "testing",
-      "description": "",
-      "sources": [
-        {
-          "id": "morson-edge-senior-qa-4480959775",
-          "jiraKey": "JA-168",
-          "level": "mentioned",
-          "evidence": "Mentioned in the posting: Product quality."
-        }
-      ],
-      "sourceCount": 1,
-      "requiredCount": 0,
-      "preferredCount": 0,
-      "mentionedCount": 1
-    },
-    {
-      "id": "utilities_domain",
-      "name": "Utility infrastructure & utilities",
-      "category": "domains",
-      "description": "",
-      "sources": [
-        {
-          "id": "aimprosoft-manual-qa-381082",
-          "jiraKey": "JA-46",
-          "level": "required",
-          "evidence": "Listed in the posting as required: Utility infrastructure & utilities."
-        }
-      ],
-      "sourceCount": 1,
-      "requiredCount": 1,
-      "preferredCount": 0,
-      "mentionedCount": 0
-    },
-    {
-      "id": "edge_cases",
-      "name": "Edge cases",
-      "category": "testing",
-      "description": "",
-      "sources": [
-        {
-          "id": "hbsuk-ja167",
-          "jiraKey": "JA-167",
-          "level": "required",
-          "evidence": "Must identify and verify edge cases and preconditions."
-        }
-      ],
-      "sourceCount": 1,
-      "requiredCount": 1,
-      "preferredCount": 0,
-      "mentionedCount": 0
-    },
-    {
-      "id": "device_debugging",
-      "name": "iOS/Android device logs & diagnostics",
-      "category": "api_data",
-      "description": "",
-      "sources": [
-        {
-          "id": "sdg-mobile-ja35",
-          "jiraKey": "JA-35",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        }
-      ],
-      "sourceCount": 1,
-      "requiredCount": 1,
-      "preferredCount": 0,
-      "mentionedCount": 0
-    },
-    {
-      "id": "multi_tenant_saas",
-      "name": "Multi-tenant SaaS architecture",
-      "category": "domains",
-      "description": "",
-      "sources": [
-        {
-          "id": "akvelon-middle-sdet-4492607808",
-          "jiraKey": "JA-105",
-          "level": "preferred",
-          "evidence": "Listed in the posting as preferred: Multi-tenant SaaS architecture."
-        }
-      ],
-      "sourceCount": 1,
-      "requiredCount": 0,
-      "preferredCount": 1,
-      "mentionedCount": 0
-    },
-    {
-      "id": "test_observability",
-      "name": "Quality & test observability",
-      "category": "delivery",
-      "description": "",
-      "sources": [
-        {
-          "id": "micro1-ja7",
-          "jiraKey": "JA-7",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        }
-      ],
-      "sourceCount": 1,
-      "requiredCount": 1,
-      "preferredCount": 0,
-      "mentionedCount": 0
-    },
-    {
-      "id": "german_language",
-      "name": "German language",
-      "category": "collaboration",
-      "description": "",
-      "sources": [
-        {
-          "id": "deutsche-telekom-hu-test-automation-ref5606u",
-          "jiraKey": "JA-171",
-          "level": "required",
-          "evidence": "Listed in the posting as required: German language."
-        }
-      ],
-      "sourceCount": 1,
-      "requiredCount": 1,
-      "preferredCount": 0,
-      "mentionedCount": 0
-    },
-    {
-      "id": "education_technology",
-      "name": "EdTech",
-      "category": "domains",
-      "description": "",
-      "sources": [
-        {
-          "id": "turnitin-sqe1-4467226931",
-          "jiraKey": "JA-39",
-          "level": "required",
-          "evidence": "Listed in the posting as required: EdTech."
-        }
-      ],
-      "sourceCount": 1,
-      "requiredCount": 1,
-      "preferredCount": 0,
-      "mentionedCount": 0
-    },
-    {
-      "id": "test_estimation",
-      "name": "Test estimation",
-      "category": "testing",
-      "description": "",
-      "sources": [
-        {
-          "id": "patrianna-ai-native-qa-381205",
-          "jiraKey": "JA-1",
-          "level": "required",
-          "evidence": "Listed in the posting as required: Test estimation."
-        }
-      ],
-      "sourceCount": 1,
-      "requiredCount": 1,
-      "preferredCount": 0,
-      "mentionedCount": 0
-    },
-    {
-      "id": "concurrent_user_journeys",
-      "name": "Concurrent user scenarios",
-      "category": "testing",
-      "description": "",
-      "sources": [
-        {
-          "id": "treaty-ja161",
-          "jiraKey": "JA-161",
-          "level": "required",
-          "evidence": "Must model realistic concurrent multi-user scenarios."
-        }
-      ],
-      "sourceCount": 1,
-      "requiredCount": 1,
-      "preferredCount": 0,
-      "mentionedCount": 0
-    },
-    {
-      "id": "murex",
-      "name": "Murex platform",
-      "category": "domains",
-      "description": "",
-      "sources": [
-        {
-          "id": "sii-manual-murex-4481466475",
-          "jiraKey": "JA-43",
-          "level": "mentioned",
-          "evidence": "Mentioned in the posting: Murex platform."
-        }
-      ],
-      "sourceCount": 1,
-      "requiredCount": 0,
-      "preferredCount": 0,
-      "mentionedCount": 1
-    },
-    {
-      "id": "visual_design_review",
-      "name": "UI verification against design mockups",
-      "category": "testing",
-      "description": "",
-      "sources": [
-        {
-          "id": "nlb-services-ux-ui-tester-4483876056",
-          "jiraKey": "JA-174",
-          "level": "required",
-          "evidence": "Listed in the posting as required: UI verification against design mockups."
-        }
-      ],
-      "sourceCount": 1,
-      "requiredCount": 1,
-      "preferredCount": 0,
-      "mentionedCount": 0
-    },
-    {
-      "id": "ai_prompting",
-      "name": "Prompting & AI output verification",
-      "category": "automation",
-      "description": "",
-      "sources": [
-        {
-          "id": "patrianna-ai-native-qa-381205",
-          "jiraKey": "JA-1",
-          "level": "required",
-          "evidence": "Listed in the posting as required: Prompting & AI output verification."
-        }
-      ],
-      "sourceCount": 1,
-      "requiredCount": 1,
-      "preferredCount": 0,
-      "mentionedCount": 0
-    },
-    {
-      "id": "salesforce_development",
-      "name": "Salesforce development: Apex, LWC & Flows",
-      "category": "languages",
-      "description": "",
-      "sources": [
-        {
-          "id": "intec-salesforce-ja119",
-          "jiraKey": "JA-119",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        }
-      ],
-      "sourceCount": 1,
-      "requiredCount": 1,
-      "preferredCount": 0,
-      "mentionedCount": 0
-    },
-    {
-      "id": "app_store_release",
-      "name": "App Store & Google Play releases",
-      "category": "delivery",
-      "description": "",
-      "sources": [
-        {
-          "id": "sdg-mobile-ja35",
-          "jiraKey": "JA-35",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        }
-      ],
-      "sourceCount": 1,
-      "requiredCount": 1,
-      "preferredCount": 0,
-      "mentionedCount": 0
-    },
-    {
-      "id": "warehouse_systems",
-      "name": "Warehouse systems WMS/TMS/OMS",
-      "category": "domains",
-      "description": "",
-      "sources": [
-        {
-          "id": "innovecs-ja121",
-          "jiraKey": "JA-121",
-          "level": "preferred",
-          "evidence": "Marked in the posting as preferred experience or an added advantage."
-        }
-      ],
-      "sourceCount": 1,
-      "requiredCount": 0,
-      "preferredCount": 1,
-      "mentionedCount": 0
-    },
-    {
-      "id": "ai_nondeterminism",
-      "name": "Non-deterministic AI output testing",
-      "category": "testing",
-      "description": "",
-      "sources": [
-        {
-          "id": "hims-ja36",
-          "jiraKey": "JA-36",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        }
-      ],
-      "sourceCount": 1,
-      "requiredCount": 1,
-      "preferredCount": 0,
-      "mentionedCount": 0
-    },
-    {
-      "id": "ukrainian_or_russian",
-      "name": "Ukrainian or Russian",
-      "category": "collaboration",
-      "description": "",
-      "sources": [
-        {
-          "id": "gr8-tech-ja182",
-          "jiraKey": "JA-182",
-          "level": "required",
-          "evidence": "Fluency in Ukrainian or Russian is specified."
-        }
-      ],
-      "sourceCount": 1,
-      "requiredCount": 1,
-      "preferredCount": 0,
       "mentionedCount": 0
     }
   ]
