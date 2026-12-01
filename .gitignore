@@ -38,4 +38,5 @@ knowledge-base/data/*
 # Remotion promo video dependencies & rendered artifacts
 node_modules/
 promo-video/out/
+promo-video/public/private/
 *.mp4
