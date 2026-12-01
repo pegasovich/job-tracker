@@ -5349,7 +5349,16 @@
       "location": "Ireland (listing)",
       "roleType": "QA Engineer",
       "sourceType": "LinkedIn",
-      "requirements": []
+      "requirements": [
+        {
+          "id": "fintech",
+          "name": "FinTech-домен",
+          "category": "domains",
+          "level": "mentioned",
+          "evidence": "About Dimply Financial services companies have a problem.",
+          "description": ""
+        }
+      ]
     },
     {
       "id": "vexcash-quality-assurance-manager-236265",
@@ -20053,6 +20062,48 @@
       "mentionedCount": 4
     },
     {
+      "id": "fintech",
+      "name": "FinTech-домен",
+      "category": "domains",
+      "description": "",
+      "sources": [
+        {
+          "id": "gr8-tech-ja182",
+          "jiraKey": "JA-182",
+          "level": "required",
+          "evidence": "Нужен опыт ручного тестирования в FinTech от трёх лет."
+        },
+        {
+          "id": "dimply-qa-engineer-4493424725",
+          "jiraKey": "JA-10",
+          "level": "mentioned",
+          "evidence": "About Dimply Financial services companies have a problem."
+        },
+        {
+          "id": "vexcash-quality-assurance-manager-236265",
+          "jiraKey": "JA-8",
+          "level": "required",
+          "evidence": "В объявлении это указано как обязательно: FinTech-домен."
+        },
+        {
+          "id": "zeely-senior-manual-qa-339880",
+          "jiraKey": "JA-92",
+          "level": "required",
+          "evidence": "В объявлении это указано как обязательно: FinTech-домен."
+        },
+        {
+          "id": "inscale-ja118",
+          "jiraKey": "JA-118",
+          "level": "mentioned",
+          "evidence": "Навык или инструмент упомянут в описании; обязательность отдельно не обозначена."
+        }
+      ],
+      "sourceCount": 5,
+      "requiredCount": 3,
+      "preferredCount": 0,
+      "mentionedCount": 2
+    },
+    {
       "id": "gitlab_ci",
       "name": "GitLab CI",
       "category": "delivery",
@@ -20686,42 +20737,6 @@
       "sourceCount": 4,
       "requiredCount": 2,
       "preferredCount": 1,
-      "mentionedCount": 1
-    },
-    {
-      "id": "fintech",
-      "name": "FinTech-домен",
-      "category": "domains",
-      "description": "",
-      "sources": [
-        {
-          "id": "gr8-tech-ja182",
-          "jiraKey": "JA-182",
-          "level": "required",
-          "evidence": "Нужен опыт ручного тестирования в FinTech от трёх лет."
-        },
-        {
-          "id": "vexcash-quality-assurance-manager-236265",
-          "jiraKey": "JA-8",
-          "level": "required",
-          "evidence": "В объявлении это указано как обязательно: FinTech-домен."
-        },
-        {
-          "id": "zeely-senior-manual-qa-339880",
-          "jiraKey": "JA-92",
-          "level": "required",
-          "evidence": "В объявлении это указано как обязательно: FinTech-домен."
-        },
-        {
-          "id": "inscale-ja118",
-          "jiraKey": "JA-118",
-          "level": "mentioned",
-          "evidence": "Навык или инструмент упомянут в описании; обязательность отдельно не обозначена."
-        }
-      ],
-      "sourceCount": 4,
-      "requiredCount": 3,
-      "preferredCount": 0,
       "mentionedCount": 1
     },
     {
