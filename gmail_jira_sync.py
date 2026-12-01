@@ -67,6 +67,10 @@ DJINNI_GMAIL_QUERY_TERMS = (
     ' OR "дякуємо за відгук" OR "тестове завдання" OR "запрошуємо"'
     ' OR "не підійшли" OR "пропонуємо"))'
 )
+LINKEDIN_DIRECT_REPLY_SENDERS = {
+    "inmail-hit-reply@linkedin.com",
+    "hit-reply@linkedin.com",
+}
 LINKEDIN_MESSAGE_SENDERS = {
     "messages-noreply@linkedin.com",
     "inmail-hit-reply@linkedin.com",
@@ -92,6 +96,17 @@ LINKEDIN_SPAM_OR_NOISE_PATTERNS = (
     r"\bhappy birthday\b",
     r"\btop job picks\b",
     r"\bjobs you may be interested in\b",
+    r"\bhiring trends for\b",
+    r"\bcompanies with the most job openings\b",
+    r"\bpeople with similar roles applied to\b",
+    r"\bwould like a second opinion\b",
+    r"\bcollaborative articles?\b",
+    r"\bcommented on your\b",
+    r"\breacted to your\b",
+    r"\bliked your\b",
+    r"\bmentioned you in\b",
+    r"\bpeople you may know\b",
+    r"\bsee who(?:'s| is) hiring\b",
 )
 
 REJECTION_PATTERNS = (
@@ -813,31 +828,34 @@ def sender_display_name(header_value: str) -> str:
     return cleaned or addr
 
 
+def _is_linkedin_person_sender(from_header: str) -> bool:
+    """Return True when the From display name identifies a person messaging via LinkedIn."""
+    display_name = parseaddr(from_header or "")[0].strip(" \"'")
+    if not re.search(r"(?:\bvia\s+linkedin|\(linkedin\))\s*$", display_name, re.IGNORECASE):
+        return False
+    return normalize(sender_display_name(from_header)) not in {"", "linkedin"}
+
+
 def linkedin_email_kind(message: dict[str, Any], headers: dict[str, str], subject: str, body: str) -> str:
     labels = {str(label).upper() for label in message.get("labelIds", []) or []}
-    from_addrs = sender_addresses(headers.get("from", ""))
+    from_header = headers.get("from", "")
+    from_addrs = sender_addresses(from_header)
     to_addrs = sender_addresses(headers.get("to", ""))
     combined = f"{subject}\n{body}"
     inline_combined = _normalize_for_pattern(combined)
 
-    if "SENT" in labels and (to_addrs & {"inmail-hit-reply@linkedin.com", "hit-reply@linkedin.com"}):
+    if "SENT" in labels and (to_addrs & LINKEDIN_DIRECT_REPLY_SENDERS):
         return "reply_sent"
 
-    is_from_linkedin_msg = bool(from_addrs & LINKEDIN_MESSAGE_SENDERS)
     is_from_linkedin_domain = any(addr.endswith("@linkedin.com") or addr.endswith(".linkedin.com") for addr in from_addrs)
-    is_msg_phrase = bool(
-        re.search(
-            r"\b(?:sent you an inmail|sent you a message|new message from|replied to your message|new inmail)\b",
-            inline_combined,
-            re.IGNORECASE,
-        )
-    )
-    if is_from_linkedin_msg or (is_from_linkedin_domain and is_msg_phrase):
-        if has_pattern(combined, LINKEDIN_SPAM_OR_NOISE_PATTERNS):
-            return "noise"
-        return "inmail" if "inmail" in f"{headers.get('from', '')}\n{inline_combined}".lower() else "message"
+    if not is_from_linkedin_domain:
+        return ""
 
-    if is_from_linkedin_domain and re.search(r"\b(?:your application was sent|you applied (?:for|to))\b", inline_combined, re.IGNORECASE):
+    is_noise = has_pattern(combined, LINKEDIN_SPAM_OR_NOISE_PATTERNS) or has_pattern(
+        inline_combined, LINKEDIN_SPAM_OR_NOISE_PATTERNS
+    )
+
+    if re.search(r"\b(?:your application was sent|you applied (?:for|to))\b", inline_combined, re.IGNORECASE):
         return "easy_apply"
 
     # LinkedIn application-update emails (rejections, status changes) arrive
@@ -852,17 +870,32 @@ def linkedin_email_kind(message: dict[str, Any], headers: dict[str, str], subjec
         )
     )
     if is_from_linkedin_jobs:
-        if not has_app_phrase and has_pattern(combined, LINKEDIN_SPAM_OR_NOISE_PATTERNS):
-            return "noise"
-        return "application_update"
-    if is_from_linkedin_domain and re.search(
-        r"\b(?:your application to\b|your update from\b)",
-        inline_combined,
-        re.IGNORECASE,
-    ):
+        if has_app_phrase:
+            return "application_update"
+        return "noise" if is_noise else ""
+    if re.search(r"\b(?:your application to\b|your update from\b)", inline_combined, re.IGNORECASE):
         return "application_update"
 
-    return ""
+    is_from_direct_reply = bool(from_addrs & LINKEDIN_DIRECT_REPLY_SENDERS)
+    is_from_msg_sender = bool(from_addrs & LINKEDIN_MESSAGE_SENDERS)
+    is_msg_phrase = bool(
+        re.search(
+            r"\b(?:"
+            r"sent you an inmail|sent you a message|new messages? from|"
+            r"replied to your message|new inmail|"
+            r"(?:you (?:have|got|received)|have) (?:a|an|\d+) (?:new|unread) messages?|"
+            r"unread messages? from"
+            r")\b",
+            inline_combined,
+            re.IGNORECASE,
+        )
+    )
+    if is_from_direct_reply or (is_from_msg_sender and _is_linkedin_person_sender(from_header)) or is_msg_phrase:
+        if is_noise:
+            return "noise"
+        return "inmail" if "inmail" in f"{from_header}\n{inline_combined}".lower() else "message"
+
+    return "noise" if is_noise else ""
 
 
 DJINNI_RECRUITER_SUBJECT_RE = re.compile(
@@ -929,6 +962,10 @@ def is_ignored_message(
         return True
     if linkedin_kind in {"easy_apply", "application_update"}:
         return False
+    # LinkedIn sends marketing/digest/feed notifications from messages-noreply;
+    # only verified message, InMail, or application kinds may proceed.
+    if (sender_addresses(headers.get("from", "")) & LINKEDIN_MESSAGE_SENDERS) and not linkedin_kind:
+        return True
     # Gmail sometimes places transactional ATS receipts in Promotions. Only
     # bypass that category when the body explicitly confirms receipt; a generic
     # "thank you for applying" promotion remains ignored.

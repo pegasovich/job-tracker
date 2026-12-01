@@ -1693,6 +1693,106 @@ def test_linkedin_application_update_handles_promotions_label_wrapped_lines_and_
     assert sync.email_match_data(promo_digest)["event"] is None
 
 
+def test_linkedin_marketing_trends_articles_and_hiring_digests_are_ignored():
+    hiring_trends = {
+        "id": "msg-li-trends-1",
+        "threadId": "thr-li-trends-1",
+        "labelIds": ["INBOX", "CATEGORY_SOCIAL"],
+        "payload": {
+            "headers": [
+                {"name": "From", "value": "LinkedIn <messages-noreply@linkedin.com>"},
+                {"name": "Subject", "value": "Software Test Engineer: Medtronic and Creditsafe Group are hiring"},
+            ],
+            "mimeType": "text/plain",
+            "body": {
+                "data": _b64(
+                    "Hiring trends for Software Test Engineer roles\n"
+                    "+60% New job openings in the Ireland in the past week\n"
+                    "Companies with the most job openings in your role\n"
+                    "Medtronic\nCreditsafe Group\n"
+                    "People with similar roles applied to these jobs"
+                )
+            },
+        },
+    }
+    trends_data = sync.email_match_data(hiring_trends)
+    assert trends_data["linkedin_kind"] == "noise"
+    assert trends_data["event"] is None
+
+    second_opinion = {
+        "id": "msg-li-article-1",
+        "threadId": "thr-li-article-1",
+        "labelIds": ["INBOX"],
+        "payload": {
+            "headers": [
+                {"name": "From", "value": "LinkedIn <messages-noreply@linkedin.com>"},
+                {"name": "Subject", "value": "Maksym Lynnyk would like a second opinion 😬"},
+            ],
+            "mimeType": "text/plain",
+            "body": {"data": _b64("Contribute to this collaborative article on QA automation.")},
+        },
+    }
+    assert sync.email_match_data(second_opinion)["event"] is None
+
+    network_hiring_digest = {
+        "id": "msg-li-digest-hiring-1",
+        "threadId": "thr-li-digest-hiring-1",
+        "labelIds": ["INBOX"],
+        "payload": {
+            "headers": [
+                {"name": "From", "value": "LinkedIn <messages-noreply@linkedin.com>"},
+                {"name": "Subject", "value": "Viktoriia Tachyilova and Artem Bykovets are hiring"},
+            ],
+            "mimeType": "text/plain",
+            "body": {"data": _b64("Intellias connections are hiring. Prepare for your next interview availability check.")},
+        },
+    }
+    assert sync.email_match_data(network_hiring_digest)["event"] is None
+
+    # Real recruiter DM via messages-noreply@linkedin.com still works even with a custom subject
+    real_dm = {
+        "id": "msg-li-real-dm-1",
+        "threadId": "thr-li-real-dm-1",
+        "labelIds": ["INBOX", "CATEGORY_SOCIAL"],
+        "payload": {
+            "headers": [
+                {"name": "From", "value": '"Vinayak Soni via LinkedIn" <messages-noreply@linkedin.com>'},
+                {"name": "Subject", "value": "Opportunity - Automation Engineer | QA Test Automation : Remote"},
+            ],
+            "mimeType": "text/plain",
+            "body": {"data": _b64("Hi Oleg, we are hiring for a remote SDET role. Are you open to chat?")},
+        },
+    }
+    dm_data = sync.email_match_data(real_dm)
+    assert dm_data["event"] is not None
+    assert dm_data["event"].target_status == "Screening"
+    assert dm_data["is_linkedin_message"] is True
+    assert dm_data["recruiter"] == "Vinayak Soni"
+
+    # Unread message digest with HTML-only message phrase falls back to text/html and is captured
+    digest_dm = {
+        "id": "msg-li-digest-dm-1",
+        "threadId": "thr-li-digest-dm-1",
+        "labelIds": ["INBOX", "CATEGORY_SOCIAL"],
+        "payload": {
+            "headers": [
+                {"name": "From", "value": "LinkedIn <messaging-digest-noreply@linkedin.com>"},
+                {"name": "Subject", "value": "You have 1 unread message"},
+            ],
+            "mimeType": "multipart/alternative",
+            "parts": [
+                {"mimeType": "text/plain", "body": {"data": _b64("View on LinkedIn")}},
+                {"mimeType": "text/html", "body": {"data": _b64("<p>Jane Doe sent you a message about QA Engineer.</p>")}},
+            ],
+        },
+    }
+    digest_data = sync.email_match_data(digest_dm)
+    assert digest_data["event"] is not None
+    assert digest_data["event"].target_status == "Screening"
+    assert digest_data["is_linkedin_message"] is True
+
+
+
 
 
 
