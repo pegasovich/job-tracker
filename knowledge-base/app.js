@@ -28,6 +28,8 @@
   const levelNames = { required: "Обязательно", preferred: "Желательно", mentioned: "Упомянуто" };
 
   const canvas = document.querySelector("#graph-canvas");
+  const graphPanel = document.querySelector(".graph-panel");
+  const graphStage = document.querySelector("#graph-stage");
   const ctx = canvas.getContext("2d");
   const search = document.querySelector("#search");
   const categoryFilters = document.querySelector("#category-filters");
@@ -152,6 +154,10 @@
     return { nodes, links };
   }
 
+  function viewportScale(width, height) {
+    return Math.max(0.85, Math.min(width / 520, height / 410));
+  }
+
   function project(node, width, height) {
     const cy = Math.cos(yaw), sy = Math.sin(yaw);
     const cp = Math.cos(pitch), sp = Math.sin(pitch);
@@ -160,10 +166,12 @@
     const ry = node.y * cp - rz * sp;
     const z = node.y * sp + rz * cp;
     const perspective = 460 / (460 + z);
+    const fitScale = viewportScale(width, height);
+    const totalScale = perspective * fitScale * zoom;
     return {
-      x: width / 2 + rx * perspective * zoom,
-      y: height / 2 + ry * perspective * zoom,
-      scale: perspective * zoom,
+      x: width / 2 + rx * totalScale,
+      y: height / 2 + ry * totalScale,
+      scale: totalScale,
       perspectiveScale: perspective,
       z,
     };
@@ -229,14 +237,14 @@
 
       const showLabel = selected || hovered || node.type === "category" || (node.type === "skill" && topSkillIds.has(node.id));
       if (showLabel) {
-        const labelScale = Math.min(1.7, Math.sqrt(zoom));
+        const labelScale = Math.min(1.65, Math.sqrt(Math.max(1, scale)));
         const labelSize = node.type === "source" ? 9 : 10;
         const labelFont = node.type === "source" || node.type === "category" ? "'DM Mono', monospace" : "'DM Sans', sans-serif";
         ctx.font = `${Math.round(labelSize * labelScale)}px ${labelFont}`;
         ctx.textAlign = "center";
         ctx.textBaseline = "top";
         ctx.fillStyle = node.type === "category" ? "rgba(218,224,242,.70)" : node.type === "source" ? "rgba(255,194,143,.88)" : "rgba(234,239,250,.91)";
-        ctx.fillText(node.label, x, y + radius + 5, 120 * labelScale);
+        ctx.fillText(node.label, x, y + radius + 5, 130 * labelScale);
       }
     }
     document.querySelector("#visible-count").textContent = String(skills.length);
@@ -474,11 +482,25 @@
     setZoom(zoom * (event.deltaY < 0 ? ZOOM_STEP : 1 / ZOOM_STEP));
   }, { passive: false });
 
+  const fullscreenButton = document.querySelector("#toggle-fullscreen");
+  function setFullscreen(enabled) {
+    if (!graphPanel) return;
+    graphPanel.classList.toggle("is-fullscreen", enabled);
+    if (fullscreenButton) {
+      fullscreenButton.setAttribute("aria-pressed", String(enabled));
+      fullscreenButton.title = enabled ? "Свернуть (Esc)" : "На весь экран (F)";
+    }
+    refreshView();
+  }
+
   document.querySelector("#graph-tab").addEventListener("click", () => setView("graph"));
   document.querySelector("#list-tab").addEventListener("click", () => setView("list"));
   document.querySelector("#zoom-in").addEventListener("click", () => setZoom(zoom * ZOOM_STEP));
   document.querySelector("#zoom-out").addEventListener("click", () => setZoom(zoom / ZOOM_STEP));
   document.querySelector("#reset-view").addEventListener("click", () => { yaw = -.36; pitch = .18; setZoom(1); });
+  if (fullscreenButton) {
+    fullscreenButton.addEventListener("click", () => setFullscreen(!graphPanel.classList.contains("is-fullscreen")));
+  }
   document.querySelector("#import-button").addEventListener("click", () => importFile.click());
   document.querySelector("#empty-import").addEventListener("click", () => importFile.click());
   importFile.addEventListener("change", async () => {
@@ -491,9 +513,18 @@
   search.addEventListener("input", refreshView);
   document.querySelectorAll(".check-row input").forEach((input) => input.addEventListener("change", refreshView));
   window.addEventListener("resize", refreshView);
+  if (typeof ResizeObserver === "function" && graphStage) {
+    new ResizeObserver(() => refreshView()).observe(graphStage);
+  }
   window.addEventListener("keydown", (event) => {
     if (event.key === "/" && document.activeElement !== search) { event.preventDefault(); search.focus(); }
-    if (event.key === "Escape" && document.activeElement === search) { search.value = ""; refreshView(); }
+    if ((event.key === "f" || event.key === "F") && document.activeElement !== search && !event.ctrlKey && !event.metaKey) {
+      setFullscreen(!graphPanel.classList.contains("is-fullscreen"));
+    }
+    if (event.key === "Escape") {
+      if (document.activeElement === search) { search.value = ""; refreshView(); }
+      else if (graphPanel?.classList.contains("is-fullscreen")) { setFullscreen(false); }
+    }
   });
 
   fetch("./data/graph.json", { cache: "no-store" })

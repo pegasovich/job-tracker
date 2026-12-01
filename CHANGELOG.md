@@ -11,6 +11,7 @@ Notable project changes are recorded here.
 
 ### Added
 
+- Make `QA Skills Atlas` (`knowledge-base/`) fill wide/large monitors automatically (fluid full-width/full-height workspace and `viewportScale` 3D auto-fit projection) and add a **⛶** (`F` / `Esc`) fullscreen graph panel toggle.
 - Automate `knowledge-base/data/graph.json` updates in `.github/workflows/tracker_cron.yml` (`sync-knowledge-base` job after `gmail-jira-sync` and `track-jobs`, caching `job_descriptions.db` privately via `actions/cache`, seeding from existing `graph.json`, preserving curated entries and skipping no-op commits when graph content is unchanged).
 - Add local job description archival (`description_archive.py`, wired into `main.py` delivery) and automated Jira/Telegram/DB knowledge-base sync (`knowledge-base/sync_vacancies.py`, `knowledge-base/skill_taxonomy.py`) to capture full posting texts outside `jobs_seen.db`, match `JA` Jira cards with `jobs_seen.db` and Telegram Desktop `result.json` exports, normalize QA/SDET requirements via a canonical alias catalog (rule-based or optional `--use-gemini`), and rebuild `graph.json` (`tests/test_description_archive.py`, `tests/test_knowledge_base.py`).
 - Add a local-only web viewer for a source-linked QA/SDET candidate knowledge graph, with interactive 3D exploration, frequency and requirement filters, canonical URL merging and verified cross-post grouping that preserves all posting/Jira links, and private generated data kept out of Git (`knowledge-base/`).
