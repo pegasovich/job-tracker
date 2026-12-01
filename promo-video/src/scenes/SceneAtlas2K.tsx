@@ -62,7 +62,7 @@ export const SceneAtlas2K: React.FC = () => {
         </div>
 
         <div style={{display: 'flex', gap: 14, fontFamily: THEME.mono, fontSize: 14}}>
-          <span style={{color: THEME.mint}}>80 Vacancies · 242 Requirements</span>
+          <span style={{color: THEME.mint}}>80 Vacancies · 232 Requirements</span>
           <span style={{color: THEME.soft}}>dedupeKey · Evidence-Linked</span>
         </div>
       </div>

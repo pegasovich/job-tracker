@@ -203,12 +203,10 @@ const ChalkArrow: React.FC<ChalkArrowProps> = ({
 
 export type Scene0ChalkboardProps = {
   highlightStep?: 1 | 2 | 3 | 4 | 5 | 6 | 7;
-  prevStep?: 1 | 2 | 3 | 4 | 5 | 6 | 7;
 };
 
 export const Scene0Chalkboard: React.FC<Scene0ChalkboardProps> = ({
   highlightStep,
-  prevStep,
 }) => {
   const frame = useCurrentFrame();
   const {fps} = useVideoConfig();
@@ -220,12 +218,7 @@ export const Scene0Chalkboard: React.FC<Scene0ChalkboardProps> = ({
     : interpolate(frame, [8, 32], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
   const sealSpring = isPointerMode ? 1 : spring({frame: frame - 195, fps, config: {damping: 14}});
 
-  // Pointer tip animation
   const target = highlightStep ? STEP_COORDS[highlightStep] : undefined;
-  const origin = prevStep ? STEP_COORDS[prevStep] : {cx: 940, cy: 920};
-  const moveSpring = spring({frame, fps, config: {damping: 15, stiffness: 110}});
-  const tipX = target ? interpolate(moveSpring, [0, 1], [origin.cx, target.cx + 120]) : 0;
-  const tipY = target ? interpolate(moveSpring, [0, 1], [origin.cy, target.cy + 36]) : 0;
 
   return (
     <AbsoluteFill
@@ -556,32 +549,6 @@ export const Scene0Chalkboard: React.FC<Scene0ChalkboardProps> = ({
             instantDraw={isPointerMode}
             dimmed={isPointerMode}
           />
-
-          {/* Wooden Teacher's Pointer Stick */}
-          {target && (
-            <g>
-              <circle cx={tipX} cy={tipY} r={18} fill={target.color} fillOpacity={0.22} />
-              <circle cx={tipX} cy={tipY} r={7} fill={target.color} />
-              <line
-                x1={tipX}
-                y1={tipY}
-                x2={tipX + 240}
-                y2={tipY + 340}
-                stroke="#d6a76c"
-                strokeWidth={9}
-                strokeLinecap="round"
-              />
-              <line
-                x1={tipX + 2}
-                y1={tipY + 3}
-                x2={tipX + 240}
-                y2={tipY + 340}
-                stroke="#8e6233"
-                strokeWidth={3}
-                strokeLinecap="round"
-              />
-            </g>
-          )}
         </svg>
 
         <div

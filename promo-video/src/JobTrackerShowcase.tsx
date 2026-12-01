@@ -15,37 +15,45 @@ import {THEME} from './theme';
 
 export const TRANSITION_FRAMES = 12;
 
-// Exact 1x real-time durations at 30fps for OBS recordings:
-// Telegram: 26.42s = 793f | Jira: 64.12s = 1924f | GitHub Actions: 99.12s = 2974f
+// Exact 1x real-time durations at 30fps for remade OBS recordings:
+// GitHub Actions: 99.83s = 2995f | Telegram: 44.95s = 1349f | Chrome Extension: 31.00s = 930f | Jira: 43.30s = 1299f
 const DURATIONS = [
   255,  // 0: Chalkboard full workflow draw (8.5s)
-  54,   // 1: Pointer -> Step 1 (1.8s)
+  54,   // 1: Highlight -> Step 1 (1.8s)
   330,  // 2: Live 20-source search (11.0s)
-  54,   // 3: Pointer -> Step 2 (1.8s)
-  255,  // 4: 4-Stage filter funnel (8.5s)
-  54,   // 5: Pointer -> Step 3 (1.8s)
-  793,  // 6: Real Telegram OBS recording @ 1x (26.4s)
-  195,  // 7: Animated Telegram card anatomy (6.5s)
-  54,   // 8: Pointer -> Step 4 (1.8s)
-  240,  // 9: Chrome Extension MV3 animation (8.0s)
-  54,   // 10: Pointer -> Step 5 (1.8s)
-  1924, // 11: Real Jira OBS recording @ 1x (64.1s)
-  54,   // 12: Pointer -> Step 6 (1.8s)
-  210,  // 13: Dedicated 2K 3D QA Skills Atlas (7.0s)
-  54,   // 14: Pointer -> Step 7 (1.8s)
-  2974, // 15: Real GitHub Actions OBS recording @ 1x (99.1s)
+  2995, // 3: Real GitHub Actions OBS recording @ 1x immediately after source scan (99.83s)
+  54,   // 4: Highlight -> Step 2 (1.8s)
+  255,  // 5: 4-Stage filter funnel (8.5s)
+  54,   // 6: Highlight -> Step 3 (1.8s)
+  1349, // 7: Real Telegram OBS recording @ 1x (44.95s)
+  195,  // 8: Animated Telegram card anatomy (6.5s)
+  54,   // 9: Highlight -> Step 4 (1.8s)
+  930,  // 10: Real Chrome Extension OBS recording @ 1x (31.00s)
+  240,  // 11: Chrome Extension MV3 animation (8.0s)
+  54,   // 12: Highlight -> Step 5 (1.8s)
+  1299, // 13: Real Jira OBS recording @ 1x (43.30s)
+  54,   // 14: Highlight -> Step 6 (1.8s)
+  210,  // 15: Dedicated 2K 3D QA Skills Atlas (7.0s)
   180,  // 16: CI/CD & Quality Gate Outro (6.0s)
 ] as const;
 
+const getSceneStartFrame = (sceneIndex: number): number => {
+  let frame = 0;
+  for (let i = 0; i < sceneIndex; i++) {
+    frame += DURATIONS[i] - TRANSITION_FRAMES;
+  }
+  return frame;
+};
+
 export const VOICEOVER_CUES = [
   {file: 'voice/00-intro.mp3', fromFrame: 5},
-  {file: 'voice/01-sources.mp3', fromFrame: 243},
-  {file: 'voice/02-filters.mp3', fromFrame: 603},
-  {file: 'voice/03-telegram.mp3', fromFrame: 888},
-  {file: 'voice/04-extension.mp3', fromFrame: 1894},
-  {file: 'voice/05-jira.mp3', fromFrame: 2164},
-  {file: 'voice/06-atlas.mp3', fromFrame: 4118},
-  {file: 'voice/07-github.mp3', fromFrame: 4358},
+  {file: 'voice/01-sources.mp3', fromFrame: getSceneStartFrame(1)},
+  {file: 'voice/07-github.mp3', fromFrame: getSceneStartFrame(3)},
+  {file: 'voice/02-filters.mp3', fromFrame: getSceneStartFrame(4)},
+  {file: 'voice/03-telegram.mp3', fromFrame: getSceneStartFrame(6)},
+  {file: 'voice/04-extension.mp3', fromFrame: getSceneStartFrame(9)},
+  {file: 'voice/05-jira.mp3', fromFrame: getSceneStartFrame(12)},
+  {file: 'voice/06-atlas.mp3', fromFrame: getSceneStartFrame(14)},
 ] as const;
 
 export const TOTAL_DURATION_FRAMES =
@@ -79,29 +87,39 @@ export const JobTrackerShowcase: React.FC = () => {
         <TransitionSeries.Transition presentation={fade()} timing={t} />
 
         <TransitionSeries.Sequence durationInFrames={DURATIONS[3]}>
-          <Scale1080p>
-            <Scene0Chalkboard highlightStep={2} prevStep={1} />
-          </Scale1080p>
+          <SceneFullVideo
+            src="private/Github_2026-12-01 16-10-53.mp4"
+            badge="07 // GITHUB ACTIONS 24/7"
+            title="tracker_cron.yml Live Cloud Run (Real Recording)"
+            accentColor={THEME.violet}
+          />
         </TransitionSeries.Sequence>
         <TransitionSeries.Transition presentation={fade()} timing={t} />
 
         <TransitionSeries.Sequence durationInFrames={DURATIONS[4]}>
           <Scale1080p>
-            <Scene3Pipeline />
+            <Scene0Chalkboard highlightStep={2} />
           </Scale1080p>
         </TransitionSeries.Sequence>
         <TransitionSeries.Transition presentation={fade()} timing={t} />
 
         <TransitionSeries.Sequence durationInFrames={DURATIONS[5]}>
           <Scale1080p>
-            <Scene0Chalkboard highlightStep={3} prevStep={2} />
+            <Scene3Pipeline />
           </Scale1080p>
         </TransitionSeries.Sequence>
         <TransitionSeries.Transition presentation={fade()} timing={t} />
 
         <TransitionSeries.Sequence durationInFrames={DURATIONS[6]}>
+          <Scale1080p>
+            <Scene0Chalkboard highlightStep={3} />
+          </Scale1080p>
+        </TransitionSeries.Sequence>
+        <TransitionSeries.Transition presentation={fade()} timing={t} />
+
+        <TransitionSeries.Sequence durationInFrames={DURATIONS[7]}>
           <SceneFullVideo
-            src="private/2026-12-01 13-39-56.mp4"
+            src="private/telegram_2026-12-01 15-38-40.mp4"
             badge="03 // TELEGRAM BOT FEED"
             title="Live Delivered Alerts (Real Recording)"
             accentColor={THEME.mint}
@@ -109,37 +127,47 @@ export const JobTrackerShowcase: React.FC = () => {
         </TransitionSeries.Sequence>
         <TransitionSeries.Transition presentation={fade()} timing={t} />
 
-        <TransitionSeries.Sequence durationInFrames={DURATIONS[7]}>
+        <TransitionSeries.Sequence durationInFrames={DURATIONS[8]}>
           <Scale1080p>
             <SceneTelegramCards />
           </Scale1080p>
         </TransitionSeries.Sequence>
         <TransitionSeries.Transition presentation={fade()} timing={t} />
 
-        <TransitionSeries.Sequence durationInFrames={DURATIONS[8]}>
+        <TransitionSeries.Sequence durationInFrames={DURATIONS[9]}>
           <Scale1080p>
-            <Scene0Chalkboard highlightStep={4} prevStep={3} />
+            <Scene0Chalkboard highlightStep={4} />
           </Scale1080p>
         </TransitionSeries.Sequence>
         <TransitionSeries.Transition presentation={fade()} timing={t} />
 
-        <TransitionSeries.Sequence durationInFrames={DURATIONS[9]}>
+        <TransitionSeries.Sequence durationInFrames={DURATIONS[10]}>
+          <SceneFullVideo
+            src="private/chrome-extension_2026-12-01 16-24-46.mp4"
+            badge="04 // CHROME EXTENSION (MV3)"
+            title="AI Cover Letters & Universal Autofill (Real Recording)"
+            accentColor={THEME.orange}
+          />
+        </TransitionSeries.Sequence>
+        <TransitionSeries.Transition presentation={fade()} timing={t} />
+
+        <TransitionSeries.Sequence durationInFrames={DURATIONS[11]}>
           <Scale1080p>
             <Scene5Extension />
           </Scale1080p>
         </TransitionSeries.Sequence>
         <TransitionSeries.Transition presentation={fade()} timing={t} />
 
-        <TransitionSeries.Sequence durationInFrames={DURATIONS[10]}>
+        <TransitionSeries.Sequence durationInFrames={DURATIONS[12]}>
           <Scale1080p>
-            <Scene0Chalkboard highlightStep={5} prevStep={4} />
+            <Scene0Chalkboard highlightStep={5} />
           </Scale1080p>
         </TransitionSeries.Sequence>
         <TransitionSeries.Transition presentation={fade()} timing={t} />
 
-        <TransitionSeries.Sequence durationInFrames={DURATIONS[11]}>
+        <TransitionSeries.Sequence durationInFrames={DURATIONS[13]}>
           <SceneFullVideo
-            src="private/2026-12-01 13-43-46.mp4"
+            src="private/Jira 2026-12-01 16-01-45.mp4"
             badge="05 // GMAIL → JIRA SYNC"
             title="Automated Jira Project JA & PDF Proof (Real Recording)"
             accentColor={THEME.blue}
@@ -147,32 +175,15 @@ export const JobTrackerShowcase: React.FC = () => {
         </TransitionSeries.Sequence>
         <TransitionSeries.Transition presentation={fade()} timing={t} />
 
-        <TransitionSeries.Sequence durationInFrames={DURATIONS[12]}>
-          <Scale1080p>
-            <Scene0Chalkboard highlightStep={6} prevStep={5} />
-          </Scale1080p>
-        </TransitionSeries.Sequence>
-        <TransitionSeries.Transition presentation={fade()} timing={t} />
-
-        <TransitionSeries.Sequence durationInFrames={DURATIONS[13]}>
-          <SceneAtlas2K />
-        </TransitionSeries.Sequence>
-        <TransitionSeries.Transition presentation={fade()} timing={t} />
-
         <TransitionSeries.Sequence durationInFrames={DURATIONS[14]}>
           <Scale1080p>
-            <Scene0Chalkboard highlightStep={7} prevStep={6} />
+            <Scene0Chalkboard highlightStep={6} />
           </Scale1080p>
         </TransitionSeries.Sequence>
         <TransitionSeries.Transition presentation={fade()} timing={t} />
 
         <TransitionSeries.Sequence durationInFrames={DURATIONS[15]}>
-          <SceneFullVideo
-            src="private/2026-12-01 13-49-33.mp4"
-            badge="07 // GITHUB ACTIONS 24/7"
-            title="tracker_cron.yml Live Cloud Run (Real Recording)"
-            accentColor={THEME.violet}
-          />
+          <SceneAtlas2K />
         </TransitionSeries.Sequence>
         <TransitionSeries.Transition presentation={fade()} timing={t} />
 

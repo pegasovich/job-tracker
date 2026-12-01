@@ -7,7 +7,10 @@
     "dev": "remotion studio",
     "typecheck": "tsc --noEmit",
     "build": "remotion render src/index.ts JobTrackerShowcase out/job-tracker-showcase.mp4",
-    "render": "remotion render src/index.ts JobTrackerShowcase out/job-tracker-showcase.mp4 --codec=h264 --crf=14",
+    "render": "remotion render src/index.ts JobTrackerShowcase out/job-tracker-showcase.mp4 --scale=0.5 --codec=h264 --crf=20",
+    "render:720p": "remotion render src/index.ts JobTrackerShowcase out/job-tracker-showcase-720p.mp4 --scale=0.5 --codec=h264 --crf=20",
+    "render:1080p": "remotion render src/index.ts JobTrackerShowcase out/job-tracker-showcase-1080p.mp4 --scale=0.75 --codec=h264 --crf=14",
+    "render:1440p": "remotion render src/index.ts JobTrackerShowcase out/job-tracker-showcase.mp4 --codec=h264 --crf=14",
     "still": "remotion still src/index.ts JobTrackerShowcase out/preview.png --frame=90"
   },
   "dependencies": {
