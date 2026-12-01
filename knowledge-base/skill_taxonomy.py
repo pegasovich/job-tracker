@@ -405,7 +405,7 @@ def build_gemini_extraction_prompt(title: str, company: str, text: str) -> str:
         f"{catalog_lines}.\n"
         "4. Valid categories are ONLY: testing, automation, languages, api_data, delivery, domains, collaboration, other.\n"
         "5. Valid levels are ONLY: required, preferred, mentioned (use mentioned when priority is unclear).\n"
-        "6. For evidence, provide a short factual paraphrase or quote from the posting (max 180 chars).\n"
+        "6. For evidence, provide a short factual paraphrase or quote in English (translate if the posting is in another language, max 180 chars).\n"
         "7. Return ONLY a valid JSON array of objects with keys: id, name, category, level, evidence.\n\n"
         f"Company: {company}\n"
         f"Title: {title}\n"
