@@ -65,6 +65,7 @@ const ChalkBox: React.FC<ChalkBoxProps> = ({
         height={h}
         rx={14}
         fill="rgba(255, 255, 255, 0.025)"
+        fillOpacity={strokeProgress}
         stroke={color}
         strokeWidth={2.6}
         strokeLinecap="round"
@@ -509,32 +510,6 @@ export const Scene0Chalkboard: React.FC = () => {
             100% Automated End-to-End ✓
           </div>
         </div>
-
-        {/* Chalk ledge sticks */}
-        <div
-          style={{
-            position: 'absolute',
-            bottom: 0,
-            left: 140,
-            width: 68,
-            height: 7,
-            borderRadius: '4px 4px 0 0',
-            backgroundColor: '#ecefe6',
-            opacity: 0.8,
-          }}
-        />
-        <div
-          style={{
-            position: 'absolute',
-            bottom: 0,
-            left: 222,
-            width: 52,
-            height: 7,
-            borderRadius: '4px 4px 0 0',
-            backgroundColor: CHALK.mint,
-            opacity: 0.85,
-          }}
-        />
       </div>
     </AbsoluteFill>
   );

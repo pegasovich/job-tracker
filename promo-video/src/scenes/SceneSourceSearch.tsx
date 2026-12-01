@@ -30,9 +30,9 @@ const SOURCES: SourceItem[] = [
     kind: 'screenshot',
     image: 'sources/linkedin.png',
     imageStyle: {
-      objectPosition: '50% 42%',
-      transform: 'scale(1.16)',
-      transformOrigin: '50% 42%',
+      objectFit: 'contain',
+      objectPosition: 'center center',
+      backgroundColor: '#ffffff',
     },
     endpoint: 'linkedin.com/jobs-guest/jobs/api/...',
     query: 'Ireland / EU / Worldwide · Runs Last',
