@@ -104,6 +104,9 @@ pytest --cov=. --cov-report=term-missing
 # Run Chrome extension tests (requires Node.js 22+)
 node --test chrome-extension/tests/*.test.js
 
+# Type-check & render Remotion promo video (use npm.cmd / npx.cmd on restricted PowerShell)
+cd promo-video && npm run typecheck && npm run render
+
 # Inspect seen jobs database
 python view_db.py --limit 20
 python view_db.py --search "Ireland"
@@ -122,7 +125,7 @@ python main.py --test --dry-run
   3. **Review agent instructions:** inspect `AGENTS.md` for every fix and update it whenever the fix changes behavior, architecture, invariants, setup, commands, tests, or the handoff another agent needs. Keep it actionable and never include credentials, tokens, OAuth files, or private email contents.
 - Include any required documentation and `AGENTS.md` updates in the same commit as the implementation. If a reviewed description or instruction is still accurate and needs no edit, verify that explicitly before closing; summarize the review in the handoff.
 - Before committing/pushing, run `git fetch origin` and fast-forward (`git merge --ff-only origin/main`) so automated `jobs_seen.db` commits from `tracker_cron.yml` do not cause push conflicts; stage only the intended project files explicitly.
-- For Python changes, run `pytest -q`; if `chrome-extension/` changed, also run `node --test chrome-extension/tests/universal-autofill.test.js`. Do not report completion until required checks pass and the remote push is confirmed.
+- For Python changes, run `pytest -q`; if `chrome-extension/` changed, also run `node --test chrome-extension/tests/universal-autofill.test.js`. If `promo-video/` changed, run `npm run typecheck` (`npm.cmd run typecheck` on restricted Windows PowerShell) inside `promo-video/` and verify `node_modules/` + `promo-video/out/` stay untracked. Do not report completion until required checks pass and the remote push is confirmed.
 
 ---
 
@@ -132,6 +135,10 @@ python main.py --test --dry-run
   1. `git fetch origin && git merge --ff-only origin/main` (always pull before work because `tracker_cron.yml` updates `jobs_seen.db` every ~30 minutes).
   2. Install dev deps (`pip install -r requirements-dev.txt`), optional hash-pinned PDF deps (`pip install --require-hashes --no-deps -r requirements-gmail-sync.txt`), and Node.js 22+ for Chrome extension tests.
   3. Load `chrome-extension/` unpacked in Chrome; extension settings sync with the user's Chrome profile.
+- **Remotion Promo Video (`promo-video/`) Handoff:**
+  - **Primary Windows workstation (already provisioned):** Node.js `v26.14.0` (`OpenJS.NodeJS.LTS` via `winget`), `promo-video/node_modules/`, Remotion's Chromium Headless Shell cache, and `promo-video/out/job-tracker-showcase.mp4` are already installed/rendered. Check `node -v` and `Test-Path promo-video/node_modules` before reinstalling anything; on Windows PowerShell with restricted `.ps1` execution policy, invoke `npm.cmd` and `npx.cmd` (and refresh `$env:Path` from Machine/User registry if needed).
+  - **New/other PC bootstrap:** Check `node -v`; if Node.js is missing on Windows, install `OpenJS.NodeJS.LTS` (`winget install OpenJS.NodeJS.LTS --accept-package-agreements --accept-source-agreements --silent`), run `npm install` inside `promo-video/`, verify with `npm run typecheck`, and render with `npm run render` (Remotion automatically downloads its Chromium Headless Shell and FFmpeg binaries on the first render).
+  - **Transferred `.mp4` & media safety:** `promo-video/node_modules/`, `promo-video/out/`, and `*.mp4` are gitignored. If the user copied `job-tracker-showcase.mp4` or external clips/screenshots/audio from another machine, inspect `promo-video/out/` first before rendering: `promo-video/remotion.config.ts` sets `Config.setOverwriteOutput(true)`, so back up any transferred `.mp4` or pass a distinct output path (or place clips/images/audio in `promo-video/public/` using `staticFile()` when editing them inside Remotion).
 - **Pending user-side security hardening (requires manual account/GitHub UI actions if requested):**
   - `pegasovich/job-tracker` is `PUBLIC`; Actions run logs/summaries are public (keep strict sanitization in `gmail_jira_sync.py`, or switch repo visibility to `Private`).
   - `JIRA_API_TOKEN` is currently an account-level token; prefer an Atlassian Scoped API token or dedicated project-`JA`-only account on next rotation via `configure_github_secrets.py`.
