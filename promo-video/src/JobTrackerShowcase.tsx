@@ -11,7 +11,7 @@ import {Scene6SyncAndAtlas} from './scenes/Scene6SyncAndAtlas';
 import {Scene7Outro} from './scenes/Scene7Outro';
 
 export const TRANSITION_FRAMES = 15;
-export const SCENE_DURATIONS = [255, 330, 255, 300, 240, 300, 210] as const;
+export const SCENE_DURATIONS = [255, 330, 255, 300, 240, 300, 270] as const;
 export const TOTAL_DURATION_FRAMES =
   SCENE_DURATIONS.reduce((a, b) => a + b, 0) -
   (SCENE_DURATIONS.length - 1) * TRANSITION_FRAMES;
