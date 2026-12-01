@@ -2,9 +2,9 @@
 
 Programmatic **Remotion** motion video (`1920x1080 @ 30fps`, `H.264 MP4`) showcasing the full **QA / SDET Remote Job Intelligence Platform**.
 
-## Scenes Included (`52s` total)
-1. **Overview & Pain Points** — Scanner clearing fake-remote, US-only, non-QA noise, and duplicate spam.
-2. **20 Active Providers** — Direct ATS APIs, global/EU boards, curated remote feeds, Irish focus, and LinkedIn 6-slot cloud rotation running last.
+## Scenes Included (`55.5s` total)
+1. **Chalkboard Full Workflow** — Animated chalk diagram drawing all 7 components end-to-end on a dark slate chalkboard.
+2. **Live Multi-Source Search & Tracking** — Real page screenshots for 12 public job boards/ATS portals + 8 live API/RSS scanners with an active search spotlight (`LinkedIn` runs last).
 3. **4-Stage Quality & Geo Funnel** — Live packet simulation through Title Guard, Geo/Workplace, Language/Stop-Patterns, and SQLite idempotency (`jobs_seen.db`).
 4. **Telegram Alert Cards** — Formatted HTML cards with provider badges, extracted salary/B2B day rates, and safe delivery guarantees.
 5. **Manifest V3 Chrome Extension** — Gemini-backed screening answer drafting, deterministic portfolio links, and frame-aware contact autofill (never auto-submits).
