@@ -72,7 +72,12 @@
             <button class="view-tab" id="list-tab" role="tab" aria-selected="false">Список</button>
           </div>
           <div class="graph-actions">
-            <span class="hint"><span class="mouse-icon">✥</span> потяните, чтобы вращать</span>
+            <span class="hint"><span class="mouse-icon">✥</span> колесо — масштаб · потяните — вращение</span>
+            <div class="zoom-controls" role="group" aria-label="Масштаб карты">
+              <button id="zoom-out" class="icon-button zoom-button" type="button" aria-label="Уменьшить масштаб" title="Уменьшить масштаб">−</button>
+              <output id="zoom-level" class="zoom-level" aria-live="polite">100%</output>
+              <button id="zoom-in" class="icon-button zoom-button" type="button" aria-label="Увеличить масштаб" title="Увеличить масштаб">+</button>
+            </div>
             <button id="reset-view" class="icon-button" type="button" aria-label="Сбросить вид" title="Сбросить вид">⟳</button>
           </div>
         </div>

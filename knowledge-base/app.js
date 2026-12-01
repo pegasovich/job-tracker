@@ -37,6 +37,7 @@
   const tooltip = document.querySelector("#graph-tooltip");
   const detailContent = document.querySelector("#detail-content");
   const importFile = document.querySelector("#import-file");
+  const zoomLevel = document.querySelector("#zoom-level");
 
   let graphData = null;
   let activeCategory = "all";
@@ -51,6 +52,9 @@
   let renderedNodes = [];
   let frameHandle = 0;
   let lastDraw = 0;
+  const ZOOM_MIN = 0.55;
+  const ZOOM_MAX = 5;
+  const ZOOM_STEP = 1.15;
 
   const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
@@ -156,7 +160,13 @@
     const ry = node.y * cp - rz * sp;
     const z = node.y * sp + rz * cp;
     const perspective = 460 / (460 + z);
-    return { x: width / 2 + rx * perspective * zoom, y: height / 2 + ry * perspective * zoom, scale: perspective, z };
+    return {
+      x: width / 2 + rx * perspective * zoom,
+      y: height / 2 + ry * perspective * zoom,
+      scale: perspective * zoom,
+      perspectiveScale: perspective,
+      z,
+    };
   }
 
   function draw(now = 0) {
@@ -190,7 +200,7 @@
       ctx.beginPath();
       ctx.moveTo(a.projected.x, a.projected.y);
       ctx.lineTo(b.projected.x, b.projected.y);
-      ctx.strokeStyle = `rgba(${color},${alpha * Math.min(a.projected.scale, b.projected.scale)})`;
+      ctx.strokeStyle = `rgba(${color},${alpha * Math.min(a.projected.perspectiveScale, b.projected.perspectiveScale)})`;
       ctx.lineWidth = link.type === "category" ? 1 : .75;
       ctx.stroke();
     }
@@ -219,11 +229,14 @@
 
       const showLabel = selected || hovered || node.type === "category" || (node.type === "skill" && topSkillIds.has(node.id));
       if (showLabel) {
-        ctx.font = node.type === "category" ? "10px 'DM Mono', monospace" : node.type === "source" ? "9px 'DM Mono', monospace" : "10px 'DM Sans', sans-serif";
+        const labelScale = Math.min(1.7, Math.sqrt(zoom));
+        const labelSize = node.type === "source" ? 9 : 10;
+        const labelFont = node.type === "source" || node.type === "category" ? "'DM Mono', monospace" : "'DM Sans', sans-serif";
+        ctx.font = `${Math.round(labelSize * labelScale)}px ${labelFont}`;
         ctx.textAlign = "center";
         ctx.textBaseline = "top";
         ctx.fillStyle = node.type === "category" ? "rgba(218,224,242,.70)" : node.type === "source" ? "rgba(255,194,143,.88)" : "rgba(234,239,250,.91)";
-        ctx.fillText(node.label, x, y + radius + 5, 120);
+        ctx.fillText(node.label, x, y + radius + 5, 120 * labelScale);
       }
     }
     document.querySelector("#visible-count").textContent = String(skills.length);
@@ -290,6 +303,13 @@
       stopDraw();
       draw();
     }
+  }
+
+  function setZoom(nextZoom) {
+    zoom = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, nextZoom));
+    zoomLevel.value = `${Math.round(zoom * 100)}%`;
+    zoomLevel.textContent = zoomLevel.value;
+    refreshView();
   }
 
   function levelChip(level, count) {
@@ -451,13 +471,14 @@
   canvas.addEventListener("pointercancel", () => { dragStart = null; canvas.classList.remove("dragging"); });
   canvas.addEventListener("wheel", (event) => {
     event.preventDefault();
-    zoom = Math.max(.55, Math.min(1.75, zoom * (event.deltaY < 0 ? 1.08 : .92)));
-    refreshView();
+    setZoom(zoom * (event.deltaY < 0 ? ZOOM_STEP : 1 / ZOOM_STEP));
   }, { passive: false });
 
   document.querySelector("#graph-tab").addEventListener("click", () => setView("graph"));
   document.querySelector("#list-tab").addEventListener("click", () => setView("list"));
-  document.querySelector("#reset-view").addEventListener("click", () => { yaw = -.36; pitch = .18; zoom = 1; refreshView(); });
+  document.querySelector("#zoom-in").addEventListener("click", () => setZoom(zoom * ZOOM_STEP));
+  document.querySelector("#zoom-out").addEventListener("click", () => setZoom(zoom / ZOOM_STEP));
+  document.querySelector("#reset-view").addEventListener("click", () => { yaw = -.36; pitch = .18; setZoom(1); });
   document.querySelector("#import-button").addEventListener("click", () => importFile.click());
   document.querySelector("#empty-import").addEventListener("click", () => importFile.click());
   importFile.addEventListener("change", async () => {

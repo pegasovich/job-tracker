@@ -10,7 +10,7 @@ From the repository root, run:
 python -m http.server 8765 --bind 127.0.0.1 --directory knowledge-base
 ```
 
-Then open `http://127.0.0.1:8765/`. Binding to `127.0.0.1` keeps the server on this computer. The page reads `data/graph.json`; use **Загрузить базу** to open a local graph JSON if the default file is absent.
+Then open `http://127.0.0.1:8765/`. Binding to `127.0.0.1` keeps the server on this computer. The page reads `data/graph.json`; use **Загрузить базу** to open a local graph JSON if the default file is absent. Drag the graph to rotate it, use the mouse wheel or **+ / −** buttons to zoom from 55% to 500%, and choose **Все навыки** in the left panel to clear a category filter.
 
 ## Build the graph
 

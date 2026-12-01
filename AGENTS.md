@@ -84,6 +84,7 @@ This file gives coding agents (Codex, Antigravity, Cursor, Claude Code, Copilot)
    - The local web viewer may contain summarized requirements from job ads, public vacancy URLs, and Jira keys, but must not contain Gmail message bodies, message IDs, API credentials, or unrelated Telegram conversations.
    - Deduplicate vacancies by canonical public URL before counting a requirement, while preserving every public cross-post URL and Jira card reference. Use `dedupeKey` only for confirmed cross-posts of the same role; do not merge on company/title similarity alone. Keep each requirement traceable to a source vacancy and preserve the posting's required/preferred distinction; use `mentioned` when the ad does not state priority.
    - Do not infer a candidate's proficiency or claim a skill is required without evidence in a source ad. The 3D view is an index over evidence, not a substitute for the original vacancy.
+   - The graph supports pointer-drag rotation and mouse-wheel or visible **+ / −** zoom controls from 55% to 500%. Selecting **Все навыки** clears the category filter; document interaction changes in the viewer and repository README files.
 
 ---
 

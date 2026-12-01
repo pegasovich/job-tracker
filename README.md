@@ -211,7 +211,7 @@ An application email that explicitly names its employer in the subject uses that
 
 ### QA Skills Atlas
 
-The local [`knowledge-base/`](./knowledge-base/) page turns requirements from vacancy descriptions into a source-linked graph. Its 3D view, search, category filters, frequency counts, and evidence panel run in the browser without sending the private graph data to a service. Start it from the repository root with `python -m http.server 8765 --bind 127.0.0.1 --directory knowledge-base` and open `http://127.0.0.1:8765/`. Private source and graph JSON files live under `knowledge-base/data/` and are excluded from Git; use `python knowledge-base/build_graph.py` to aggregate a reviewed `vacancies.json` file into `graph.json`.
+The local [`knowledge-base/`](./knowledge-base/) page turns requirements from vacancy descriptions into a source-linked graph. Its 3D view, search, category filters, frequency counts, and evidence panel run in the browser without sending the private graph data to a service. Drag the graph to rotate it, use the mouse wheel or **+ / −** buttons to zoom from 55% to 500%, and choose **Все навыки** to clear a category filter. Start it from the repository root with `python -m http.server 8765 --bind 127.0.0.1 --directory knowledge-base` and open `http://127.0.0.1:8765/`. Private source and graph JSON files live under `knowledge-base/data/` and are excluded from Git; use `python knowledge-base/build_graph.py` to aggregate a reviewed `vacancies.json` file into `graph.json`.
 
 ---
 
