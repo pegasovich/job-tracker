@@ -40,6 +40,14 @@ jobs:
           python-version: "3.12"
           cache: "pip"
 
+      - name: Restore local job description archive
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: knowledge-base/data/job_descriptions.db
+          key: kb-archive-${{ runner.os }}-tracker-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            kb-archive-${{ runner.os }}-
+
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
@@ -106,3 +114,114 @@ jobs:
           else
             echo "No new jobs added to database."
           fi
+
+  sync-knowledge-base:
+    name: Sync Jira & archive into QA Skills Atlas
+    needs: [gmail-jira-sync, track-jobs]
+    if: ${{ !cancelled() && (needs.track-jobs.result == 'success' || needs.track-jobs.result == 'skipped') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Check Jira credentials
+        id: credentials
+        env:
+          JIRA_EMAIL: ${{ secrets.JIRA_EMAIL }}
+          JIRA_API_TOKEN: ${{ secrets.JIRA_API_TOKEN }}
+        shell: bash
+        run: |
+          if [[ -n "$JIRA_EMAIL" && -n "$JIRA_API_TOKEN" ]]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "Knowledge base sync skipped: JIRA_EMAIL or JIRA_API_TOKEN is not configured." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Check out repository
+        if: steps.credentials.outputs.ready == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python 3.12
+        if: steps.credentials.outputs.ready == 'true'
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Restore local job description archive
+        if: steps.credentials.outputs.ready == 'true'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: knowledge-base/data/job_descriptions.db
+          key: kb-archive-${{ runner.os }}-synced-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            kb-archive-${{ runner.os }}-tracker-${{ github.run_id }}-${{ github.run_attempt }}
+            kb-archive-${{ runner.os }}-
+
+      - name: Install dependencies
+        if: steps.credentials.outputs.ready == 'true'
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Sync Jira cards and rebuild skills graph
+        if: steps.credentials.outputs.ready == 'true'
+        env:
+          JIRA_EMAIL: ${{ secrets.JIRA_EMAIL }}
+          JIRA_API_TOKEN: ${{ secrets.JIRA_API_TOKEN }}
+          JIRA_BASE_URL: https://pegasovich.atlassian.net
+          JIRA_PROJECT_KEY: JA
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        shell: bash
+        run: |
+          args=(--fetch-missing)
+          if [[ -n "$GEMINI_API_KEY" ]]; then
+            args+=(--use-gemini)
+          fi
+          python knowledge-base/sync_vacancies.py "${args[@]}"
+
+      - name: Publish updated QA Skills Atlas graph
+        if: steps.credentials.outputs.ready == 'true'
+        env:
+          JIRA_EMAIL: ${{ secrets.JIRA_EMAIL }}
+          JIRA_API_TOKEN: ${{ secrets.JIRA_API_TOKEN }}
+          JIRA_BASE_URL: https://pegasovich.atlassian.net
+          JIRA_PROJECT_KEY: JA
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        shell: bash
+        run: |
+          git config --local user.email "github-actions[bot]@users.noreply.github.com"
+          git config --local user.name "github-actions[bot]"
+
+          git add knowledge-base/data/graph.json
+          if git diff --staged --quiet; then
+            echo "No changes to knowledge-base/data/graph.json."
+            exit 0
+          fi
+
+          git commit -m "chore(knowledge-base): sync QA skills graph [skip ci]"
+          for attempt in 1 2 3; do
+            if git push origin main; then
+              echo "Successfully published knowledge-base/data/graph.json."
+              exit 0
+            fi
+            echo "Push attempt $attempt failed, refreshing from origin/main..."
+            git fetch origin main
+            git reset --hard origin/main
+            args=(--fetch-missing)
+            if [[ -n "$GEMINI_API_KEY" ]]; then
+              args+=(--use-gemini)
+            fi
+            python knowledge-base/sync_vacancies.py "${args[@]}"
+            git add knowledge-base/data/graph.json
+            if git diff --staged --quiet; then
+              echo "Remote graph already up to date."
+              exit 0
+            fi
+            git commit -m "chore(knowledge-base): sync QA skills graph [skip ci]" || true
+            sleep 2
+          done
+          echo "Failed to push knowledge-base/data/graph.json after retries."
+          exit 1

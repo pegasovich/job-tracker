@@ -16,7 +16,9 @@ Then open `http://127.0.0.1:8765/`. Binding to `127.0.0.1` keeps the server on t
 
 ### Automated Jira + Telegram/Archive sync
 
-`main.py` automatically archives full delivered job descriptions locally into `knowledge-base/data/job_descriptions.db` (outside `jobs_seen.db`, ignored by Git) so expired postings retain requirement evidence. You can also import and cache Telegram Desktop JSON exports (`result.json`) and sync directly from Jira project `JA`:
+`main.py` automatically archives full delivered job descriptions locally into `knowledge-base/data/job_descriptions.db` (outside `jobs_seen.db`, ignored by Git) so expired postings retain requirement evidence. In GitHub Actions, `.github/workflows/tracker_cron.yml` caches `job_descriptions.db` privately via `actions/cache` and runs `sync-knowledge-base` after `gmail-jira-sync` and `track-jobs` to update `knowledge-base/data/graph.json` automatically whenever Jira cards and matching vacancy descriptions change (using `--use-gemini` automatically if repository secret `GEMINI_API_KEY` is configured).
+
+You can also import and cache Telegram Desktop JSON exports (`result.json`) and run the sync locally:
 
 ```powershell
 # Import a Telegram Desktop export, pull JA cards via Jira API, extract skills, and build graph.json

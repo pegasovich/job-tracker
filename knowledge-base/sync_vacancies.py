@@ -485,7 +485,7 @@ def sync_vacancies(
             entry["jira_keys"].append(issue_key)
 
     extractor_mode = "gemini" if (use_gemini and gemini_api_key) else "rule_based"
-    synced_sources: list[dict[str, Any]] = []
+    synced_entries: list[tuple[dict[str, Any], bool]] = []
 
     for primary_url, entry in grouped_by_url.items():
         text = entry["description"] or entry["snippet"]
@@ -506,9 +506,12 @@ def sync_vacancies(
                     archived_from="fetched",
                 )
         if not text and entry["jira_text"].strip():
-            text = entry["jira_text"].strip()
+            jira_without_urls = _URL_RE.sub("", entry["jira_text"]).strip()
+            if len(jira_without_urls) >= 30:
+                text = entry["jira_text"].strip()
 
-        if text.strip():
+        has_text = bool(text.strip())
+        if has_text:
             stats_counts["vacancies_with_text"] += 1
         else:
             stats_counts["vacancies_without_text"] += 1
@@ -538,7 +541,7 @@ def sync_vacancies(
         for extra in sorted(entry["extra_urls"]):
             source_links.append({"url": extra, "label": infer_source_type(extra)})
 
-        synced_sources.append(
+        synced_entries.append((
             {
                 "id": _make_source_id(entry["company"], jira_keys, primary_url),
                 "jiraKey": jira_keys[0] if jira_keys else "",
@@ -553,37 +556,101 @@ def sync_vacancies(
                 "roleType": role_type,
                 "sourceType": source_type,
                 "requirements": requirements,
-            }
-        )
+            },
+            has_text,
+        ))
+
+    old_graph_payload: dict[str, Any] | None = None
+    if output_graph.exists():
+        try:
+            parsed_graph = json.loads(output_graph.read_text(encoding="utf-8"))
+            if isinstance(parsed_graph, dict) and isinstance(parsed_graph.get("sources"), list):
+                old_graph_payload = parsed_graph
+        except (OSError, json.JSONDecodeError):
+            old_graph_payload = None
 
     existing_sources: list[dict[str, Any]] = []
-    if not overwrite and output_vacancies.exists():
-        try:
-            old_payload = json.loads(output_vacancies.read_text(encoding="utf-8"))
-            if isinstance(old_payload.get("sources"), list):
-                existing_sources = old_payload["sources"]
-        except (OSError, json.JSONDecodeError):
-            existing_sources = []
+    if not overwrite:
+        if output_vacancies.exists():
+            try:
+                old_payload = json.loads(output_vacancies.read_text(encoding="utf-8"))
+                if isinstance(old_payload.get("sources"), list):
+                    existing_sources = old_payload["sources"]
+            except (OSError, json.JSONDecodeError):
+                existing_sources = []
+        elif old_graph_payload is not None:
+            existing_sources = old_graph_payload["sources"]
 
     merged_by_url: dict[str, dict[str, Any]] = {}
+    alias_to_primary: dict[str, str] = {}
     for src in existing_sources:
         canon = graph_builder.canonical_url(src.get("url", ""))
-        if canon:
-            merged_by_url[canon] = src
-    for src in synced_sources:
+        if not canon:
+            continue
+        merged_by_url[canon] = dict(src)
+        alias_to_primary[canon] = canon
+        for link in src.get("sourceLinks", []) or []:
+            link_url = graph_builder.canonical_url(link.get("url", "") if isinstance(link, dict) else str(link))
+            if link_url:
+                alias_to_primary.setdefault(link_url, canon)
+
+    for src, has_text in synced_entries:
         canon = src["url"]
-        prev = merged_by_url.get(canon)
-        if prev is not None and not src["requirements"] and prev.get("requirements"):
-            src["requirements"] = prev["requirements"]
-        if prev is not None and prev.get("dedupeKey") and not src.get("dedupeKey"):
-            src["dedupeKey"] = prev["dedupeKey"]
-        merged_by_url[canon] = src
+        target_key = alias_to_primary.get(canon, canon)
+        prev = merged_by_url.get(target_key)
+        if prev is not None:
+            merged_src = dict(src)
+            merged_src["id"] = prev.get("id") or src["id"]
+            merged_src["url"] = prev.get("url") or src["url"]
+
+            links_by_url: dict[str, dict[str, str]] = {}
+            for item in (*(prev.get("sourceLinks") or []), *(src.get("sourceLinks") or [])):
+                if isinstance(item, dict) and item.get("url"):
+                    l_canon = graph_builder.canonical_url(item["url"])
+                    if l_canon:
+                        links_by_url.setdefault(l_canon, {"url": l_canon, "label": item.get("label", "vacancy")})
+            merged_src["sourceLinks"] = list(links_by_url.values())
+
+            refs_by_key: dict[str, dict[str, str]] = {}
+            for item in (*(prev.get("jiraRefs") or []), *(src.get("jiraRefs") or [])):
+                if not isinstance(item, dict):
+                    continue
+                k = item.get("key") or item.get("url")
+                if k:
+                    existing_ref = refs_by_key.get(k, {"key": item.get("key", ""), "url": ""})
+                    if item.get("url"):
+                        existing_ref["url"] = item["url"]
+                    refs_by_key[k] = existing_ref
+            merged_src["jiraRefs"] = sorted(refs_by_key.values(), key=lambda x: x["key"].casefold())
+            merged_src["jiraKey"] = next((r["key"] for r in merged_src["jiraRefs"] if r["key"]), "")
+            merged_src["jiraUrl"] = next((r["url"] for r in merged_src["jiraRefs"] if r["url"]), "")
+
+            if prev.get("dedupeKey") and not merged_src.get("dedupeKey"):
+                merged_src["dedupeKey"] = prev["dedupeKey"]
+            prev_reqs = prev.get("requirements") or []
+            if prev_reqs and (not has_text or len(merged_src["requirements"]) < len(prev_reqs)):
+                merged_src["requirements"] = prev_reqs
+            if prev.get("roleType") and (merged_src.get("roleType") == "QA Engineer" or not has_text):
+                merged_src["roleType"] = prev["roleType"]
+            if prev.get("location") and (merged_src.get("location") == "Remote" or not has_text):
+                merged_src["location"] = prev["location"]
+            if prev.get("sourceType"):
+                merged_src["sourceType"] = prev["sourceType"]
+
+            merged_by_url[target_key] = merged_src
+            for l_url in links_by_url:
+                alias_to_primary[l_url] = target_key
+        else:
+            merged_by_url[canon] = src
+            alias_to_primary[canon] = canon
+            for item in src.get("sourceLinks", []):
+                alias_to_primary.setdefault(item["url"], canon)
 
     today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
     coverage_note = (
         f"Автосинхронизация на {today}: в Jira проекте {project_key} просмотрено {stats_counts['jira_total']} карточек; "
         f"QA-кандидатов: {stats_counts['qa_candidates']}; привязано к объявлениям: {stats_counts['matched_jira_cards']} "
-        f"({len(synced_sources)} уникальных URL, с текстом: {stats_counts['vacancies_with_text']}, "
+        f"({len(synced_entries)} уникальных URL в синке, с текстом: {stats_counts['vacancies_with_text']}, "
         f"без сохранённого текста: {stats_counts['vacancies_without_text']}); "
         f"без подтверждённой ссылки: {stats_counts['unmatched_jira_cards']}."
     )
@@ -602,13 +669,22 @@ def sync_vacancies(
     )
 
     graph = None
+    graph_changed = False
     if build:
         graph = graph_builder.build_graph(vacancies_payload)
-        output_graph.parent.mkdir(parents=True, exist_ok=True)
-        output_graph.write_text(
-            json.dumps(graph, ensure_ascii=False, indent=2) + "\n",
-            encoding="utf-8",
-        )
+        if (
+            old_graph_payload is not None
+            and old_graph_payload.get("sources") == graph["sources"]
+            and old_graph_payload.get("skills") == graph["skills"]
+        ):
+            graph["meta"] = old_graph_payload.get("meta", graph["meta"])
+        else:
+            graph_changed = True
+            output_graph.parent.mkdir(parents=True, exist_ok=True)
+            output_graph.write_text(
+                json.dumps(graph, ensure_ascii=False, indent=2) + "\n",
+                encoding="utf-8",
+            )
 
     return {
         "telegram": telegram_stats,
@@ -616,6 +692,7 @@ def sync_vacancies(
         "vacancies_count": len(vacancies_payload["sources"]),
         "skills_count": len(graph["skills"]) if graph else 0,
         "extractor_mode": extractor_mode,
+        "graph_changed": graph_changed,
     }
 
 

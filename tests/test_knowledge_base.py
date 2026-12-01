@@ -311,3 +311,106 @@ def test_sync_vacancies_end_to_end_with_jira_db_and_telegram(tmp_path):
     graph_data = json.loads(graph_out.read_text(encoding="utf-8"))
     assert graph_data["meta"]["vacancyCount"] == 2
     assert graph_data["meta"]["requirementCount"] >= 8
+
+
+def test_sync_vacancies_seeds_from_existing_graph_and_skips_noop_rewrite(tmp_path):
+    seen_db_path = tmp_path / "jobs_seen.db"
+    db = JobDatabase(str(seen_db_path))
+    job_curated = {
+        "id": "dou_curated_1",
+        "title": "Manual QA Engineer",
+        "company": "CuratedTech",
+        "location": "Remote",
+        "url": "https://jobs.dou.ua/companies/curatedtech/vacancies/500",
+        "posted_date": "2026-11-20",
+        "keyword": "Manual QA",
+    }
+    db.add_job(job_curated)
+
+    # Simulate Actions runner where vacancies.json does not exist, only tracked graph.json exists
+    vacancies_out = tmp_path / "vacancies.json"
+    graph_out = tmp_path / "graph.json"
+    archive_path = tmp_path / "job_descriptions.db"
+
+    seed_source = {
+        "id": "curatedtech-ja50",
+        "jiraKey": "JA-50",
+        "jiraUrl": "https://pegasovich.atlassian.net/browse/JA-50",
+        "jiraRefs": [{"key": "JA-50", "url": "https://pegasovich.atlassian.net/browse/JA-50"}],
+        "company": "CuratedTech",
+        "title": "Manual QA Engineer",
+        "url": "https://jobs.dou.ua/companies/curatedtech/vacancies/500",
+        "sourceLinks": [
+            {"url": "https://jobs.dou.ua/companies/curatedtech/vacancies/500", "label": "DOU"},
+            {"url": "https://djinni.co/jobs/500-manual-qa", "label": "Djinni"},
+        ],
+        "dedupeKey": "curatedtech-manual-qa",
+        "location": "Remote",
+        "roleType": "Manual QA",
+        "sourceType": "DOU",
+        "requirements": [
+            {
+                "id": "manual_testing",
+                "name": "Ручное тестирование",
+                "category": "testing",
+                "level": "required",
+                "evidence": "Curated manual testing evidence.",
+                "description": "",
+            },
+            {
+                "id": "sql",
+                "name": "SQL",
+                "category": "api_data",
+                "level": "preferred",
+                "evidence": "Curated SQL evidence.",
+                "description": "",
+            },
+        ],
+    }
+    seed_graph = build_graph.build_graph(
+        {
+            "meta": {"generatedAt": "2026-11-25", "coverageNote": "Original snapshot"},
+            "sources": [seed_source],
+        }
+    )
+    graph_out.write_text(json.dumps(seed_graph, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+    # Jira card matches the secondary Djinni link and has NO archived text on the runner
+    jira_issues = [
+        {
+            "key": "JA-50",
+            "fields": {
+                "summary": "CuratedTech — Manual QA Engineer",
+                "description": {
+                    "type": "doc",
+                    "version": 1,
+                    "content": [
+                        {
+                            "type": "paragraph",
+                            "content": [{"type": "text", "text": "https://djinni.co/jobs/500-manual-qa"}],
+                        }
+                    ],
+                },
+                "labels": [],
+                "comment": {"comments": []},
+            },
+        }
+    ]
+
+    result = sync_vacancies.sync_vacancies(
+        jira_issues=jira_issues,
+        seen_db_path=seen_db_path,
+        archive_path=archive_path,
+        output_vacancies=vacancies_out,
+        output_graph=graph_out,
+        build=True,
+    )
+
+    # Curated requirements, dedupeKey, and meta must remain intact (no spurious diff)
+    assert result["graph_changed"] is False
+    after_graph = json.loads(graph_out.read_text(encoding="utf-8"))
+    assert after_graph["meta"]["generatedAt"] == "2026-11-25"
+    assert after_graph["meta"]["coverageNote"] == "Original snapshot"
+    assert len(after_graph["sources"]) == 1
+    assert after_graph["sources"][0]["dedupeKey"] == "curatedtech-manual-qa"
+    assert len(after_graph["sources"][0]["requirements"]) == 2
