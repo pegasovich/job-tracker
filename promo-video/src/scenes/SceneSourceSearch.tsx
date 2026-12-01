@@ -227,17 +227,18 @@ const SOURCES: SourceItem[] = [
 export const SceneSourceSearch: React.FC = () => {
   const frame = useCurrentFrame();
   const {fps} = useVideoConfig();
+  const f = frame * (30 / fps);
 
-  const headerSpring = spring({frame: frame - 4, fps, config: {damping: 16}});
+  const headerSpring = spring({frame: f - 4, fps: 30, config: {damping: 16}});
 
-  // Sweep active spotlight across all 20 sources from frame 24 to 645
-  const sweepFloat = interpolate(frame, [24, 645], [0, SOURCES.length - 0.01], {
+  // Sweep active spotlight across all 20 sources from frame 24 to 645 (30fps-normalized)
+  const sweepFloat = interpolate(f, [24, 645], [0, SOURCES.length - 0.01], {
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
   });
   const activeIndex = Math.min(SOURCES.length - 1, Math.floor(sweepFloat));
   const activeSource = SOURCES[activeIndex];
-  const scannedCount = frame < 24 ? 0 : Math.min(SOURCES.length, activeIndex + 1);
+  const scannedCount = f < 24 ? 0 : Math.min(SOURCES.length, activeIndex + 1);
 
   return (
     <AbsoluteFill style={{color: THEME.text, fontFamily: THEME.sans}}>
@@ -314,14 +315,14 @@ export const SceneSourceSearch: React.FC = () => {
         >
           {SOURCES.map((src, idx) => {
             const cardEnter = spring({
-              frame: frame - Math.floor(idx * 1.4),
-              fps,
+              frame: f - Math.floor(idx * 1.4),
+              fps: 30,
               config: {damping: 16},
             });
-            const isScanning = frame >= 24 && idx === activeIndex;
-            const isDone = frame >= 24 && idx < activeIndex;
-            const allComplete = frame >= 275;
-            const scanY = (frame * 7 + idx * 19) % 100;
+            const isScanning = f >= 24 && idx === activeIndex;
+            const isDone = f >= 24 && idx < activeIndex;
+            const allComplete = f >= 645;
+            const scanY = (f * 7 + idx * 19) % 100;
 
             return (
               <div

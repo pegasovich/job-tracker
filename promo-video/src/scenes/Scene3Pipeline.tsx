@@ -46,10 +46,11 @@ const PACKETS = [
 export const Scene3Pipeline: React.FC = () => {
   const frame = useCurrentFrame();
   const {fps} = useVideoConfig();
-  const headerSpring = spring({frame: frame - 4, fps, config: {damping: 16}});
+  const f = frame * (30 / fps);
+  const headerSpring = spring({frame: f - 4, fps: 30, config: {damping: 16}});
 
-  const verifiedCount = PACKETS.filter((p) => p.pass && frame > p.start + 95).length;
-  const blockedCount = PACKETS.filter((p) => !p.pass && frame > p.start + 35 + p.gate * 18).length;
+  const verifiedCount = PACKETS.filter((p) => p.pass && f > p.start + 95).length;
+  const blockedCount = PACKETS.filter((p) => !p.pass && f > p.start + 35 + p.gate * 18).length;
 
   return (
     <AbsoluteFill style={{color: THEME.text, fontFamily: THEME.sans}}>
@@ -113,8 +114,8 @@ export const Scene3Pipeline: React.FC = () => {
         >
           {GATES.map((gate, idx) => {
             const cardSpring = spring({
-              frame: frame - (10 + idx * 8),
-              fps,
+              frame: f - (10 + idx * 8),
+              fps: 30,
               config: {damping: 16},
             });
 
@@ -207,7 +208,7 @@ export const Scene3Pipeline: React.FC = () => {
           />
 
           {PACKETS.map((pkt, i) => {
-            const elapsed = frame - pkt.start;
+            const elapsed = f - pkt.start;
             if (elapsed < 0 || elapsed > 125) return null;
 
             const stopProgress = pkt.pass ? 1 : (pkt.gate + 0.5) / 4;

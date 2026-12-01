@@ -6,11 +6,12 @@ import {THEME} from '../theme';
 export const Scene7Outro: React.FC = () => {
   const frame = useCurrentFrame();
   const {fps} = useVideoConfig();
+  const f = frame * (30 / fps);
 
-  const headerSpring = spring({frame: frame - 4, fps, config: {damping: 16}});
-  const card1 = spring({frame: frame - 12, fps, config: {damping: 16}});
-  const card2 = spring({frame: frame - 20, fps, config: {damping: 16}});
-  const ctaSpring = spring({frame: frame - 40, fps, config: {damping: 15}});
+  const headerSpring = spring({frame: f - 4, fps: 30, config: {damping: 16}});
+  const card1 = spring({frame: f - 12, fps: 30, config: {damping: 16}});
+  const card2 = spring({frame: f - 20, fps: 30, config: {damping: 16}});
+  const ctaSpring = spring({frame: f - 40, fps: 30, config: {damping: 15}});
 
   return (
     <AbsoluteFill style={{color: THEME.text, fontFamily: THEME.sans}}>

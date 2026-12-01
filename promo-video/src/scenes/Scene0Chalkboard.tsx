@@ -59,26 +59,27 @@ const ChalkBox: React.FC<ChalkBoxProps> = ({
 }) => {
   const frame = useCurrentFrame();
   const {fps} = useVideoConfig();
+  const f = frame * (30 / fps);
 
   const perimeter = 2 * (w + h);
   const strokeProgress = instantDraw
     ? 1
-    : interpolate(frame, [startFrame, startFrame + 24], [0, 1], {
+    : interpolate(f, [startFrame, startFrame + 24], [0, 1], {
         extrapolateLeft: 'clamp',
         extrapolateRight: 'clamp',
       });
   const textSpring = instantDraw
     ? 1
     : spring({
-        frame: frame - (startFrame + 10),
-        fps,
+        frame: f - (startFrame + 10),
+        fps: 30,
         config: {damping: 16},
       });
 
   const isPointerMode = highlightStep !== undefined;
   const isSelected = isPointerMode && stepId === highlightStep;
   const boxOpacity = isPointerMode ? (isSelected ? 1 : 0.32) : 1;
-  const pulse = isSelected ? 1 + Math.sin(frame * 0.25) * 0.015 : 1;
+  const pulse = isSelected ? 1 + Math.sin(f * 0.25) * 0.015 : 1;
 
   return (
     <g
@@ -171,15 +172,17 @@ const ChalkArrow: React.FC<ChalkArrowProps> = ({
   dimmed = false,
 }) => {
   const frame = useCurrentFrame();
+  const {fps} = useVideoConfig();
+  const f = frame * (30 / fps);
   const progress = instantDraw
     ? 1
-    : interpolate(frame, [startFrame, startFrame + 16], [0, 1], {
+    : interpolate(f, [startFrame, startFrame + 16], [0, 1], {
         extrapolateLeft: 'clamp',
         extrapolateRight: 'clamp',
       });
   const headOpacity = instantDraw
     ? 1
-    : interpolate(frame, [startFrame + 12, startFrame + 18], [0, 1], {
+    : interpolate(f, [startFrame + 12, startFrame + 18], [0, 1], {
         extrapolateLeft: 'clamp',
         extrapolateRight: 'clamp',
       });
@@ -210,13 +213,14 @@ export const Scene0Chalkboard: React.FC<Scene0ChalkboardProps> = ({
 }) => {
   const frame = useCurrentFrame();
   const {fps} = useVideoConfig();
+  const f = frame * (30 / fps);
 
   const isPointerMode = highlightStep !== undefined;
-  const titleOpacity = isPointerMode ? 1 : interpolate(frame, [0, 16], [0, 1], {extrapolateRight: 'clamp'});
+  const titleOpacity = isPointerMode ? 1 : interpolate(f, [0, 16], [0, 1], {extrapolateRight: 'clamp'});
   const underlineProgress = isPointerMode
     ? 1
-    : interpolate(frame, [8, 32], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
-  const sealSpring = isPointerMode ? 1 : spring({frame: frame - 365, fps, config: {damping: 14}});
+    : interpolate(f, [8, 32], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
+  const sealSpring = isPointerMode ? 1 : spring({frame: f - 365, fps: 30, config: {damping: 14}});
 
   const target = highlightStep ? STEP_COORDS[highlightStep] : undefined;
 

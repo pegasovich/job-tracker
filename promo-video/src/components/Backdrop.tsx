@@ -14,10 +14,11 @@ export const Backdrop: React.FC<BackdropProps> = ({
   totalChapters,
 }) => {
   const frame = useCurrentFrame();
-  const {durationInFrames} = useVideoConfig();
+  const {durationInFrames, fps} = useVideoConfig();
+  const f = frame * (30 / fps);
 
-  const driftX = Math.sin(frame / 75) * 45;
-  const driftY = Math.cos(frame / 90) * 30;
+  const driftX = Math.sin(f / 75) * 45;
+  const driftY = Math.cos(f / 90) * 30;
   const progress = interpolate(frame, [0, Math.max(1, durationInFrames - 1)], [0, 1], {
     extrapolateRight: 'clamp',
   });

@@ -1,6 +1,6 @@
 # Promo Video (`promo-video/`)
 
-Programmatic **Remotion** motion video (`2560x1440 @ 30fps`, `H.264 MP4`, `--crf=14`) showcasing the full **QA / SDET Remote Job Intelligence Platform**.
+Programmatic **Remotion** motion video (`2560x1440 @ 60fps`, `H.264 MP4`, `--crf=14`) showcasing the full **QA / SDET Remote Job Intelligence Platform**.
 
 ## Architecture & Flow
 - **Chalkboard Intro (`Scene0Chalkboard.tsx`):** Draws the full 7-module workflow on a chalkboard synced with the opening narration, then flows directly through the 7 pipeline stages without silent text pauses.

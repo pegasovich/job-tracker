@@ -19,6 +19,6 @@ export const THEME = {
   mono: '"Cascadia Code", "Fira Code", Consolas, monospace',
 } as const;
 
-export const FPS = 30;
+export const FPS = 60;
 export const WIDTH = 2560;
 export const HEIGHT = 1440;

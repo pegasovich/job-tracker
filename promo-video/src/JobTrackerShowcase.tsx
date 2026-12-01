@@ -8,23 +8,24 @@ import {SceneSourceSearch} from './scenes/SceneSourceSearch';
 import {Scene3Pipeline} from './scenes/Scene3Pipeline';
 import {SceneFullVideo} from './scenes/SceneFullVideo';
 import {Scene7Outro} from './scenes/Scene7Outro';
-import {THEME} from './theme';
+import {FPS, THEME} from './theme';
 
-export const TRANSITION_FRAMES = 12;
+const SCALE = FPS / 30;
+export const TRANSITION_FRAMES = Math.round(12 * SCALE);
 
-// Exact 1x real-time durations at 30fps for OBS recordings, synced 1:1 with voiceover tracks:
-// Telegram: 44.95s = 1349f | Chrome Extension: 31.00s = 930f | Jira: 43.30s = 1299f
-// 3D Graph: 45.47s = 1364f | GitHub Actions: 60.72s = 1822f
+// Exact 1x real-time durations at 60fps for OBS recordings, synced 1:1 with voiceover tracks:
+// Telegram: 44.95s = 2697f | Chrome Extension: 31.00s = 1860f | Jira: 43.30s = 2598f
+// 3D Graph: 45.47s = 2728f | GitHub Actions: 60.72s = 3643f
 const DURATIONS = [
-  452,  // 0: Chalkboard full architecture workflow (15.07s, voice 14.66s)
-  690,  // 1: Live 20-source search grid (23.00s, voice 22.58s)
-  644,  // 2: 4-Stage filter funnel (21.47s, voice 21.05s)
-  1349, // 3: Real Telegram OBS recording @ 1x (44.95s, voice 44.02s)
-  930,  // 4: Real Chrome Extension OBS recording @ 1x (31.00s, voice 30.10s)
-  1299, // 5: Real Jira OBS recording @ 1x (43.30s, voice 42.48s)
-  1364, // 6: Real 3D QA Skills Atlas OBS recording @ 1x (45.47s, voice 44.78s)
-  1822, // 7: Real GitHub Actions OBS recording @ 1x (60.72s, voice 60.05s)
-  445,  // 8: CI/CD & Quality Gate Outro (14.83s, voice 14.35s)
+  Math.round(452 * SCALE), // 0: Chalkboard full architecture workflow (15.07s, voice 14.66s)
+  Math.round(690 * SCALE), // 1: Live 20-source search grid (23.00s, voice 22.58s)
+  Math.round(644 * SCALE), // 2: 4-Stage filter funnel (21.47s, voice 21.05s)
+  2697,                    // 3: Real Telegram OBS recording @ 1x 60fps (44.95s, voice 44.02s)
+  1860,                    // 4: Real Chrome Extension OBS recording @ 1x 60fps (31.00s, voice 30.10s)
+  2598,                    // 5: Real Jira OBS recording @ 1x 60fps (43.30s, voice 42.48s)
+  2728,                    // 6: Real 3D QA Skills Atlas OBS recording @ 1x 60fps (45.47s, voice 44.78s)
+  3643,                    // 7: Real GitHub Actions OBS recording @ 1x 60fps (60.72s, voice 60.05s)
+  Math.round(445 * SCALE), // 8: CI/CD & Quality Gate Outro (14.83s, voice 14.35s)
 ] as const;
 
 const getSceneStartFrame = (sceneIndex: number): number => {
@@ -35,16 +36,18 @@ const getSceneStartFrame = (sceneIndex: number): number => {
   return frame;
 };
 
+const CUE_OFFSET = Math.round(6 * SCALE);
+
 export const VOICEOVER_CUES = [
-  {file: 'voice/00-intro.mp3', fromFrame: 4},
-  {file: 'voice/01-sources.mp3', fromFrame: getSceneStartFrame(1) + 6},
-  {file: 'voice/02-filters.mp3', fromFrame: getSceneStartFrame(2) + 6},
-  {file: 'voice/03-telegram.mp3', fromFrame: getSceneStartFrame(3) + 6},
-  {file: 'voice/04-extension.mp3', fromFrame: getSceneStartFrame(4) + 6},
-  {file: 'voice/05-jira.mp3', fromFrame: getSceneStartFrame(5) + 6},
-  {file: 'voice/06-atlas.mp3', fromFrame: getSceneStartFrame(6) + 6},
-  {file: 'voice/07-github.mp3', fromFrame: getSceneStartFrame(7) + 6},
-  {file: 'voice/08-outro.mp3', fromFrame: getSceneStartFrame(8) + 6},
+  {file: 'voice/00-intro.mp3', fromFrame: Math.round(4 * SCALE)},
+  {file: 'voice/01-sources.mp3', fromFrame: getSceneStartFrame(1) + CUE_OFFSET},
+  {file: 'voice/02-filters.mp3', fromFrame: getSceneStartFrame(2) + CUE_OFFSET},
+  {file: 'voice/03-telegram.mp3', fromFrame: getSceneStartFrame(3) + CUE_OFFSET},
+  {file: 'voice/04-extension.mp3', fromFrame: getSceneStartFrame(4) + CUE_OFFSET},
+  {file: 'voice/05-jira.mp3', fromFrame: getSceneStartFrame(5) + CUE_OFFSET},
+  {file: 'voice/06-atlas.mp3', fromFrame: getSceneStartFrame(6) + CUE_OFFSET},
+  {file: 'voice/07-github.mp3', fromFrame: getSceneStartFrame(7) + CUE_OFFSET},
+  {file: 'voice/08-outro.mp3', fromFrame: getSceneStartFrame(8) + CUE_OFFSET},
 ] as const;
 
 export const TOTAL_DURATION_FRAMES =
