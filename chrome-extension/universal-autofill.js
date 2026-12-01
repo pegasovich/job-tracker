@@ -50,6 +50,7 @@
       const context = getContext(element);
       const autocomplete = (element.getAttribute("autocomplete") || "").toLowerCase();
       const phoneCodeField = element.tagName === "SELECT" && isPhoneCodeField(element, context, autocomplete);
+      const profileNameField = element.tagName !== "SELECT" && isProfileNameField(context, autocomplete);
 
       // PeopleHR uses an intl-tel-input combobox instead of a native <select>.
       if (data.phoneCountryCode && isPhoneField(context, autocomplete, element.type) &&
@@ -58,8 +59,8 @@
       }
 
       // Phone-code controls often start with a non-matching default such as +44.
-      // Other non-empty fields are deliberately left alone.
-      if (isAlreadyFilled(element) && !phoneCodeField) continue;
+      // Name fields are refreshed from the saved profile; other existing values stay untouched.
+      if (isAlreadyFilled(element) && !phoneCodeField && !profileNameField) continue;
 
       if (element.tagName === "SELECT") {
         if (phoneCodeField) {
@@ -82,12 +83,8 @@
 
   function getFieldValue(context, autocomplete, element, data) {
     const normalized = normalize(context);
-    if (autocomplete === "given-name" || hasAny(normalized, ["first name", "given name", "firstname"])) {
-      return data.firstName;
-    }
-    if (autocomplete === "family-name" || hasAny(normalized, ["last name", "family name", "surname", "lastname"])) {
-      return data.lastName;
-    }
+    if (isGivenNameField(normalized, autocomplete)) return data.firstName;
+    if (isFamilyNameField(normalized, autocomplete)) return data.lastName;
     if (autocomplete === "name" || hasAny(normalized, ["full name", "your name", "fullname"]) || normalized.trim() === "name") {
       return `${data.firstName} ${data.lastName}`;
     }
@@ -103,6 +100,19 @@
     if (autocomplete === "tel-country-code") return data.phoneCountryCode ? `+${data.phoneCountryCode}` : null;
     if (isPhoneField(normalized, autocomplete, element.type)) return data.phone;
     return null;
+  }
+
+  function isProfileNameField(context, autocomplete) {
+    const normalized = normalize(context);
+    return isGivenNameField(normalized, autocomplete) || isFamilyNameField(normalized, autocomplete);
+  }
+
+  function isGivenNameField(normalized, autocomplete) {
+    return autocomplete === "given-name" || hasAny(normalized, ["first name", "given name", "firstname"]);
+  }
+
+  function isFamilyNameField(normalized, autocomplete) {
+    return autocomplete === "family-name" || hasAny(normalized, ["last name", "family name", "surname", "lastname"]);
   }
 
   function getAddressFieldValue(context, autocomplete, data) {

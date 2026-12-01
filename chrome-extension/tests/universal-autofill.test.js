@@ -117,7 +117,7 @@ const HTMLSelectElementPrototype = {};
 
 test("fills address and contact fields and corrects the phone country prefix", async () => {
   const fields = [
-    createField({ label: "First Name", value: "Oleg" }),
+    createField({ label: "First Name", value: "Old Given Name" }),
     createField({ label: "Last Name" }),
     createField({ label: "Email", value: "oleg@example.com", type: "email" }),
     createField({ label: "Find Address" }),
@@ -156,8 +156,8 @@ test("fills address and contact fields and corrects the phone country prefix", a
 
   const result = await harness.fill();
 
-  assert.equal(result.filledCount, 11);
-  assert.equal(fields[0].value, "Oleg", "existing first name must remain untouched");
+  assert.equal(result.filledCount, 12);
+  assert.equal(fields[0].value, "Oleg", "the saved first name must correct stale prefilled values");
   assert.equal(fields[1].value, "Kryvokobylskyi");
   assert.equal(fields[2].value, "oleg@example.com", "existing email must remain untouched");
   assert.equal(fields[3].value, "Cahersiveen, County Kerry, Ireland");
@@ -171,6 +171,19 @@ test("fills address and contact fields and corrects the phone country prefix", a
   assert.equal(fields[11].value, "+353", "phone prefix should match the profile number");
   assert.equal(fields[12].value, "83 395 9693", "national number should omit the prefix already selected above");
   assert.equal(fields[13].value, "LinkedIn: https://linkedin.example/oleg");
+});
+
+test("corrects prefilled Workday given and family names from the saved profile", async () => {
+  const fields = [
+    createField({ label: "Given Name(s)", value: "Oleh" }),
+    createField({ label: "Family Name", value: "Kryvokobylsky" })
+  ];
+  const harness = createHarness({ firstName: "Oleg", lastName: "Kryvokobylskyi" }, fields);
+
+  const result = await harness.fill();
+
+  assert.equal(result.filledCount, 2);
+  assert.deepEqual(fields.map(field => field.value), ["Oleg", "Kryvokobylskyi"]);
 });
 
 test("leaves unknown street and postal fields empty instead of guessing", async () => {
