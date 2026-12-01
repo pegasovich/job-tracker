@@ -1,4 +1,5 @@
 import React from 'react';
+import {Audio, Sequence, staticFile} from 'remotion';
 import {linearTiming, TransitionSeries} from '@remotion/transitions';
 import {fade} from '@remotion/transitions/fade';
 import {Scale1080p} from './components/Scale1080p';
@@ -36,6 +37,17 @@ const DURATIONS = [
   180,  // 16: CI/CD & Quality Gate Outro (6.0s)
 ] as const;
 
+export const VOICEOVER_CUES = [
+  {file: 'voice/00-intro.mp3', fromFrame: 5},
+  {file: 'voice/01-sources.mp3', fromFrame: 243},
+  {file: 'voice/02-filters.mp3', fromFrame: 603},
+  {file: 'voice/03-telegram.mp3', fromFrame: 888},
+  {file: 'voice/04-extension.mp3', fromFrame: 1894},
+  {file: 'voice/05-jira.mp3', fromFrame: 2164},
+  {file: 'voice/06-atlas.mp3', fromFrame: 4118},
+  {file: 'voice/07-github.mp3', fromFrame: 4358},
+] as const;
+
 export const TOTAL_DURATION_FRAMES =
   DURATIONS.reduce((a, b) => a + b, 0) - (DURATIONS.length - 1) * TRANSITION_FRAMES;
 
@@ -43,131 +55,139 @@ export const JobTrackerShowcase: React.FC = () => {
   const t = linearTiming({durationInFrames: TRANSITION_FRAMES});
 
   return (
-    <TransitionSeries>
-      <TransitionSeries.Sequence durationInFrames={DURATIONS[0]}>
-        <Scale1080p>
-          <Scene0Chalkboard />
-        </Scale1080p>
-      </TransitionSeries.Sequence>
-      <TransitionSeries.Transition presentation={fade()} timing={t} />
+    <>
+      <TransitionSeries>
+        <TransitionSeries.Sequence durationInFrames={DURATIONS[0]}>
+          <Scale1080p>
+            <Scene0Chalkboard />
+          </Scale1080p>
+        </TransitionSeries.Sequence>
+        <TransitionSeries.Transition presentation={fade()} timing={t} />
 
-      <TransitionSeries.Sequence durationInFrames={DURATIONS[1]}>
-        <Scale1080p>
-          <Scene0Chalkboard highlightStep={1} />
-        </Scale1080p>
-      </TransitionSeries.Sequence>
-      <TransitionSeries.Transition presentation={fade()} timing={t} />
+        <TransitionSeries.Sequence durationInFrames={DURATIONS[1]}>
+          <Scale1080p>
+            <Scene0Chalkboard highlightStep={1} />
+          </Scale1080p>
+        </TransitionSeries.Sequence>
+        <TransitionSeries.Transition presentation={fade()} timing={t} />
 
-      <TransitionSeries.Sequence durationInFrames={DURATIONS[2]}>
-        <Scale1080p>
-          <SceneSourceSearch />
-        </Scale1080p>
-      </TransitionSeries.Sequence>
-      <TransitionSeries.Transition presentation={fade()} timing={t} />
+        <TransitionSeries.Sequence durationInFrames={DURATIONS[2]}>
+          <Scale1080p>
+            <SceneSourceSearch />
+          </Scale1080p>
+        </TransitionSeries.Sequence>
+        <TransitionSeries.Transition presentation={fade()} timing={t} />
 
-      <TransitionSeries.Sequence durationInFrames={DURATIONS[3]}>
-        <Scale1080p>
-          <Scene0Chalkboard highlightStep={2} prevStep={1} />
-        </Scale1080p>
-      </TransitionSeries.Sequence>
-      <TransitionSeries.Transition presentation={fade()} timing={t} />
+        <TransitionSeries.Sequence durationInFrames={DURATIONS[3]}>
+          <Scale1080p>
+            <Scene0Chalkboard highlightStep={2} prevStep={1} />
+          </Scale1080p>
+        </TransitionSeries.Sequence>
+        <TransitionSeries.Transition presentation={fade()} timing={t} />
 
-      <TransitionSeries.Sequence durationInFrames={DURATIONS[4]}>
-        <Scale1080p>
-          <Scene3Pipeline />
-        </Scale1080p>
-      </TransitionSeries.Sequence>
-      <TransitionSeries.Transition presentation={fade()} timing={t} />
+        <TransitionSeries.Sequence durationInFrames={DURATIONS[4]}>
+          <Scale1080p>
+            <Scene3Pipeline />
+          </Scale1080p>
+        </TransitionSeries.Sequence>
+        <TransitionSeries.Transition presentation={fade()} timing={t} />
 
-      <TransitionSeries.Sequence durationInFrames={DURATIONS[5]}>
-        <Scale1080p>
-          <Scene0Chalkboard highlightStep={3} prevStep={2} />
-        </Scale1080p>
-      </TransitionSeries.Sequence>
-      <TransitionSeries.Transition presentation={fade()} timing={t} />
+        <TransitionSeries.Sequence durationInFrames={DURATIONS[5]}>
+          <Scale1080p>
+            <Scene0Chalkboard highlightStep={3} prevStep={2} />
+          </Scale1080p>
+        </TransitionSeries.Sequence>
+        <TransitionSeries.Transition presentation={fade()} timing={t} />
 
-      <TransitionSeries.Sequence durationInFrames={DURATIONS[6]}>
-        <SceneFullVideo
-          src="private/2026-12-01 13-39-56.mp4"
-          badge="03 // TELEGRAM BOT FEED"
-          title="Live Delivered Alerts (Real Recording)"
-          accentColor={THEME.mint}
-        />
-      </TransitionSeries.Sequence>
-      <TransitionSeries.Transition presentation={fade()} timing={t} />
+        <TransitionSeries.Sequence durationInFrames={DURATIONS[6]}>
+          <SceneFullVideo
+            src="private/2026-12-01 13-39-56.mp4"
+            badge="03 // TELEGRAM BOT FEED"
+            title="Live Delivered Alerts (Real Recording)"
+            accentColor={THEME.mint}
+          />
+        </TransitionSeries.Sequence>
+        <TransitionSeries.Transition presentation={fade()} timing={t} />
 
-      <TransitionSeries.Sequence durationInFrames={DURATIONS[7]}>
-        <Scale1080p>
-          <SceneTelegramCards />
-        </Scale1080p>
-      </TransitionSeries.Sequence>
-      <TransitionSeries.Transition presentation={fade()} timing={t} />
+        <TransitionSeries.Sequence durationInFrames={DURATIONS[7]}>
+          <Scale1080p>
+            <SceneTelegramCards />
+          </Scale1080p>
+        </TransitionSeries.Sequence>
+        <TransitionSeries.Transition presentation={fade()} timing={t} />
 
-      <TransitionSeries.Sequence durationInFrames={DURATIONS[8]}>
-        <Scale1080p>
-          <Scene0Chalkboard highlightStep={4} prevStep={3} />
-        </Scale1080p>
-      </TransitionSeries.Sequence>
-      <TransitionSeries.Transition presentation={fade()} timing={t} />
+        <TransitionSeries.Sequence durationInFrames={DURATIONS[8]}>
+          <Scale1080p>
+            <Scene0Chalkboard highlightStep={4} prevStep={3} />
+          </Scale1080p>
+        </TransitionSeries.Sequence>
+        <TransitionSeries.Transition presentation={fade()} timing={t} />
 
-      <TransitionSeries.Sequence durationInFrames={DURATIONS[9]}>
-        <Scale1080p>
-          <Scene5Extension />
-        </Scale1080p>
-      </TransitionSeries.Sequence>
-      <TransitionSeries.Transition presentation={fade()} timing={t} />
+        <TransitionSeries.Sequence durationInFrames={DURATIONS[9]}>
+          <Scale1080p>
+            <Scene5Extension />
+          </Scale1080p>
+        </TransitionSeries.Sequence>
+        <TransitionSeries.Transition presentation={fade()} timing={t} />
 
-      <TransitionSeries.Sequence durationInFrames={DURATIONS[10]}>
-        <Scale1080p>
-          <Scene0Chalkboard highlightStep={5} prevStep={4} />
-        </Scale1080p>
-      </TransitionSeries.Sequence>
-      <TransitionSeries.Transition presentation={fade()} timing={t} />
+        <TransitionSeries.Sequence durationInFrames={DURATIONS[10]}>
+          <Scale1080p>
+            <Scene0Chalkboard highlightStep={5} prevStep={4} />
+          </Scale1080p>
+        </TransitionSeries.Sequence>
+        <TransitionSeries.Transition presentation={fade()} timing={t} />
 
-      <TransitionSeries.Sequence durationInFrames={DURATIONS[11]}>
-        <SceneFullVideo
-          src="private/2026-12-01 13-43-46.mp4"
-          badge="05 // GMAIL → JIRA SYNC"
-          title="Automated Jira Project JA & PDF Proof (Real Recording)"
-          accentColor={THEME.blue}
-        />
-      </TransitionSeries.Sequence>
-      <TransitionSeries.Transition presentation={fade()} timing={t} />
+        <TransitionSeries.Sequence durationInFrames={DURATIONS[11]}>
+          <SceneFullVideo
+            src="private/2026-12-01 13-43-46.mp4"
+            badge="05 // GMAIL → JIRA SYNC"
+            title="Automated Jira Project JA & PDF Proof (Real Recording)"
+            accentColor={THEME.blue}
+          />
+        </TransitionSeries.Sequence>
+        <TransitionSeries.Transition presentation={fade()} timing={t} />
 
-      <TransitionSeries.Sequence durationInFrames={DURATIONS[12]}>
-        <Scale1080p>
-          <Scene0Chalkboard highlightStep={6} prevStep={5} />
-        </Scale1080p>
-      </TransitionSeries.Sequence>
-      <TransitionSeries.Transition presentation={fade()} timing={t} />
+        <TransitionSeries.Sequence durationInFrames={DURATIONS[12]}>
+          <Scale1080p>
+            <Scene0Chalkboard highlightStep={6} prevStep={5} />
+          </Scale1080p>
+        </TransitionSeries.Sequence>
+        <TransitionSeries.Transition presentation={fade()} timing={t} />
 
-      <TransitionSeries.Sequence durationInFrames={DURATIONS[13]}>
-        <SceneAtlas2K />
-      </TransitionSeries.Sequence>
-      <TransitionSeries.Transition presentation={fade()} timing={t} />
+        <TransitionSeries.Sequence durationInFrames={DURATIONS[13]}>
+          <SceneAtlas2K />
+        </TransitionSeries.Sequence>
+        <TransitionSeries.Transition presentation={fade()} timing={t} />
 
-      <TransitionSeries.Sequence durationInFrames={DURATIONS[14]}>
-        <Scale1080p>
-          <Scene0Chalkboard highlightStep={7} prevStep={6} />
-        </Scale1080p>
-      </TransitionSeries.Sequence>
-      <TransitionSeries.Transition presentation={fade()} timing={t} />
+        <TransitionSeries.Sequence durationInFrames={DURATIONS[14]}>
+          <Scale1080p>
+            <Scene0Chalkboard highlightStep={7} prevStep={6} />
+          </Scale1080p>
+        </TransitionSeries.Sequence>
+        <TransitionSeries.Transition presentation={fade()} timing={t} />
 
-      <TransitionSeries.Sequence durationInFrames={DURATIONS[15]}>
-        <SceneFullVideo
-          src="private/2026-12-01 13-49-33.mp4"
-          badge="07 // GITHUB ACTIONS 24/7"
-          title="tracker_cron.yml Live Cloud Run (Real Recording)"
-          accentColor={THEME.violet}
-        />
-      </TransitionSeries.Sequence>
-      <TransitionSeries.Transition presentation={fade()} timing={t} />
+        <TransitionSeries.Sequence durationInFrames={DURATIONS[15]}>
+          <SceneFullVideo
+            src="private/2026-12-01 13-49-33.mp4"
+            badge="07 // GITHUB ACTIONS 24/7"
+            title="tracker_cron.yml Live Cloud Run (Real Recording)"
+            accentColor={THEME.violet}
+          />
+        </TransitionSeries.Sequence>
+        <TransitionSeries.Transition presentation={fade()} timing={t} />
 
-      <TransitionSeries.Sequence durationInFrames={DURATIONS[16]}>
-        <Scale1080p>
-          <Scene7Outro />
-        </Scale1080p>
-      </TransitionSeries.Sequence>
-    </TransitionSeries>
+        <TransitionSeries.Sequence durationInFrames={DURATIONS[16]}>
+          <Scale1080p>
+            <Scene7Outro />
+          </Scale1080p>
+        </TransitionSeries.Sequence>
+      </TransitionSeries>
+
+      {VOICEOVER_CUES.map((cue) => (
+        <Sequence key={cue.file} from={cue.fromFrame}>
+          <Audio src={staticFile(cue.file)} volume={1} />
+        </Sequence>
+      ))}
+    </>
   );
 };
