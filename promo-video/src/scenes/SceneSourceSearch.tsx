@@ -230,8 +230,8 @@ export const SceneSourceSearch: React.FC = () => {
 
   const headerSpring = spring({frame: frame - 4, fps, config: {damping: 16}});
 
-  // Sweep active spotlight across all 20 sources from frame 24 to 275
-  const sweepFloat = interpolate(frame, [24, 275], [0, SOURCES.length - 0.01], {
+  // Sweep active spotlight across all 20 sources from frame 24 to 645
+  const sweepFloat = interpolate(frame, [24, 645], [0, SOURCES.length - 0.01], {
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
   });
@@ -241,7 +241,7 @@ export const SceneSourceSearch: React.FC = () => {
 
   return (
     <AbsoluteFill style={{color: THEME.text, fontFamily: THEME.sans}}>
-      <Backdrop chapter="Live Source Tracking" chapterIndex={2} totalChapters={7} />
+      <Backdrop chapter="Live Source Tracking" chapterIndex={1} totalChapters={7} />
 
       <div style={{position: 'absolute', inset: 0, padding: '94px 56px 36px'}}>
         {/* Header + Live Search Ticker */}

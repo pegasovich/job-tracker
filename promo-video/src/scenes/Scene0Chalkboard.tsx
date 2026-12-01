@@ -216,7 +216,7 @@ export const Scene0Chalkboard: React.FC<Scene0ChalkboardProps> = ({
   const underlineProgress = isPointerMode
     ? 1
     : interpolate(frame, [8, 32], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
-  const sealSpring = isPointerMode ? 1 : spring({frame: frame - 195, fps, config: {damping: 14}});
+  const sealSpring = isPointerMode ? 1 : spring({frame: frame - 365, fps, config: {damping: 14}});
 
   const target = highlightStep ? STEP_COORDS[highlightStep] : undefined;
 
@@ -351,7 +351,7 @@ export const Scene0Chalkboard: React.FC<Scene0ChalkboardProps> = ({
             w={390}
             h={255}
             color={CHALK.amber}
-            startFrame={52}
+            startFrame={85}
             title="2. 4-Stage Filter Funnel"
             badge="ZERO NOISE"
             lines={[
@@ -365,7 +365,7 @@ export const Scene0Chalkboard: React.FC<Scene0ChalkboardProps> = ({
           <ChalkArrow
             d="M 248 424 L 248 464"
             length={45}
-            startFrame={46}
+            startFrame={75}
             color={CHALK.blue}
             instantDraw={isPointerMode}
             dimmed={isPointerMode}
@@ -380,7 +380,7 @@ export const Scene0Chalkboard: React.FC<Scene0ChalkboardProps> = ({
             w={410}
             h={190}
             color={CHALK.mint}
-            startFrame={88}
+            startFrame={145}
             title="3. Telegram Bot Alerts"
             badge="INSTANT"
             lines={[
@@ -399,7 +399,7 @@ export const Scene0Chalkboard: React.FC<Scene0ChalkboardProps> = ({
             w={410}
             h={210}
             color={CHALK.violet}
-            startFrame={112}
+            startFrame={195}
             title="4. Chrome Extension (MV3)"
             badge="GEMINI AI"
             lines={[
@@ -418,7 +418,7 @@ export const Scene0Chalkboard: React.FC<Scene0ChalkboardProps> = ({
             w={410}
             h={215}
             color={CHALK.pink}
-            startFrame={136}
+            startFrame={240}
             title="5. Gmail → Jira Sync"
             badge="EVIDENCE"
             lines={[
@@ -431,7 +431,7 @@ export const Scene0Chalkboard: React.FC<Scene0ChalkboardProps> = ({
           <ChalkArrow
             d="M 448 540 C 495 540, 495 240, 534 240"
             length={360}
-            startFrame={82}
+            startFrame={135}
             color={CHALK.mint}
             instantDraw={isPointerMode}
             dimmed={isPointerMode}
@@ -439,7 +439,7 @@ export const Scene0Chalkboard: React.FC<Scene0ChalkboardProps> = ({
           <ChalkArrow
             d="M 448 585 C 495 585, 495 485, 534 485"
             length={160}
-            startFrame={106}
+            startFrame={185}
             color={CHALK.violet}
             instantDraw={isPointerMode}
             dimmed={isPointerMode}
@@ -447,7 +447,7 @@ export const Scene0Chalkboard: React.FC<Scene0ChalkboardProps> = ({
           <ChalkArrow
             d="M 448 645 C 495 645, 495 740, 534 740"
             length={170}
-            startFrame={130}
+            startFrame={230}
             color={CHALK.pink}
             instantDraw={isPointerMode}
             dimmed={isPointerMode}
@@ -462,12 +462,12 @@ export const Scene0Chalkboard: React.FC<Scene0ChalkboardProps> = ({
             w={405}
             h={245}
             color={CHALK.mint}
-            startFrame={160}
+            startFrame={290}
             title="6. 3D QA Skills Atlas"
             badge="KNOWLEDGE"
             lines={[
               'Extracts requirements from ads & Jira JA cards',
-              '80 vacancies · 242 normalized skills in graph.json',
+              '80 vacancies · 232 normalized skills in graph.json',
               'Interactive 3D viewer with source evidence & zoom',
             ]}
           />
@@ -481,13 +481,13 @@ export const Scene0Chalkboard: React.FC<Scene0ChalkboardProps> = ({
             w={405}
             h={260}
             color={CHALK.blue}
-            startFrame={178}
+            startFrame={320}
             title="7. 24/7 Cloud & Tests"
             badge="CI / CD"
             lines={[
               'tracker_cron.yml runs every ~30 min via dispatch',
               'Git-persisted SQLite via safe merge_from()',
-              'tests.yml quality gate: 451 Pytest + 17 Node tests',
+              'tests.yml quality gate: 452 Pytest + 17 Node tests',
             ]}
           />
 
@@ -499,7 +499,7 @@ export const Scene0Chalkboard: React.FC<Scene0ChalkboardProps> = ({
             w={335}
             h={310}
             color={CHALK.amber}
-            startFrame={192}
+            startFrame={350}
             title="Result for Candidate"
             lines={[
               'Zero fake-remote spam',
@@ -512,7 +512,7 @@ export const Scene0Chalkboard: React.FC<Scene0ChalkboardProps> = ({
           <ChalkArrow
             d="M 954 245 L 1049 245"
             length={100}
-            startFrame={154}
+            startFrame={280}
             color={CHALK.mint}
             instantDraw={isPointerMode}
             dimmed={isPointerMode}
@@ -520,7 +520,7 @@ export const Scene0Chalkboard: React.FC<Scene0ChalkboardProps> = ({
           <ChalkArrow
             d="M 954 715 C 1005 715, 1005 330, 1049 330"
             length={430}
-            startFrame={166}
+            startFrame={300}
             color={CHALK.pink}
             instantDraw={isPointerMode}
             dimmed={isPointerMode}
@@ -528,7 +528,7 @@ export const Scene0Chalkboard: React.FC<Scene0ChalkboardProps> = ({
           <ChalkArrow
             d="M 954 575 L 1049 575"
             length={100}
-            startFrame={174}
+            startFrame={310}
             color={CHALK.blue}
             instantDraw={isPointerMode}
             dimmed={isPointerMode}
@@ -536,7 +536,7 @@ export const Scene0Chalkboard: React.FC<Scene0ChalkboardProps> = ({
           <ChalkArrow
             d="M 1464 310 L 1490 365"
             length={75}
-            startFrame={190}
+            startFrame={345}
             color={CHALK.amber}
             instantDraw={isPointerMode}
             dimmed={isPointerMode}
@@ -544,7 +544,7 @@ export const Scene0Chalkboard: React.FC<Scene0ChalkboardProps> = ({
           <ChalkArrow
             d="M 1464 565 L 1490 505"
             length={75}
-            startFrame={194}
+            startFrame={355}
             color={CHALK.amber}
             instantDraw={isPointerMode}
             dimmed={isPointerMode}

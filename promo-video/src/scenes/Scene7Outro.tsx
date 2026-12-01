@@ -70,7 +70,7 @@ export const Scene7Outro: React.FC = () => {
               </span>
             </div>
             <div style={{fontSize: 30, fontWeight: 700, marginTop: 14}}>
-              451 Pytest &amp; 17 Node Extension Tests
+              452 Pytest &amp; 17 Node Extension Tests
             </div>
             <div
               style={{
@@ -87,7 +87,7 @@ export const Scene7Outro: React.FC = () => {
               <div>$ node --test chrome-extension/tests/*.test.js</div>
               <div style={{color: THEME.green}}>✓ 17 autofill &amp; AI prompt tests passed</div>
               <div style={{marginTop: 6}}>$ pytest --cov=. --cov-report=term-missing</div>
-              <div style={{color: THEME.green}}>✓ 451 passed · core coverage 90%+</div>
+              <div style={{color: THEME.green}}>✓ 452 passed · core coverage 90%+</div>
             </div>
           </div>
 

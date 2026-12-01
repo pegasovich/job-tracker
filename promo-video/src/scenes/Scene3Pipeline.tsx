@@ -35,12 +35,12 @@ const GATES = [
 ];
 
 const PACKETS = [
-  {title: 'Senior SDET (Playwright)', source: 'Greenhouse', pass: true, gate: 4, start: 18},
-  {title: 'Remote US QA (W2 Only)', source: 'Ashby', pass: false, gate: 1, start: 40},
-  {title: 'Tester Manualny (k/m)', source: 'LinkedIn', pass: false, gate: 2, start: 65},
-  {title: 'QA Automation Engineer', source: 'Djinni.co', pass: true, gate: 4, start: 92},
-  {title: 'Penetration Tester', source: 'Remote OK', pass: false, gate: 0, start: 118},
-  {title: 'Contract QA (€450/day)', source: 'Reperio IE', pass: true, gate: 4, start: 145},
+  {title: 'Senior SDET (Playwright)', source: 'Greenhouse', pass: true, gate: 4, start: 20},
+  {title: 'Remote US QA (W2 Only)', source: 'Ashby', pass: false, gate: 1, start: 105},
+  {title: 'Tester Manualny (k/m)', source: 'LinkedIn', pass: false, gate: 2, start: 190},
+  {title: 'QA Automation Engineer', source: 'Djinni.co', pass: true, gate: 4, start: 275},
+  {title: 'Penetration Tester', source: 'Remote OK', pass: false, gate: 0, start: 360},
+  {title: 'Contract QA (€450/day)', source: 'Reperio IE', pass: true, gate: 4, start: 445},
 ];
 
 export const Scene3Pipeline: React.FC = () => {
@@ -53,7 +53,7 @@ export const Scene3Pipeline: React.FC = () => {
 
   return (
     <AbsoluteFill style={{color: THEME.text, fontFamily: THEME.sans}}>
-      <Backdrop chapter="Filtering Pipeline" chapterIndex={3} totalChapters={7} />
+      <Backdrop chapter="Filtering Pipeline" chapterIndex={2} totalChapters={7} />
 
       <div style={{position: 'absolute', inset: 0, padding: '112px 72px 54px'}}>
         <div

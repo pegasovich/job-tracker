@@ -7,34 +7,24 @@ import {Scene0Chalkboard} from './scenes/Scene0Chalkboard';
 import {SceneSourceSearch} from './scenes/SceneSourceSearch';
 import {Scene3Pipeline} from './scenes/Scene3Pipeline';
 import {SceneFullVideo} from './scenes/SceneFullVideo';
-import {SceneTelegramCards} from './scenes/SceneTelegramCards';
-import {Scene5Extension} from './scenes/Scene5Extension';
-import {SceneAtlas2K} from './scenes/SceneAtlas2K';
 import {Scene7Outro} from './scenes/Scene7Outro';
 import {THEME} from './theme';
 
 export const TRANSITION_FRAMES = 12;
 
-// Exact 1x real-time durations at 30fps for remade OBS recordings:
-// GitHub Actions: 99.83s = 2995f | Telegram: 44.95s = 1349f | Chrome Extension: 31.00s = 930f | Jira: 43.30s = 1299f
+// Exact 1x real-time durations at 30fps for OBS recordings, synced 1:1 with voiceover tracks:
+// Telegram: 44.95s = 1349f | Chrome Extension: 31.00s = 930f | Jira: 43.30s = 1299f
+// 3D Graph: 45.47s = 1364f | GitHub Actions: 60.72s = 1822f
 const DURATIONS = [
-  255,  // 0: Chalkboard full workflow draw (8.5s)
-  54,   // 1: Highlight -> Step 1 (1.8s)
-  330,  // 2: Live 20-source search (11.0s)
-  2995, // 3: Real GitHub Actions OBS recording @ 1x immediately after source scan (99.83s)
-  54,   // 4: Highlight -> Step 2 (1.8s)
-  255,  // 5: 4-Stage filter funnel (8.5s)
-  54,   // 6: Highlight -> Step 3 (1.8s)
-  1349, // 7: Real Telegram OBS recording @ 1x (44.95s)
-  195,  // 8: Animated Telegram card anatomy (6.5s)
-  54,   // 9: Highlight -> Step 4 (1.8s)
-  930,  // 10: Real Chrome Extension OBS recording @ 1x (31.00s)
-  240,  // 11: Chrome Extension MV3 animation (8.0s)
-  54,   // 12: Highlight -> Step 5 (1.8s)
-  1299, // 13: Real Jira OBS recording @ 1x (43.30s)
-  54,   // 14: Highlight -> Step 6 (1.8s)
-  210,  // 15: Dedicated 2K 3D QA Skills Atlas (7.0s)
-  180,  // 16: CI/CD & Quality Gate Outro (6.0s)
+  452,  // 0: Chalkboard full architecture workflow (15.07s, voice 14.66s)
+  690,  // 1: Live 20-source search grid (23.00s, voice 22.58s)
+  644,  // 2: 4-Stage filter funnel (21.47s, voice 21.05s)
+  1349, // 3: Real Telegram OBS recording @ 1x (44.95s, voice 44.02s)
+  930,  // 4: Real Chrome Extension OBS recording @ 1x (31.00s, voice 30.10s)
+  1299, // 5: Real Jira OBS recording @ 1x (43.30s, voice 42.48s)
+  1364, // 6: Real 3D QA Skills Atlas OBS recording @ 1x (45.47s, voice 44.78s)
+  1822, // 7: Real GitHub Actions OBS recording @ 1x (60.72s, voice 60.05s)
+  445,  // 8: CI/CD & Quality Gate Outro (14.83s, voice 14.35s)
 ] as const;
 
 const getSceneStartFrame = (sceneIndex: number): number => {
@@ -46,14 +36,15 @@ const getSceneStartFrame = (sceneIndex: number): number => {
 };
 
 export const VOICEOVER_CUES = [
-  {file: 'voice/00-intro.mp3', fromFrame: 5},
-  {file: 'voice/01-sources.mp3', fromFrame: getSceneStartFrame(1)},
-  {file: 'voice/07-github.mp3', fromFrame: getSceneStartFrame(3)},
-  {file: 'voice/02-filters.mp3', fromFrame: getSceneStartFrame(4)},
-  {file: 'voice/03-telegram.mp3', fromFrame: getSceneStartFrame(6)},
-  {file: 'voice/04-extension.mp3', fromFrame: getSceneStartFrame(9)},
-  {file: 'voice/05-jira.mp3', fromFrame: getSceneStartFrame(12)},
-  {file: 'voice/06-atlas.mp3', fromFrame: getSceneStartFrame(14)},
+  {file: 'voice/00-intro.mp3', fromFrame: 4},
+  {file: 'voice/01-sources.mp3', fromFrame: getSceneStartFrame(1) + 6},
+  {file: 'voice/02-filters.mp3', fromFrame: getSceneStartFrame(2) + 6},
+  {file: 'voice/03-telegram.mp3', fromFrame: getSceneStartFrame(3) + 6},
+  {file: 'voice/04-extension.mp3', fromFrame: getSceneStartFrame(4) + 6},
+  {file: 'voice/05-jira.mp3', fromFrame: getSceneStartFrame(5) + 6},
+  {file: 'voice/06-atlas.mp3', fromFrame: getSceneStartFrame(6) + 6},
+  {file: 'voice/07-github.mp3', fromFrame: getSceneStartFrame(7) + 6},
+  {file: 'voice/08-outro.mp3', fromFrame: getSceneStartFrame(8) + 6},
 ] as const;
 
 export const TOTAL_DURATION_FRAMES =
@@ -74,120 +65,69 @@ export const JobTrackerShowcase: React.FC = () => {
 
         <TransitionSeries.Sequence durationInFrames={DURATIONS[1]}>
           <Scale1080p>
-            <Scene0Chalkboard highlightStep={1} />
+            <SceneSourceSearch />
           </Scale1080p>
         </TransitionSeries.Sequence>
         <TransitionSeries.Transition presentation={fade()} timing={t} />
 
         <TransitionSeries.Sequence durationInFrames={DURATIONS[2]}>
           <Scale1080p>
-            <SceneSourceSearch />
+            <Scene3Pipeline />
           </Scale1080p>
         </TransitionSeries.Sequence>
         <TransitionSeries.Transition presentation={fade()} timing={t} />
 
         <TransitionSeries.Sequence durationInFrames={DURATIONS[3]}>
           <SceneFullVideo
-            src="private/Github_2026-12-01 16-10-53.mp4"
-            badge="07 // GITHUB ACTIONS 24/7"
-            title="tracker_cron.yml Live Cloud Run (Real Recording)"
-            accentColor={THEME.violet}
-          />
-        </TransitionSeries.Sequence>
-        <TransitionSeries.Transition presentation={fade()} timing={t} />
-
-        <TransitionSeries.Sequence durationInFrames={DURATIONS[4]}>
-          <Scale1080p>
-            <Scene0Chalkboard highlightStep={2} />
-          </Scale1080p>
-        </TransitionSeries.Sequence>
-        <TransitionSeries.Transition presentation={fade()} timing={t} />
-
-        <TransitionSeries.Sequence durationInFrames={DURATIONS[5]}>
-          <Scale1080p>
-            <Scene3Pipeline />
-          </Scale1080p>
-        </TransitionSeries.Sequence>
-        <TransitionSeries.Transition presentation={fade()} timing={t} />
-
-        <TransitionSeries.Sequence durationInFrames={DURATIONS[6]}>
-          <Scale1080p>
-            <Scene0Chalkboard highlightStep={3} />
-          </Scale1080p>
-        </TransitionSeries.Sequence>
-        <TransitionSeries.Transition presentation={fade()} timing={t} />
-
-        <TransitionSeries.Sequence durationInFrames={DURATIONS[7]}>
-          <SceneFullVideo
             src="private/telegram_2026-12-01 15-38-40.mp4"
             badge="03 // TELEGRAM BOT FEED"
-            title="Live Delivered Alerts (Real Recording)"
+            title="Live Delivered Alerts & Shared Links (Real Recording)"
             accentColor={THEME.mint}
           />
         </TransitionSeries.Sequence>
         <TransitionSeries.Transition presentation={fade()} timing={t} />
 
-        <TransitionSeries.Sequence durationInFrames={DURATIONS[8]}>
-          <Scale1080p>
-            <SceneTelegramCards />
-          </Scale1080p>
-        </TransitionSeries.Sequence>
-        <TransitionSeries.Transition presentation={fade()} timing={t} />
-
-        <TransitionSeries.Sequence durationInFrames={DURATIONS[9]}>
-          <Scale1080p>
-            <Scene0Chalkboard highlightStep={4} />
-          </Scale1080p>
-        </TransitionSeries.Sequence>
-        <TransitionSeries.Transition presentation={fade()} timing={t} />
-
-        <TransitionSeries.Sequence durationInFrames={DURATIONS[10]}>
+        <TransitionSeries.Sequence durationInFrames={DURATIONS[4]}>
           <SceneFullVideo
             src="private/chrome-extension_2026-12-01 16-24-46.mp4"
             badge="04 // CHROME EXTENSION (MV3)"
-            title="AI Cover Letters & Universal Autofill (Real Recording)"
+            title="Gemini Cover Letters & Universal Autofill (Real Recording)"
             accentColor={THEME.orange}
           />
         </TransitionSeries.Sequence>
         <TransitionSeries.Transition presentation={fade()} timing={t} />
 
-        <TransitionSeries.Sequence durationInFrames={DURATIONS[11]}>
-          <Scale1080p>
-            <Scene5Extension />
-          </Scale1080p>
-        </TransitionSeries.Sequence>
-        <TransitionSeries.Transition presentation={fade()} timing={t} />
-
-        <TransitionSeries.Sequence durationInFrames={DURATIONS[12]}>
-          <Scale1080p>
-            <Scene0Chalkboard highlightStep={5} />
-          </Scale1080p>
-        </TransitionSeries.Sequence>
-        <TransitionSeries.Transition presentation={fade()} timing={t} />
-
-        <TransitionSeries.Sequence durationInFrames={DURATIONS[13]}>
+        <TransitionSeries.Sequence durationInFrames={DURATIONS[5]}>
           <SceneFullVideo
             src="private/Jira 2026-12-01 16-01-45.mp4"
             badge="05 // GMAIL → JIRA SYNC"
-            title="Automated Jira Project JA & PDF Proof (Real Recording)"
+            title="Automated Jira Project JA & Gmail Proof (Real Recording)"
             accentColor={THEME.blue}
           />
         </TransitionSeries.Sequence>
         <TransitionSeries.Transition presentation={fade()} timing={t} />
 
-        <TransitionSeries.Sequence durationInFrames={DURATIONS[14]}>
-          <Scale1080p>
-            <Scene0Chalkboard highlightStep={6} />
-          </Scale1080p>
+        <TransitionSeries.Sequence durationInFrames={DURATIONS[6]}>
+          <SceneFullVideo
+            src="private/Graph_2026-12-01 20-15-07.mp4"
+            badge="06 // 3D QA SKILLS ATLAS"
+            title="Interactive 3D Requirements Graph & Evidence Trace (Real Recording)"
+            accentColor={THEME.mint}
+          />
         </TransitionSeries.Sequence>
         <TransitionSeries.Transition presentation={fade()} timing={t} />
 
-        <TransitionSeries.Sequence durationInFrames={DURATIONS[15]}>
-          <SceneAtlas2K />
+        <TransitionSeries.Sequence durationInFrames={DURATIONS[7]}>
+          <SceneFullVideo
+            src="private/Github_2026-12-01 20-01-04.mp4"
+            badge="07 // GITHUB ACTIONS 24/7"
+            title="tracker_cron.yml Live Cloud Run & CI Workflows (Real Recording)"
+            accentColor={THEME.violet}
+          />
         </TransitionSeries.Sequence>
         <TransitionSeries.Transition presentation={fade()} timing={t} />
 
-        <TransitionSeries.Sequence durationInFrames={DURATIONS[16]}>
+        <TransitionSeries.Sequence durationInFrames={DURATIONS[8]}>
           <Scale1080p>
             <Scene7Outro />
           </Scale1080p>
