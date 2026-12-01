@@ -29,3 +29,7 @@ htmlcov/
 *.csv
 *.html
 *Resume*
+
+# Private vacancy-source material and generated candidate knowledge graph
+knowledge-base/data/
+!knowledge-base/index.html

@@ -1,0 +1,63 @@
+# QA Skills Atlas
+
+This local web page groups requirements from vacancy descriptions into an interactive, source-linked 3D knowledge graph. It runs without a third-party JavaScript library and keeps the generated vacancy dataset out of Git.
+
+## Open the page
+
+From the repository root, run:
+
+```powershell
+python -m http.server 8765 --bind 127.0.0.1 --directory knowledge-base
+```
+
+Then open `http://127.0.0.1:8765/`. Binding to `127.0.0.1` keeps the server on this computer. The page reads `data/graph.json`; use **Загрузить базу** to open a local graph JSON if the default file is absent.
+
+## Build the graph
+
+Put a reviewed, privacy-safe `vacancies.json` at `knowledge-base/data/vacancies.json`. The input contains public posting URLs, source title/company, optional Jira keys/links, and requirement evidence paraphrased from the posting. Do not copy Gmail IDs, email bodies, credentials, or unrelated Telegram messages into this file.
+
+Each vacancy has this shape:
+
+```json
+{
+  "id": "company-role",
+  "jiraKey": "JA-123",
+  "jiraUrl": "https://example.atlassian.net/browse/JA-123",
+  "jiraRefs": [
+    {"key": "JA-123", "url": "https://example.atlassian.net/browse/JA-123"},
+    {"key": "JA-124", "url": "https://example.atlassian.net/browse/JA-124"}
+  ],
+  "company": "Example",
+  "title": "QA Engineer",
+  "url": "https://example.com/jobs/123",
+  "sourceLinks": [
+    {"url": "https://example.com/jobs/123", "label": "Company site"},
+    {"url": "https://jobs.example.com/123", "label": "Job board"}
+  ],
+  "dedupeKey": "example-qa-engineer-123",
+  "location": "Remote",
+  "roleType": "QA Automation",
+  "sourceType": "Company site",
+  "requirements": [
+    {
+      "id": "rest-api",
+      "name": "REST API",
+      "category": "api_data",
+      "level": "required",
+      "evidence": "The posting asks for hands-on REST API testing."
+    }
+  ]
+}
+```
+
+`level` is `required`, `preferred`, or `mentioned`. Use `mentioned` when the ad lists a technology but does not state its priority. Repeated canonical URLs are merged before frequency counts are calculated. Set `dedupeKey` only when separate public links are confirmed cross-posts of the same vacancy; their links and Jira references are retained on one source node. Do not merge roles just because the company or title is similar. Then run:
+
+```powershell
+python knowledge-base/build_graph.py
+```
+
+The result is `knowledge-base/data/graph.json`. Both files are ignored by Git because they can reveal the user's application history. Requirements stay linked to public job postings, and the graph counts each canonical posting once, including verified cross-posts grouped with `dedupeKey`.
+
+## Current data coverage
+
+The private graph is a working snapshot, not a complete export of every Jira application. Some older cards do not have a matching posting in the Telegram history available for this snapshot, and some source pages have expired. The local graph shows its coverage note; keep that note accurate when refreshing the private data.

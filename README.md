@@ -209,6 +209,10 @@ LinkedIn recruiter messages are recorded as separate tasks with the `linkedin-me
 
 An application email that explicitly names its employer in the subject uses that company before incidental body text can match an existing issue. The repository automates issue creation, comments, evidence, matching, and Jira status updates. Jira itself controls the Kanban board and its column-to-status mapping; this workflow does not create or configure the board. See [`docs/GMAIL_JIRA_SETUP.md`](./docs/GMAIL_JIRA_SETUP.md) for the matching and review rules.
 
+### QA Skills Atlas
+
+The local [`knowledge-base/`](./knowledge-base/) page turns requirements from vacancy descriptions into a source-linked graph. Its 3D view, search, category filters, frequency counts, and evidence panel run in the browser without sending the private graph data to a service. Start it from the repository root with `python -m http.server 8765 --bind 127.0.0.1 --directory knowledge-base` and open `http://127.0.0.1:8765/`. Private source and graph JSON files live under `knowledge-base/data/` and are excluded from Git; use `python knowledge-base/build_graph.py` to aggregate a reviewed `vacancies.json` file into `graph.json`.
+
 ---
 
 ## 🚀 Quick Start
