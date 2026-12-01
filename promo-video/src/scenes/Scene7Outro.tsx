@@ -1,12 +1,5 @@
 import React from 'react';
-import {
-  AbsoluteFill,
-  OffthreadVideo,
-  spring,
-  staticFile,
-  useCurrentFrame,
-  useVideoConfig,
-} from 'remotion';
+import {AbsoluteFill, spring, useCurrentFrame, useVideoConfig} from 'remotion';
 import {Backdrop} from '../components/Backdrop';
 import {THEME} from '../theme';
 
@@ -16,8 +9,8 @@ export const Scene7Outro: React.FC = () => {
 
   const headerSpring = spring({frame: frame - 4, fps, config: {damping: 16}});
   const card1 = spring({frame: frame - 12, fps, config: {damping: 16}});
-  const card2 = spring({frame: frame - 18, fps, config: {damping: 16}});
-  const ctaSpring = spring({frame: frame - 36, fps, config: {damping: 15}});
+  const card2 = spring({frame: frame - 20, fps, config: {damping: 16}});
+  const ctaSpring = spring({frame: frame - 40, fps, config: {damping: 15}});
 
   return (
     <AbsoluteFill style={{color: THEME.text, fontFamily: THEME.sans}}>
@@ -27,7 +20,7 @@ export const Scene7Outro: React.FC = () => {
         style={{
           position: 'absolute',
           inset: 0,
-          padding: '112px 72px 48px',
+          padding: '122px 96px 64px',
           display: 'flex',
           flexDirection: 'column',
           justifyContent: 'space-between',
@@ -36,86 +29,100 @@ export const Scene7Outro: React.FC = () => {
         <div
           style={{
             opacity: headerSpring,
-            transform: `translateY(${(1 - headerSpring) * 20}px)`,
+            transform: `translateY(${(1 - headerSpring) * 24}px)`,
           }}
         >
-          <div style={{fontFamily: THEME.mono, fontSize: 13.5, color: THEME.mint, letterSpacing: '0.12em'}}>
+          <div style={{fontFamily: THEME.mono, fontSize: 14, color: THEME.mint, letterSpacing: '0.12em'}}>
             07 // PRODUCTION RELIABILITY &amp; SDET QUALITY GATE
           </div>
-          <h2 style={{margin: '6px 0 0', fontSize: 48, fontWeight: 800, letterSpacing: '-0.03em'}}>
-            Tested, Pinned, and Running 24/7 on GitHub Actions
+          <h2 style={{margin: '10px 0 0', fontSize: 56, fontWeight: 800, letterSpacing: '-0.03em'}}>
+            Tested, Pinned, and Running 24/7
           </h2>
         </div>
 
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: '0.88fr 1.12fr',
-            gap: 28,
-            flex: 1,
-            margin: '20px 0',
-            minHeight: 0,
-          }}
-        >
-          {/* Left Column: CI Gate + Cloud Cron Summary */}
+        <div style={{display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 28}}>
           <div
             style={{
-              padding: '24px 26px',
+              padding: '28px 32px',
               borderRadius: 20,
               backgroundColor: THEME.panel,
               border: `1px solid ${THEME.borderBright}`,
               opacity: card1,
-              transform: `translateY(${(1 - card1) * 24}px)`,
-              display: 'flex',
-              flexDirection: 'column',
-              justifyContent: 'space-between',
+              transform: `translateY(${(1 - card1) * 26}px)`,
             }}
           >
-            <div>
-              <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center'}}>
-                <span style={{fontFamily: THEME.mono, fontSize: 13, color: THEME.mint}}>
-                  .github/workflows/tests.yml
-                </span>
-                <span
-                  style={{
-                    padding: '4px 12px',
-                    borderRadius: 999,
-                    backgroundColor: 'rgba(132, 223, 181, 0.16)',
-                    color: THEME.green,
-                    fontFamily: THEME.mono,
-                    fontSize: 12,
-                    fontWeight: 700,
-                  }}
-                >
-                  PASSING ✓
-                </span>
-              </div>
-              <div style={{fontSize: 28, fontWeight: 700, marginTop: 10}}>
-                451 Pytest &amp; 17 Node Tests
-              </div>
-              <div
+            <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center'}}>
+              <span style={{fontFamily: THEME.mono, fontSize: 14, color: THEME.mint}}>
+                .github/workflows/tests.yml
+              </span>
+              <span
                 style={{
-                  marginTop: 14,
-                  padding: '14px 16px',
-                  borderRadius: 12,
-                  backgroundColor: '#0c1019',
+                  padding: '5px 12px',
+                  borderRadius: 999,
+                  backgroundColor: 'rgba(132, 223, 181, 0.16)',
+                  color: THEME.green,
                   fontFamily: THEME.mono,
-                  fontSize: 14,
-                  lineHeight: 1.55,
-                  color: THEME.soft,
+                  fontSize: 12,
+                  fontWeight: 700,
                 }}
               >
-                <div>$ node --test chrome-extension/tests/*.test.js</div>
-                <div style={{color: THEME.green}}>✓ 17 extension tests passed</div>
-                <div style={{marginTop: 6}}>$ pytest --cov=. --cov-report=term-missing</div>
-                <div style={{color: THEME.green}}>✓ 451 passed · core coverage 90%+</div>
-              </div>
+                PASSING ✓
+              </span>
             </div>
+            <div style={{fontSize: 30, fontWeight: 700, marginTop: 14}}>
+              451 Pytest &amp; 17 Node Extension Tests
+            </div>
+            <div
+              style={{
+                marginTop: 18,
+                padding: '16px 18px',
+                borderRadius: 12,
+                backgroundColor: '#0c1019',
+                fontFamily: THEME.mono,
+                fontSize: 15,
+                lineHeight: 1.6,
+                color: THEME.soft,
+              }}
+            >
+              <div>$ node --test chrome-extension/tests/*.test.js</div>
+              <div style={{color: THEME.green}}>✓ 17 autofill &amp; AI prompt tests passed</div>
+              <div style={{marginTop: 6}}>$ pytest --cov=. --cov-report=term-missing</div>
+              <div style={{color: THEME.green}}>✓ 451 passed · core coverage 90%+</div>
+            </div>
+          </div>
 
-            <div style={{display: 'flex', flexDirection: 'column', gap: 8, marginTop: 14}}>
-              <div style={{fontFamily: THEME.mono, fontSize: 12.5, color: THEME.violet}}>
-                .github/workflows/tracker_cron.yml · EVERY ~30 MIN
-              </div>
+          <div
+            style={{
+              padding: '28px 32px',
+              borderRadius: 20,
+              backgroundColor: THEME.panel,
+              border: `1px solid ${THEME.border}`,
+              opacity: card2,
+              transform: `translateY(${(1 - card2) * 26}px)`,
+            }}
+          >
+            <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center'}}>
+              <span style={{fontFamily: THEME.mono, fontSize: 14, color: THEME.violet}}>
+                .github/workflows/tracker_cron.yml
+              </span>
+              <span
+                style={{
+                  padding: '5px 12px',
+                  borderRadius: 999,
+                  backgroundColor: 'rgba(169, 154, 255, 0.16)',
+                  color: THEME.violet,
+                  fontFamily: THEME.mono,
+                  fontSize: 12,
+                  fontWeight: 700,
+                }}
+              >
+                EVERY ~30 MIN
+              </span>
+            </div>
+            <div style={{fontSize: 30, fontWeight: 700, marginTop: 14}}>
+              Zero-Maintenance Cloud Execution
+            </div>
+            <div style={{display: 'flex', flexDirection: 'column', gap: 10, marginTop: 18}}>
               {[
                 '1. gmail-jira-sync (SHA-pinned Actions & hash-pinned pip)',
                 '2. track-jobs (main.py + SQLite merge_from() Git sync)',
@@ -124,11 +131,11 @@ export const Scene7Outro: React.FC = () => {
                 <div
                   key={line}
                   style={{
-                    padding: '9px 12px',
+                    padding: '10px 14px',
                     borderRadius: 10,
                     backgroundColor: 'rgba(255,255,255,0.03)',
                     border: `1px solid ${THEME.border}`,
-                    fontSize: 14.5,
+                    fontSize: 16,
                     color: THEME.soft,
                   }}
                 >
@@ -137,75 +144,12 @@ export const Scene7Outro: React.FC = () => {
               ))}
             </div>
           </div>
-
-          {/* Right Column: Real GitHub Actions OBS Recording */}
-          <div
-            style={{
-              padding: '20px 22px',
-              borderRadius: 20,
-              backgroundColor: THEME.panel,
-              border: `1px solid ${THEME.border}`,
-              opacity: card2,
-              transform: `translateY(${(1 - card2) * 24}px)`,
-              display: 'flex',
-              flexDirection: 'column',
-            }}
-          >
-            <div
-              style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                marginBottom: 12,
-              }}
-            >
-              <div style={{display: 'flex', alignItems: 'center', gap: 10}}>
-                <span
-                  style={{
-                    width: 9,
-                    height: 9,
-                    borderRadius: '50%',
-                    backgroundColor: THEME.violet,
-                    boxShadow: `0 0 10px ${THEME.violet}`,
-                  }}
-                />
-                <span style={{fontSize: 16, fontWeight: 700}}>
-                  Live GitHub Actions Run (OBS Capture)
-                </span>
-              </div>
-              <span style={{fontFamily: THEME.mono, fontSize: 12, color: THEME.violet}}>
-                tracker_cron.yml · 6x
-              </span>
-            </div>
-
-            <div
-              style={{
-                flex: 1,
-                borderRadius: 14,
-                overflow: 'hidden',
-                backgroundColor: '#0a0d14',
-                border: `1px solid ${THEME.border}`,
-              }}
-            >
-              <OffthreadVideo
-                src={staticFile('private/2026-12-01 13-49-33.mp4')}
-                muted
-                playbackRate={6.0}
-                style={{
-                  width: '100%',
-                  height: '100%',
-                  objectFit: 'contain',
-                }}
-              />
-            </div>
-          </div>
         </div>
 
-        {/* Closing Lockup */}
         <div
           style={{
-            padding: '20px 28px',
-            borderRadius: 18,
+            padding: '26px 34px',
+            borderRadius: 20,
             background:
               'linear-gradient(120deg, rgba(134, 237, 202, 0.12), rgba(169, 154, 255, 0.12))',
             border: `1px solid ${THEME.borderBright}`,
@@ -213,26 +157,26 @@ export const Scene7Outro: React.FC = () => {
             alignItems: 'center',
             justifyContent: 'space-between',
             opacity: ctaSpring,
-            transform: `translateY(${(1 - ctaSpring) * 16}px)`,
+            transform: `translateY(${(1 - ctaSpring) * 20}px)`,
           }}
         >
           <div>
-            <div style={{fontSize: 24, fontWeight: 800}}>
+            <div style={{fontSize: 28, fontWeight: 800}}>
               QA / SDET Remote Job Intelligence Platform
             </div>
-            <div style={{fontSize: 15.5, color: THEME.soft, marginTop: 3}}>
+            <div style={{fontSize: 17, color: THEME.soft, marginTop: 4}}>
               Scraping · Filtering · Telegram Alerts · Chrome AI Assistant · Jira Sync · 3D Atlas
             </div>
           </div>
 
           <div
             style={{
-              padding: '10px 20px',
+              padding: '12px 22px',
               borderRadius: 12,
               backgroundColor: '#0c1019',
               border: `1px solid ${THEME.border}`,
               fontFamily: THEME.mono,
-              fontSize: 17,
+              fontSize: 18,
               color: THEME.mint,
             }}
           >

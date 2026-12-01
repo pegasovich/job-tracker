@@ -20,5 +20,5 @@ export const THEME = {
 } as const;
 
 export const FPS = 30;
-export const WIDTH = 1920;
-export const HEIGHT = 1080;
+export const WIDTH = 2560;
+export const HEIGHT = 1440;

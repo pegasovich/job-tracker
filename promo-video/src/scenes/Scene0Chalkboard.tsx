@@ -18,7 +18,20 @@ const CHALK = {
 const CHALK_FONT = '"Segoe Print", "Bradley Hand", "Comic Sans MS", "Segoe UI", cursive, sans-serif';
 const MONO_FONT = '"Cascadia Code", Consolas, monospace';
 
+const STEP_COORDS: Record<number, {cx: number; cy: number; label: string; color: string}> = {
+  1: {cx: 249, cy: 282, label: '1. 20 Job Sources', color: CHALK.blue},
+  2: {cx: 249, cy: 597, label: '2. 4-Stage Filter Funnel', color: CHALK.amber},
+  3: {cx: 745, cy: 240, label: '3. Telegram Bot Alerts', color: CHALK.mint},
+  4: {cx: 745, cy: 485, label: '4. Chrome Extension (MV3)', color: CHALK.violet},
+  5: {cx: 745, cy: 742, label: '5. Gmail → Jira Sync', color: CHALK.pink},
+  6: {cx: 1257, cy: 287, label: '6. 3D QA Skills Atlas', color: CHALK.mint},
+  7: {cx: 1257, cy: 595, label: '7. 24/7 Cloud & Tests', color: CHALK.blue},
+};
+
 type ChalkBoxProps = {
+  stepId?: number;
+  highlightStep?: number;
+  instantDraw?: boolean;
   x: number;
   y: number;
   w: number;
@@ -31,6 +44,9 @@ type ChalkBoxProps = {
 };
 
 const ChalkBox: React.FC<ChalkBoxProps> = ({
+  stepId,
+  highlightStep,
+  instantDraw = false,
   x,
   y,
   w,
@@ -45,29 +61,44 @@ const ChalkBox: React.FC<ChalkBoxProps> = ({
   const {fps} = useVideoConfig();
 
   const perimeter = 2 * (w + h);
-  const strokeProgress = interpolate(frame, [startFrame, startFrame + 24], [0, 1], {
-    extrapolateLeft: 'clamp',
-    extrapolateRight: 'clamp',
-  });
-  const textSpring = spring({
-    frame: frame - (startFrame + 10),
-    fps,
-    config: {damping: 16},
-  });
+  const strokeProgress = instantDraw
+    ? 1
+    : interpolate(frame, [startFrame, startFrame + 24], [0, 1], {
+        extrapolateLeft: 'clamp',
+        extrapolateRight: 'clamp',
+      });
+  const textSpring = instantDraw
+    ? 1
+    : spring({
+        frame: frame - (startFrame + 10),
+        fps,
+        config: {damping: 16},
+      });
+
+  const isPointerMode = highlightStep !== undefined;
+  const isSelected = isPointerMode && stepId === highlightStep;
+  const boxOpacity = isPointerMode ? (isSelected ? 1 : 0.32) : 1;
+  const pulse = isSelected ? 1 + Math.sin(frame * 0.25) * 0.015 : 1;
 
   return (
-    <g>
-      {/* Hand-drawn chalk rectangle */}
+    <g
+      opacity={boxOpacity}
+      transform={
+        isSelected
+          ? `translate(${x + w / 2}, ${y + h / 2}) scale(${pulse}) translate(${-(x + w / 2)}, ${-(y + h / 2)})`
+          : undefined
+      }
+    >
       <rect
         x={x}
         y={y}
         width={w}
         height={h}
         rx={14}
-        fill="rgba(255, 255, 255, 0.025)"
+        fill={isSelected ? 'rgba(156, 232, 199, 0.08)' : 'rgba(255, 255, 255, 0.025)'}
         fillOpacity={strokeProgress}
         stroke={color}
-        strokeWidth={2.6}
+        strokeWidth={isSelected ? 4 : 2.6}
         strokeLinecap="round"
         strokeLinejoin="round"
         strokeDasharray={perimeter}
@@ -75,7 +106,6 @@ const ChalkBox: React.FC<ChalkBoxProps> = ({
         filter="url(#chalk-rough)"
       />
 
-      {/* Content */}
       <foreignObject x={x + 16} y={y + 12} width={w - 32} height={h - 24}>
         <div
           style={{
@@ -128,6 +158,8 @@ type ChalkArrowProps = {
   length: number;
   startFrame: number;
   color?: string;
+  instantDraw?: boolean;
+  dimmed?: boolean;
 };
 
 const ChalkArrow: React.FC<ChalkArrowProps> = ({
@@ -135,19 +167,25 @@ const ChalkArrow: React.FC<ChalkArrowProps> = ({
   length,
   startFrame,
   color = CHALK.white,
+  instantDraw = false,
+  dimmed = false,
 }) => {
   const frame = useCurrentFrame();
-  const progress = interpolate(frame, [startFrame, startFrame + 16], [0, 1], {
-    extrapolateLeft: 'clamp',
-    extrapolateRight: 'clamp',
-  });
-  const headOpacity = interpolate(frame, [startFrame + 12, startFrame + 18], [0, 1], {
-    extrapolateLeft: 'clamp',
-    extrapolateRight: 'clamp',
-  });
+  const progress = instantDraw
+    ? 1
+    : interpolate(frame, [startFrame, startFrame + 16], [0, 1], {
+        extrapolateLeft: 'clamp',
+        extrapolateRight: 'clamp',
+      });
+  const headOpacity = instantDraw
+    ? 1
+    : interpolate(frame, [startFrame + 12, startFrame + 18], [0, 1], {
+        extrapolateLeft: 'clamp',
+        extrapolateRight: 'clamp',
+      });
 
   return (
-    <g>
+    <g opacity={dimmed ? 0.25 : 1}>
       <path
         d={d}
         fill="none"
@@ -163,16 +201,31 @@ const ChalkArrow: React.FC<ChalkArrowProps> = ({
   );
 };
 
-export const Scene0Chalkboard: React.FC = () => {
+export type Scene0ChalkboardProps = {
+  highlightStep?: 1 | 2 | 3 | 4 | 5 | 6 | 7;
+  prevStep?: 1 | 2 | 3 | 4 | 5 | 6 | 7;
+};
+
+export const Scene0Chalkboard: React.FC<Scene0ChalkboardProps> = ({
+  highlightStep,
+  prevStep,
+}) => {
   const frame = useCurrentFrame();
   const {fps} = useVideoConfig();
 
-  const titleOpacity = interpolate(frame, [0, 16], [0, 1], {extrapolateRight: 'clamp'});
-  const underlineProgress = interpolate(frame, [8, 32], [0, 1], {
-    extrapolateLeft: 'clamp',
-    extrapolateRight: 'clamp',
-  });
-  const sealSpring = spring({frame: frame - 195, fps, config: {damping: 14}});
+  const isPointerMode = highlightStep !== undefined;
+  const titleOpacity = isPointerMode ? 1 : interpolate(frame, [0, 16], [0, 1], {extrapolateRight: 'clamp'});
+  const underlineProgress = isPointerMode
+    ? 1
+    : interpolate(frame, [8, 32], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
+  const sealSpring = isPointerMode ? 1 : spring({frame: frame - 195, fps, config: {damping: 14}});
+
+  // Pointer tip animation
+  const target = highlightStep ? STEP_COORDS[highlightStep] : undefined;
+  const origin = prevStep ? STEP_COORDS[prevStep] : {cx: 940, cy: 920};
+  const moveSpring = spring({frame, fps, config: {damping: 15, stiffness: 110}});
+  const tipX = target ? interpolate(moveSpring, [0, 1], [origin.cx, target.cx + 120]) : 0;
+  const tipY = target ? interpolate(moveSpring, [0, 1], [origin.cy, target.cy + 36]) : 0;
 
   return (
     <AbsoluteFill
@@ -181,7 +234,6 @@ export const Scene0Chalkboard: React.FC = () => {
         padding: 18,
       }}
     >
-      {/* Chalkboard surface */}
       <div
         style={{
           position: 'relative',
@@ -194,7 +246,6 @@ export const Scene0Chalkboard: React.FC = () => {
           overflow: 'hidden',
         }}
       >
-        {/* Subtle chalk dust smudges */}
         <div
           style={{
             position: 'absolute',
@@ -247,14 +298,14 @@ export const Scene0Chalkboard: React.FC = () => {
             style={{
               fontFamily: CHALK_FONT,
               fontSize: 18,
-              color: CHALK.amber,
-              border: `1.5px dashed ${CHALK.amber}`,
+              color: target ? target.color : CHALK.amber,
+              border: `1.5px dashed ${target ? target.color : CHALK.amber}`,
               padding: '6px 16px',
               borderRadius: 12,
               transform: 'rotate(-1.5deg)',
             }}
           >
-            Architecture Blueprint
+            {target ? `Next: ${target.label}` : 'Architecture Blueprint'}
           </div>
         </div>
 
@@ -277,8 +328,10 @@ export const Scene0Chalkboard: React.FC = () => {
             </marker>
           </defs>
 
-          {/* 1. Sources */}
           <ChalkBox
+            stepId={1}
+            highlightStep={highlightStep}
+            instantDraw={isPointerMode}
             x={54}
             y={145}
             w={390}
@@ -296,8 +349,10 @@ export const Scene0Chalkboard: React.FC = () => {
             ]}
           />
 
-          {/* 2. Filtering Funnel */}
           <ChalkBox
+            stepId={2}
+            highlightStep={highlightStep}
+            instantDraw={isPointerMode}
             x={54}
             y={470}
             w={390}
@@ -314,10 +369,19 @@ export const Scene0Chalkboard: React.FC = () => {
             ]}
           />
 
-          <ChalkArrow d="M 248 424 L 248 464" length={45} startFrame={46} color={CHALK.blue} />
+          <ChalkArrow
+            d="M 248 424 L 248 464"
+            length={45}
+            startFrame={46}
+            color={CHALK.blue}
+            instantDraw={isPointerMode}
+            dimmed={isPointerMode}
+          />
 
-          {/* 3. Telegram Alerts */}
           <ChalkBox
+            stepId={3}
+            highlightStep={highlightStep}
+            instantDraw={isPointerMode}
             x={540}
             y={145}
             w={410}
@@ -333,8 +397,10 @@ export const Scene0Chalkboard: React.FC = () => {
             ]}
           />
 
-          {/* 4. Chrome Extension */}
           <ChalkBox
+            stepId={4}
+            highlightStep={highlightStep}
+            instantDraw={isPointerMode}
             x={540}
             y={380}
             w={410}
@@ -350,8 +416,10 @@ export const Scene0Chalkboard: React.FC = () => {
             ]}
           />
 
-          {/* 5. Gmail -> Jira */}
           <ChalkBox
+            stepId={5}
+            highlightStep={highlightStep}
+            instantDraw={isPointerMode}
             x={540}
             y={635}
             w={410}
@@ -367,28 +435,35 @@ export const Scene0Chalkboard: React.FC = () => {
             ]}
           />
 
-          {/* Arrows from Filter to Outputs */}
           <ChalkArrow
             d="M 448 540 C 495 540, 495 240, 534 240"
             length={360}
             startFrame={82}
             color={CHALK.mint}
+            instantDraw={isPointerMode}
+            dimmed={isPointerMode}
           />
           <ChalkArrow
             d="M 448 585 C 495 585, 495 485, 534 485"
             length={160}
             startFrame={106}
             color={CHALK.violet}
+            instantDraw={isPointerMode}
+            dimmed={isPointerMode}
           />
           <ChalkArrow
             d="M 448 645 C 495 645, 495 740, 534 740"
             length={170}
             startFrame={130}
             color={CHALK.pink}
+            instantDraw={isPointerMode}
+            dimmed={isPointerMode}
           />
 
-          {/* 6. 3D Skills Atlas */}
           <ChalkBox
+            stepId={6}
+            highlightStep={highlightStep}
+            instantDraw={isPointerMode}
             x={1055}
             y={165}
             w={405}
@@ -404,8 +479,10 @@ export const Scene0Chalkboard: React.FC = () => {
             ]}
           />
 
-          {/* 7. Cloud Cron & CI */}
           <ChalkBox
+            stepId={7}
+            highlightStep={highlightStep}
+            instantDraw={isPointerMode}
             x={1055}
             y={465}
             w={405}
@@ -421,8 +498,9 @@ export const Scene0Chalkboard: React.FC = () => {
             ]}
           />
 
-          {/* Right Summary / Live Next Callout */}
           <ChalkBox
+            highlightStep={highlightStep}
+            instantDraw={isPointerMode}
             x={1495}
             y={285}
             w={335}
@@ -438,40 +516,74 @@ export const Scene0Chalkboard: React.FC = () => {
             ]}
           />
 
-          {/* Connecting arrows to Atlas, Cloud, Result */}
           <ChalkArrow
             d="M 954 245 L 1049 245"
             length={100}
             startFrame={154}
             color={CHALK.mint}
+            instantDraw={isPointerMode}
+            dimmed={isPointerMode}
           />
           <ChalkArrow
             d="M 954 715 C 1005 715, 1005 330, 1049 330"
             length={430}
             startFrame={166}
             color={CHALK.pink}
+            instantDraw={isPointerMode}
+            dimmed={isPointerMode}
           />
           <ChalkArrow
             d="M 954 575 L 1049 575"
             length={100}
             startFrame={174}
             color={CHALK.blue}
+            instantDraw={isPointerMode}
+            dimmed={isPointerMode}
           />
           <ChalkArrow
             d="M 1464 310 L 1490 365"
             length={75}
             startFrame={190}
             color={CHALK.amber}
+            instantDraw={isPointerMode}
+            dimmed={isPointerMode}
           />
           <ChalkArrow
             d="M 1464 565 L 1490 505"
             length={75}
             startFrame={194}
             color={CHALK.amber}
+            instantDraw={isPointerMode}
+            dimmed={isPointerMode}
           />
+
+          {/* Wooden Teacher's Pointer Stick */}
+          {target && (
+            <g>
+              <circle cx={tipX} cy={tipY} r={18} fill={target.color} fillOpacity={0.22} />
+              <circle cx={tipX} cy={tipY} r={7} fill={target.color} />
+              <line
+                x1={tipX}
+                y1={tipY}
+                x2={tipX + 240}
+                y2={tipY + 340}
+                stroke="#d6a76c"
+                strokeWidth={9}
+                strokeLinecap="round"
+              />
+              <line
+                x1={tipX + 2}
+                y1={tipY + 3}
+                x2={tipX + 240}
+                y2={tipY + 340}
+                stroke="#8e6233"
+                strokeWidth={3}
+                strokeLinecap="round"
+              />
+            </g>
+          )}
         </svg>
 
-        {/* Bottom Chalk Callout + Transition Cue */}
         <div
           style={{
             position: 'absolute',
@@ -487,11 +599,13 @@ export const Scene0Chalkboard: React.FC = () => {
             style={{
               fontFamily: CHALK_FONT,
               fontSize: 20,
-              color: CHALK.soft,
+              color: target ? target.color : CHALK.soft,
               opacity: sealSpring,
             }}
           >
-            Next up: watch live tracking scan all 20 sources →
+            {target
+              ? `Opening module: ${target.label} →`
+              : 'Next up: walking through every module step-by-step →'}
           </div>
 
           <div
