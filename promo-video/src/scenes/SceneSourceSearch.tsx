@@ -16,6 +16,7 @@ type SourceItem = {
   name: string;
   kind: 'screenshot' | 'api';
   image?: string;
+  imageStyle?: React.CSSProperties;
   endpoint: string;
   query: string;
   tag: string;
@@ -24,23 +25,68 @@ type SourceItem = {
 
 const SOURCES: SourceItem[] = [
   {
-    id: 'djinni',
-    name: 'Djinni.co',
+    id: 'linkedin',
+    name: 'LinkedIn',
     kind: 'screenshot',
-    image: 'sources/djinni.png',
-    endpoint: 'djinni.co/jobs/?primary_keyword=QA',
-    query: 'JSON-LD · IE / EU Remote',
-    tag: 'PORTAL',
-    color: THEME.green,
+    image: 'sources/linkedin.png',
+    imageStyle: {
+      objectPosition: '50% 42%',
+      transform: 'scale(1.16)',
+      transformOrigin: '50% 42%',
+    },
+    endpoint: 'linkedin.com/jobs-guest/jobs/api/...',
+    query: 'Ireland / EU / Worldwide · Runs Last',
+    tag: 'GLOBAL #1',
+    color: THEME.blue,
   },
   {
-    id: 'dou',
-    name: 'DOU.ua',
+    id: 'reperio',
+    name: 'Reperio',
     kind: 'screenshot',
-    image: 'sources/dou.png',
-    endpoint: 'jobs.dou.ua/vacancies/feeds/?category=QA',
-    query: 'RSS · Remote & B2B',
-    tag: 'RSS',
+    image: 'sources/reperio.png',
+    endpoint: 'reperiohumancapital.com/jobs-search',
+    query: 'Irish IT Contracts & QA Roles',
+    tag: 'IE AGENCY',
+    color: THEME.orange,
+  },
+  {
+    id: 'realtime',
+    name: 'RealTime',
+    kind: 'screenshot',
+    image: 'sources/realtime.png',
+    endpoint: 'realtime.jobs/jm-ajax/get_listings/',
+    query: 'Ireland Tech & SDET Recruitment',
+    tag: 'IE AGENCY',
+    color: THEME.orange,
+  },
+  {
+    id: 'archer',
+    name: 'Archer',
+    kind: 'screenshot',
+    image: 'sources/archer.png',
+    endpoint: 'archer.ie/?feed=job_feed',
+    query: 'Dublin / Ireland QA & Testing',
+    tag: 'IE AGENCY',
+    color: THEME.orange,
+  },
+  {
+    id: 'techjobs_ie',
+    name: 'TechJobs.ie',
+    kind: 'screenshot',
+    image: 'sources/techjobs_ie.png',
+    endpoint: 'techjobs.ie/jobs/qa-engineer-jobs-ireland',
+    query: 'Ireland QA & SDET Board',
+    tag: 'IRELAND',
+    color: THEME.orange,
+  },
+  {
+    id: 'workremotely_eu',
+    name: 'WorkRemotely.eu',
+    kind: 'screenshot',
+    image: 'sources/workremotely_eu.png',
+    endpoint: 'workremotely.eu/remote-jobs/ireland',
+    query: 'Ireland Remote & Contractor Feed',
+    tag: 'IRELAND',
     color: THEME.orange,
   },
   {
@@ -49,7 +95,35 @@ const SOURCES: SourceItem[] = [
     kind: 'screenshot',
     image: 'sources/greenhouse.png',
     endpoint: 'boards-api.greenhouse.io/v1/boards/*',
-    query: '45+ Tech Hubs (ThreadPool)',
+    query: 'Dublin Hubs: Intercom, Toast, Datadog',
+    tag: 'ATS · IE/EU',
+    color: THEME.mint,
+  },
+  {
+    id: 'workable',
+    name: 'Workable',
+    kind: 'api',
+    endpoint: 'apply.workable.com/api/v1/widget/*',
+    query: 'Zyte (Cork), TEKenable, Winthrop IE',
+    tag: 'ATS · IE/EU',
+    color: THEME.mint,
+  },
+  {
+    id: 'smartrecruiters',
+    name: 'SmartRecruiters',
+    kind: 'api',
+    endpoint: 'api.smartrecruiters.com/v1/companies/*',
+    query: 'Wise, Experian, DeliveryHero',
+    tag: 'ATS · EMEA',
+    color: THEME.mint,
+  },
+  {
+    id: 'ashby',
+    name: 'Ashby',
+    kind: 'screenshot',
+    image: 'sources/ashby.png',
+    endpoint: 'api.ashbyhq.com/posting-api/job-board/*',
+    query: 'Linear, Notion, OpenAI, Cursor',
     tag: 'ATS',
     color: THEME.mint,
   },
@@ -59,17 +133,7 @@ const SOURCES: SourceItem[] = [
     kind: 'screenshot',
     image: 'sources/lever.png',
     endpoint: 'api.lever.co/v0/postings/*',
-    query: '11 Verified Tech Companies',
-    tag: 'ATS',
-    color: THEME.mint,
-  },
-  {
-    id: 'ashby',
-    name: 'Ashby',
-    kind: 'screenshot',
-    image: 'sources/ashby.png',
-    endpoint: 'api.ashbyhq.com/posting-api/job-board/*',
-    query: '16 AI & Product Teams',
+    query: 'Spotify, Palantir, SonarSource',
     tag: 'ATS',
     color: THEME.mint,
   },
@@ -89,95 +153,18 @@ const SOURCES: SourceItem[] = [
     kind: 'screenshot',
     image: 'sources/jobicy.png',
     endpoint: 'jobicy.com/api/jobs?tag=QA,SDET',
-    query: 'Hourly Poll · EU/IE Eligible',
+    query: 'Europe & Ireland Remote',
     tag: 'REMOTE',
     color: THEME.violet,
-  },
-  {
-    id: 'workremotely_eu',
-    name: 'WorkRemotely.eu',
-    kind: 'screenshot',
-    image: 'sources/workremotely_eu.png',
-    endpoint: 'workremotely.eu/remote-jobs/ireland',
-    query: 'Ireland Contractor Feed',
-    tag: 'IRELAND',
-    color: THEME.orange,
-  },
-  {
-    id: 'techjobs_ie',
-    name: 'TechJobs.ie',
-    kind: 'screenshot',
-    image: 'sources/techjobs_ie.png',
-    endpoint: 'techjobs.ie/jobs/qa-engineer-jobs-ireland',
-    query: 'Explicit Remote in IE',
-    tag: 'IRELAND',
-    color: THEME.orange,
-  },
-  {
-    id: 'reperio',
-    name: 'Reperio',
-    kind: 'screenshot',
-    image: 'sources/reperio.png',
-    endpoint: 'reperiohumancapital.com/jobs-search',
-    query: 'IE Daily-Rate Contracts',
-    tag: 'AGENCY',
-    color: THEME.orange,
-  },
-  {
-    id: 'realtime',
-    name: 'RealTime',
-    kind: 'screenshot',
-    image: 'sources/realtime.png',
-    endpoint: 'realtime.jobs/jm-ajax/get_listings/',
-    query: 'WP Job Manager · QA/SDET',
-    tag: 'AGENCY',
-    color: THEME.orange,
-  },
-  {
-    id: 'archer',
-    name: 'Archer',
-    kind: 'screenshot',
-    image: 'sources/archer.png',
-    endpoint: 'archer.ie/?feed=job_feed',
-    query: 'Ireland Tech & QA Feed',
-    tag: 'AGENCY',
-    color: THEME.orange,
   },
   {
     id: 'arbeitnow',
     name: 'Arbeitnow',
     kind: 'api',
     endpoint: 'arbeitnow.com/api/job-board-api',
-    query: 'GET ?remote=true · EN filter',
+    query: 'EU & Remote · English Filter',
     tag: 'REST API',
     color: THEME.blue,
-  },
-  {
-    id: 'workable',
-    name: 'Workable',
-    kind: 'api',
-    endpoint: 'apply.workable.com/api/v1/widget/*',
-    query: '8 Irish & EU Tech Boards',
-    tag: 'ATS API',
-    color: THEME.mint,
-  },
-  {
-    id: 'smartrecruiters',
-    name: 'SmartRecruiters',
-    kind: 'api',
-    endpoint: 'api.smartrecruiters.com/v1/companies/*',
-    query: 'q=QA/SDET/Test · Hourly',
-    tag: 'ATS API',
-    color: THEME.mint,
-  },
-  {
-    id: 'himalayas',
-    name: 'Himalayas',
-    kind: 'api',
-    endpoint: 'himalayas.app/jobs/api',
-    query: 'UTC-2..+4 EMEA Overlap',
-    tag: 'REST API',
-    color: THEME.violet,
   },
   {
     id: 'weworkremotely',
@@ -186,6 +173,15 @@ const SOURCES: SourceItem[] = [
     endpoint: 'weworkremotely.com/remote-jobs.rss',
     query: 'XML RSS Stream · Global',
     tag: 'RSS',
+    color: THEME.violet,
+  },
+  {
+    id: 'himalayas',
+    name: 'Himalayas',
+    kind: 'api',
+    endpoint: 'himalayas.app/jobs/api',
+    query: 'UTC-2..+4 EMEA / IE Overlap',
+    tag: 'REST API',
     color: THEME.violet,
   },
   {
@@ -207,13 +203,24 @@ const SOURCES: SourceItem[] = [
     color: THEME.violet,
   },
   {
-    id: 'linkedin',
-    name: 'LinkedIn (LAST)',
-    kind: 'api',
-    endpoint: 'linkedin.com/jobs-guest/jobs/api/...',
-    query: '6-Slot Cloud Rotation · 429 Safe',
-    tag: 'RUNS LAST',
-    color: THEME.blue,
+    id: 'djinni',
+    name: 'Djinni.co',
+    kind: 'screenshot',
+    image: 'sources/djinni.png',
+    endpoint: 'djinni.co/jobs/?primary_keyword=QA',
+    query: 'JSON-LD · IE / EU Remote',
+    tag: 'PORTAL',
+    color: THEME.green,
+  },
+  {
+    id: 'dou',
+    name: 'DOU.ua',
+    kind: 'screenshot',
+    image: 'sources/dou.png',
+    endpoint: 'jobs.dou.ua/vacancies/feeds/?category=QA',
+    query: 'RSS · Remote & B2B',
+    tag: 'RSS',
+    color: THEME.orange,
   },
 ];
 
@@ -250,10 +257,10 @@ export const SceneSourceSearch: React.FC = () => {
         >
           <div>
             <div style={{fontFamily: THEME.mono, fontSize: 13, color: THEME.mint, letterSpacing: '0.12em'}}>
-              STEP 01 // LIVE MULTI-SOURCE SEARCH &amp; TRACKING
+              STEP 01 // IRELAND-FIRST &amp; GLOBAL QA TRACKING
             </div>
             <h2 style={{margin: '4px 0 0', fontSize: 40, fontWeight: 800, letterSpacing: '-0.03em'}}>
-              Scanning All 20 Job Sources in Real Time
+              Scanning All 20 Target Sources in Real Time
             </h2>
           </div>
 
@@ -314,7 +321,7 @@ export const SceneSourceSearch: React.FC = () => {
             const isScanning = frame >= 24 && idx === activeIndex;
             const isDone = frame >= 24 && idx < activeIndex;
             const allComplete = frame >= 275;
-            const scanY = ((frame * 7 + idx * 19) % 100);
+            const scanY = (frame * 7 + idx * 19) % 100;
 
             return (
               <div
@@ -398,6 +405,7 @@ export const SceneSourceSearch: React.FC = () => {
                           : isDone || allComplete
                             ? 'brightness(0.86)'
                             : 'brightness(0.65)',
+                        ...src.imageStyle,
                       }}
                     />
                   ) : (
@@ -490,7 +498,8 @@ export const SceneSourceSearch: React.FC = () => {
           }}
         >
           <span>
-            12 live portal boards + 8 keyless JSON/RSS/Guest-API endpoints (LinkedIn always runs LAST)
+            Ireland agencies &amp; boards first (LinkedIn, Reperio, RealTime, Archer, TechJobs.ie) +
+            global ATS &amp; remote feeds
           </span>
           <span style={{color: THEME.mint}}>
             Next → 4-Stage Quality &amp; Geo Filtering Funnel
