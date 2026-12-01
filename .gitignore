@@ -30,6 +30,7 @@ htmlcov/
 *.html
 *Resume*
 
-# Private vacancy-source material and generated candidate knowledge graph
-knowledge-base/data/
+# Keep the raw vacancy source private; publish only the generated graph snapshot.
+knowledge-base/data/*
+!knowledge-base/data/graph.json
 !knowledge-base/index.html

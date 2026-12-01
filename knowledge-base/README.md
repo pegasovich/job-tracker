@@ -10,7 +10,7 @@ From the repository root, run:
 python -m http.server 8765 --bind 127.0.0.1 --directory knowledge-base
 ```
 
-Then open `http://127.0.0.1:8765/`. Binding to `127.0.0.1` keeps the server on this computer. The page reads `data/graph.json`; use **Загрузить базу** to open a local graph JSON if the default file is absent. Drag the graph to rotate it, use the mouse wheel or **+ / −** buttons to zoom from 55% to 500%, and choose **Все навыки** in the left panel to clear a category filter.
+Then open `http://127.0.0.1:8765/`. Binding to `127.0.0.1` keeps the server on this computer. The page reads `data/graph.json`; use **Загрузить базу** to open a local graph JSON if the default file is absent. Drag the graph to rotate it, use the mouse wheel or **+ / −** buttons to zoom from 55% to 500%, and choose **Все навыки** in the left panel to clear a category filter. After cloning or pulling the public repository on another computer, this tracked graph loads automatically. If you open `index.html` directly as a file, use **Загрузить базу** and select `knowledge-base/data/graph.json`.
 
 ## Build the graph
 
@@ -56,7 +56,7 @@ Each vacancy has this shape:
 python knowledge-base/build_graph.py
 ```
 
-The result is `knowledge-base/data/graph.json`. Both files are ignored by Git because they can reveal the user's application history. Requirements stay linked to public job postings, and the graph counts each canonical posting once, including verified cross-posts grouped with `dedupeKey`.
+The result is `knowledge-base/data/graph.json`. The public repository tracks this generated snapshot for the user's cross-device access; it contains summarized vacancy requirements, public source URLs, and Jira references. Keep `vacancies.json` ignored. Since the graph may reveal job-search history, review any refreshed snapshot before publishing it. Requirements stay linked to public job postings, and the graph counts each canonical posting once, including verified cross-posts grouped with `dedupeKey`.
 
 ## Current data coverage
 
