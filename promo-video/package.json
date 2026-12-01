@@ -1,0 +1,24 @@
+{
+  "name": "job-tracker-promo-video",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Programmatic Remotion showcase video for the QA / SDET Remote Job Intelligence Platform",
+  "scripts": {
+    "dev": "remotion studio",
+    "build": "remotion render src/index.ts JobTrackerShowcase out/job-tracker-showcase.mp4",
+    "render": "remotion render src/index.ts JobTrackerShowcase out/job-tracker-showcase.mp4 --codec=h264 --crf=18",
+    "still": "remotion still src/index.ts JobTrackerShowcase out/preview.png --frame=90"
+  },
+  "dependencies": {
+    "@remotion/cli": "^4.0.0",
+    "@remotion/transitions": "^4.0.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "remotion": "^4.0.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "typescript": "^5.8.0"
+  }
+}

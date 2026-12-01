@@ -1,0 +1,59 @@
+import React from 'react';
+import {linearTiming, TransitionSeries} from '@remotion/transitions';
+import {fade} from '@remotion/transitions/fade';
+import {slide} from '@remotion/transitions/slide';
+import {Scene1Hero} from './scenes/Scene1Hero';
+import {Scene2Sources} from './scenes/Scene2Sources';
+import {Scene3Pipeline} from './scenes/Scene3Pipeline';
+import {Scene4Telegram} from './scenes/Scene4Telegram';
+import {Scene5Extension} from './scenes/Scene5Extension';
+import {Scene6SyncAndAtlas} from './scenes/Scene6SyncAndAtlas';
+import {Scene7Outro} from './scenes/Scene7Outro';
+
+export const TRANSITION_FRAMES = 15;
+export const SCENE_DURATIONS = [180, 240, 270, 240, 255, 255, 210] as const;
+export const TOTAL_DURATION_FRAMES =
+  SCENE_DURATIONS.reduce((a, b) => a + b, 0) -
+  (SCENE_DURATIONS.length - 1) * TRANSITION_FRAMES;
+
+export const JobTrackerShowcase: React.FC = () => {
+  const timing = linearTiming({durationInFrames: TRANSITION_FRAMES});
+
+  return (
+    <TransitionSeries>
+      <TransitionSeries.Sequence durationInFrames={SCENE_DURATIONS[0]}>
+        <Scene1Hero />
+      </TransitionSeries.Sequence>
+      <TransitionSeries.Transition presentation={fade()} timing={timing} />
+
+      <TransitionSeries.Sequence durationInFrames={SCENE_DURATIONS[1]}>
+        <Scene2Sources />
+      </TransitionSeries.Sequence>
+      <TransitionSeries.Transition presentation={slide({direction: 'from-right'})} timing={timing} />
+
+      <TransitionSeries.Sequence durationInFrames={SCENE_DURATIONS[2]}>
+        <Scene3Pipeline />
+      </TransitionSeries.Sequence>
+      <TransitionSeries.Transition presentation={fade()} timing={timing} />
+
+      <TransitionSeries.Sequence durationInFrames={SCENE_DURATIONS[3]}>
+        <Scene4Telegram />
+      </TransitionSeries.Sequence>
+      <TransitionSeries.Transition presentation={slide({direction: 'from-right'})} timing={timing} />
+
+      <TransitionSeries.Sequence durationInFrames={SCENE_DURATIONS[4]}>
+        <Scene5Extension />
+      </TransitionSeries.Sequence>
+      <TransitionSeries.Transition presentation={fade()} timing={timing} />
+
+      <TransitionSeries.Sequence durationInFrames={SCENE_DURATIONS[5]}>
+        <Scene6SyncAndAtlas />
+      </TransitionSeries.Sequence>
+      <TransitionSeries.Transition presentation={slide({direction: 'from-bottom'})} timing={timing} />
+
+      <TransitionSeries.Sequence durationInFrames={SCENE_DURATIONS[6]}>
+        <Scene7Outro />
+      </TransitionSeries.Sequence>
+    </TransitionSeries>
+  );
+};

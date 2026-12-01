@@ -34,3 +34,8 @@ htmlcov/
 knowledge-base/data/*
 !knowledge-base/data/graph.json
 !knowledge-base/index.html
+
+# Remotion promo video dependencies & rendered artifacts
+node_modules/
+promo-video/out/
+*.mp4
