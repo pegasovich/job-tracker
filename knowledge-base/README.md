@@ -27,6 +27,9 @@ python knowledge-base/sync_vacancies.py --telegram-export path/to/result.json
 # Optional: use Gemini API with the canonical normalization prompt (falls back to rule-based extraction)
 $env:GEMINI_API_KEY="your-key"
 python knowledge-base/sync_vacancies.py --use-gemini --fetch-missing
+
+# Optional: politely backfill existing <=2-requirement LinkedIn entries or print missing JA-* keys
+python knowledge-base/sync_vacancies.py --backfill-graph --fetch-missing --fetch-linkedin --report-missing
 ```
 
 Set `JIRA_EMAIL` and `JIRA_API_TOKEN` (same credentials as `gmail_jira_sync.py`), or pass `--jira-json path/to/issues.json` to run completely offline. Extracted requirements are cached in `knowledge-base/data/job_descriptions.db` by content hash so re-runs stay fast.

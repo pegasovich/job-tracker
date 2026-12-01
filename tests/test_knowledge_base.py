@@ -414,3 +414,90 @@ def test_sync_vacancies_seeds_from_existing_graph_and_skips_noop_rewrite(tmp_pat
     assert len(after_graph["sources"]) == 1
     assert after_graph["sources"][0]["dedupeKey"] == "curatedtech-manual-qa"
     assert len(after_graph["sources"][0]["requirements"]) == 2
+
+
+def test_coverage_note_counts_inherited_and_new_qa_cards_and_backfills_linkedin(monkeypatch, tmp_path):
+    seen_db_path = tmp_path / "jobs_seen.db"
+    archive_path = tmp_path / "job_descriptions.db"
+    vacancies_out = tmp_path / "vacancies.json"
+    graph_out = tmp_path / "graph.json"
+
+    # Seed 1 inherited vacancy (JA-1) and 1 low-requirement LinkedIn vacancy (JA-2)
+    seed_sources = [
+        {
+            "id": "oldcorp-ja1",
+            "jiraKey": "JA-1",
+            "jiraUrl": "https://pegasovich.atlassian.net/browse/JA-1",
+            "jiraRefs": [{"key": "JA-1", "url": "https://pegasovich.atlassian.net/browse/JA-1"}],
+            "company": "OldCorp",
+            "title": "QA Engineer",
+            "url": "https://jobs.dou.ua/companies/oldcorp/vacancies/1",
+            "sourceLinks": [{"url": "https://jobs.dou.ua/companies/oldcorp/vacancies/1", "label": "DOU"}],
+            "dedupeKey": "",
+            "location": "Remote",
+            "roleType": "QA Engineer",
+            "sourceType": "DOU",
+            "requirements": [
+                {"id": "manual_testing", "name": "Ручное тестирование", "category": "testing", "level": "required", "evidence": "Manual", "description": ""},
+                {"id": "sql", "name": "SQL", "category": "api_data", "level": "required", "evidence": "SQL", "description": ""},
+                {"id": "api_testing", "name": "Тестирование API", "category": "api_data", "level": "required", "evidence": "API", "description": ""},
+            ],
+        },
+        {
+            "id": "linkcorp-ja2",
+            "jiraKey": "JA-2",
+            "jiraUrl": "https://pegasovich.atlassian.net/browse/JA-2",
+            "jiraRefs": [{"key": "JA-2", "url": "https://pegasovich.atlassian.net/browse/JA-2"}],
+            "company": "LinkCorp",
+            "title": "SDET",
+            "url": "https://www.linkedin.com/jobs/view/sdet-at-linkcorp-4499887766",
+            "sourceLinks": [{"url": "https://www.linkedin.com/jobs/view/sdet-at-linkcorp-4499887766", "label": "LinkedIn"}],
+            "dedupeKey": "",
+            "location": "Remote",
+            "roleType": "SDET",
+            "sourceType": "LinkedIn",
+            "requirements": [],
+        },
+    ]
+    seed_graph = build_graph.build_graph({"meta": {"generatedAt": "2026-11-25"}, "sources": seed_sources})
+    graph_out.write_text(json.dumps(seed_graph, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+    # Jira has JA-1 (inherited, no URL match in DB), JA-2 (matched to LinkedIn), and JA-3 (unmatched)
+    jira_issues = [
+        {"key": "JA-1", "fields": {"summary": "OldCorp — QA Engineer", "description": None, "labels": [], "comment": {"comments": []}}},
+        {"key": "JA-2", "fields": {"summary": "LinkCorp — SDET", "description": {"type": "doc", "version": 1, "content": [{"type": "paragraph", "content": [{"type": "text", "text": "https://www.linkedin.com/jobs/view/sdet-at-linkcorp-4499887766"}]}]}, "labels": [], "comment": {"comments": []}}},
+        {"key": "JA-3", "fields": {"summary": "MissingCo — QA Automation", "description": None, "labels": [], "comment": {"comments": []}}},
+    ]
+
+    sample_li_html = (
+        '<div class="show-more-less-html__markup"><h3>Requirements</h3><ul>'
+        '<li>Playwright and Python</li><li>REST API testing and Docker</li><li>CI/CD with GitHub Actions</li>'
+        '</ul></div>'
+    )
+    monkeypatch.setattr(
+        sync_vacancies.LinkedInJobScraper,
+        "_make_request",
+        lambda self, url, referer="": sample_li_html,
+    )
+
+    result = sync_vacancies.sync_vacancies(
+        jira_issues=jira_issues,
+        seen_db_path=seen_db_path,
+        archive_path=archive_path,
+        output_vacancies=vacancies_out,
+        output_graph=graph_out,
+        build=True,
+        fetch_missing=True,
+        fetch_linkedin=True,
+    )
+
+    assert result["covered_qa_keys_count"] == 2
+    assert result["missing_qa_keys"] == ["JA-3"]
+    assert result["stats"]["fetched_linkedin_pages"] == 1
+    assert result["graph_changed"] is True
+
+    updated = json.loads(graph_out.read_text(encoding="utf-8"))
+    assert "покрыто 2 из 3 QA-карточек" in updated["meta"]["coverageNote"]
+    assert "без подтверждённой ссылки: 1" in updated["meta"]["coverageNote"]
+    li_src = [s for s in updated["sources"] if s["jiraKey"] == "JA-2"][0]
+    assert {"playwright", "python", "docker", "github_actions"}.issubset({r["id"] for r in li_src["requirements"]})

@@ -9,6 +9,7 @@ import os
 import re
 import sqlite3
 import sys
+import time
 import urllib.error
 import urllib.request
 from datetime import datetime, timezone
@@ -121,6 +122,52 @@ def fetch_public_job_text(url: str, timeout: int = 12) -> str:
         return parser.get_text()[:20000]
     except (urllib.error.URLError, TimeoutError, ValueError):
         return ""
+
+
+def fetch_linkedin_job_text(url: str, scraper: LinkedInJobScraper) -> str:
+    """Politely fetch LinkedIn Guest detail HTML and preserve list/heading newlines."""
+    lid = extract_linkedin_job_id(url)
+    if not lid:
+        return ""
+    detail_url = scraper.BASE_DETAIL_URL.format(lid)
+    referer = f"https://www.linkedin.com/jobs/view/{lid}"
+    html_content = scraper._make_request(detail_url, referer=referer)
+    if not html_content:
+        return ""
+    desc_m = re.search(
+        r'<div class="show-more-less-html__markup[^"]*">(.*?)</div>',
+        html_content,
+        re.DOTALL,
+    )
+    if not desc_m:
+        return ""
+    parser = _PlainTextHTMLParser()
+    parser.feed(desc_m.group(1))
+    return parser.get_text()[:20000]
+
+
+def _extract_cached_or_fresh(
+    *,
+    archive: JobDescriptionArchive,
+    url: str,
+    title: str,
+    company: str,
+    text: str,
+    extractor_mode: str,
+    gemini_api_key: str,
+) -> tuple[list[dict[str, Any]], str]:
+    content_hash = compute_text_hash(f"{title}\n{text}")
+    cached = archive.get_cached_extraction(url, content_hash, extractor_mode)
+    if cached is not None:
+        requirements, cached_role_type = cached
+        return requirements, cached_role_type or infer_role_type(title)
+    if extractor_mode == "gemini":
+        requirements = extract_requirements_with_gemini(title, company, text, api_key=gemini_api_key)
+    else:
+        requirements = extract_requirements_rule_based(text, title=title)
+    role_type = infer_role_type(title)
+    archive.save_cached_extraction(url, content_hash, extractor_mode, requirements, role_type)
+    return requirements, role_type
 
 
 def _clean_company_tokens(company: str) -> list[str]:
@@ -386,6 +433,9 @@ def sync_vacancies(
     build: bool = True,
     overwrite: bool = False,
     fetch_missing: bool = False,
+    fetch_linkedin: bool = False,
+    max_linkedin_fetches: int = 8,
+    backfill_only: bool = False,
     use_gemini: bool = False,
     gemini_api_key: str = "",
     include_non_qa: bool = False,
@@ -401,7 +451,9 @@ def sync_vacancies(
             telegram_stats[key] += stats[key]
 
     issues: list[dict[str, Any]]
-    if jira_issues is not None:
+    if backfill_only:
+        issues = []
+    elif jira_issues is not None:
         issues = jira_issues
     elif jira_json_path is not None:
         raw_jira = json.loads(jira_json_path.read_text(encoding="utf-8"))
@@ -411,7 +463,7 @@ def sync_vacancies(
         jira_base_url = base
         issues = jira_sync.fetch_jira_issues(base, auth, project_key)
 
-    if save_jira_cache is not None:
+    if save_jira_cache is not None and not backfill_only:
         save_jira_cache.parent.mkdir(parents=True, exist_ok=True)
         save_jira_cache.write_text(json.dumps({"issues": issues}, ensure_ascii=False, indent=2), encoding="utf-8")
 
@@ -423,6 +475,7 @@ def sync_vacancies(
             by_linkedin_id.setdefault(lid, []).append(rec)
 
     grouped_by_url: dict[str, dict[str, Any]] = {}
+    qa_candidate_keys: set[str] = set()
     stats_counts = {
         "jira_total": len(issues),
         "skipped_messages": 0,
@@ -431,6 +484,7 @@ def sync_vacancies(
         "matched_jira_cards": 0,
         "unmatched_jira_cards": 0,
         "fetched_missing_pages": 0,
+        "fetched_linkedin_pages": 0,
         "vacancies_with_text": 0,
         "vacancies_without_text": 0,
     }
@@ -452,6 +506,8 @@ def sync_vacancies(
             continue
 
         stats_counts["qa_candidates"] += 1
+        if issue_key:
+            qa_candidate_keys.add(issue_key)
         primary_url = ""
         if matched_rec is not None:
             primary_url = matched_rec["canonical_url"]
@@ -486,25 +542,52 @@ def sync_vacancies(
 
     extractor_mode = "gemini" if (use_gemini and gemini_api_key) else "rule_based"
     synced_entries: list[tuple[dict[str, Any], bool]] = []
+    li_scraper = LinkedInJobScraper() if (fetch_missing and fetch_linkedin) else None
+    li_fetches = 0
+    li_rate_limited = False
+
+    def _fetch_text_for_url(url: str, title: str, company: str, location: str, source_hint: str) -> str:
+        nonlocal li_fetches, li_rate_limited
+        host = (urlsplit(url).hostname or "").casefold()
+        if "linkedin.com" in host:
+            if not (fetch_linkedin and li_scraper is not None) or li_rate_limited or li_fetches >= max_linkedin_fetches:
+                return ""
+            if li_fetches > 0:
+                time.sleep(2.0)
+            li_fetches += 1
+            text_li = fetch_linkedin_job_text(url, li_scraper)
+            if getattr(li_scraper, "last_hit_rate_limit", False):
+                li_rate_limited = True
+                return ""
+            if text_li:
+                stats_counts["fetched_linkedin_pages"] += 1
+                archive.save_job(
+                    {"url": url, "title": title, "company": company, "location": location, "source": "LinkedIn"},
+                    description=text_li,
+                    archived_from="linkedin_fetch",
+                )
+            return text_li
+
+        fetched = fetch_public_job_text(url)
+        if fetched:
+            stats_counts["fetched_missing_pages"] += 1
+            archive.save_job(
+                {
+                    "url": url,
+                    "title": title,
+                    "company": company,
+                    "location": location,
+                    "source": infer_source_type(url, source_hint),
+                },
+                description=fetched,
+                archived_from="fetched",
+            )
+        return fetched
 
     for primary_url, entry in grouped_by_url.items():
         text = entry["description"] or entry["snippet"]
         if not text and fetch_missing:
-            fetched = fetch_public_job_text(primary_url)
-            if fetched:
-                text = fetched
-                stats_counts["fetched_missing_pages"] += 1
-                archive.save_job(
-                    {
-                        "url": primary_url,
-                        "title": entry["title"],
-                        "company": entry["company"],
-                        "location": entry["location"],
-                        "source": infer_source_type(primary_url, entry["source"]),
-                    },
-                    description=fetched,
-                    archived_from="fetched",
-                )
+            text = _fetch_text_for_url(primary_url, entry["title"], entry["company"], entry["location"], entry["source"])
         if not text and entry["jira_text"].strip():
             jira_without_urls = _URL_RE.sub("", entry["jira_text"]).strip()
             if len(jira_without_urls) >= 30:
@@ -516,20 +599,15 @@ def sync_vacancies(
         else:
             stats_counts["vacancies_without_text"] += 1
 
-        content_hash = compute_text_hash(f"{entry['title']}\n{text}")
-        cached = archive.get_cached_extraction(primary_url, content_hash, extractor_mode)
-        if cached is not None:
-            requirements, cached_role_type = cached
-            role_type = cached_role_type or infer_role_type(entry["title"])
-        else:
-            if extractor_mode == "gemini":
-                requirements = extract_requirements_with_gemini(
-                    entry["title"], entry["company"], text, api_key=gemini_api_key
-                )
-            else:
-                requirements = extract_requirements_rule_based(text, title=entry["title"])
-            role_type = infer_role_type(entry["title"])
-            archive.save_cached_extraction(primary_url, content_hash, extractor_mode, requirements, role_type)
+        requirements, role_type = _extract_cached_or_fresh(
+            archive=archive,
+            url=primary_url,
+            title=entry["title"],
+            company=entry["company"],
+            text=text,
+            extractor_mode=extractor_mode,
+            gemini_api_key=gemini_api_key,
+        )
 
         jira_keys = sorted(entry["jira_keys"])
         jira_refs = [
@@ -646,14 +724,68 @@ def sync_vacancies(
             for item in src.get("sourceLinks", []):
                 alias_to_primary.setdefault(item["url"], canon)
 
+    # Backfill existing low-requirement sources (e.g. from archive, Telegram export, or --fetch-missing/--fetch-linkedin)
+    if fetch_missing or telegram_exports or backfill_only:
+        for target_url, src_item in list(merged_by_url.items()):
+            existing_reqs = src_item.get("requirements") or []
+            if len(existing_reqs) > 2:
+                continue
+            archived_row = archive.get_by_url(target_url)
+            text_candidate = ""
+            if archived_row is not None:
+                text_candidate = archived_row.get("description") or archived_row.get("snippet") or ""
+            if not text_candidate and fetch_missing:
+                text_candidate = _fetch_text_for_url(
+                    target_url,
+                    src_item.get("title", ""),
+                    src_item.get("company", ""),
+                    src_item.get("location", ""),
+                    src_item.get("sourceType", ""),
+                )
+            if not text_candidate.strip():
+                continue
+            new_reqs, _ = _extract_cached_or_fresh(
+                archive=archive,
+                url=target_url,
+                title=src_item.get("title", ""),
+                company=src_item.get("company", ""),
+                text=text_candidate,
+                extractor_mode=extractor_mode,
+                gemini_api_key=gemini_api_key,
+            )
+            if len(new_reqs) > len(existing_reqs):
+                src_item["requirements"] = new_reqs
+
+    covered_keys: set[str] = set()
+    low_req_keys: set[str] = set()
+    with_reqs_count = 0
+    for src_item in merged_by_url.values():
+        reqs = src_item.get("requirements") or []
+        if reqs:
+            with_reqs_count += 1
+        item_keys: set[str] = set()
+        if src_item.get("jiraKey"):
+            item_keys.add(str(src_item["jiraKey"]).strip())
+        for ref in src_item.get("jiraRefs") or []:
+            if isinstance(ref, dict) and ref.get("key"):
+                item_keys.add(str(ref["key"]).strip())
+        covered_keys.update(item_keys)
+        if len(reqs) <= 2:
+            low_req_keys.update(item_keys)
+
+    covered_qa_keys = qa_candidate_keys & covered_keys
+    missing_qa_keys = sorted(qa_candidate_keys - covered_keys)
+
     today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
-    coverage_note = (
-        f"Автосинхронизация на {today}: в Jira проекте {project_key} просмотрено {stats_counts['jira_total']} карточек; "
-        f"QA-кандидатов: {stats_counts['qa_candidates']}; привязано к объявлениям: {stats_counts['matched_jira_cards']} "
-        f"({len(synced_entries)} уникальных URL в синке, с текстом: {stats_counts['vacancies_with_text']}, "
-        f"без сохранённого текста: {stats_counts['vacancies_without_text']}); "
-        f"без подтверждённой ссылки: {stats_counts['unmatched_jira_cards']}."
-    )
+    if backfill_only and old_graph_payload is not None and old_graph_payload.get("meta", {}).get("coverageNote"):
+        coverage_note = str(old_graph_payload["meta"]["coverageNote"])
+    else:
+        coverage_note = (
+            f"Автосинхронизация на {today}: в Jira проекте {project_key} просмотрено {stats_counts['jira_total']} карточек; "
+            f"QA-кандидатов: {stats_counts['qa_candidates']}; в графе покрыто {len(covered_qa_keys)} из {stats_counts['qa_candidates']} "
+            f"QA-карточек (всего в графе {len(merged_by_url)} уникальных вакансий и {len(covered_keys)} Jira-карточек; "
+            f"с требованиями: {with_reqs_count}; без подтверждённой ссылки: {len(missing_qa_keys)})."
+        )
 
     vacancies_payload = {
         "meta": {
@@ -693,6 +825,10 @@ def sync_vacancies(
         "skills_count": len(graph["skills"]) if graph else 0,
         "extractor_mode": extractor_mode,
         "graph_changed": graph_changed,
+        "covered_jira_keys_count": len(covered_keys),
+        "covered_qa_keys_count": len(covered_qa_keys),
+        "missing_qa_keys": missing_qa_keys,
+        "low_req_keys": sorted(low_req_keys),
     }
 
 
@@ -711,6 +847,10 @@ def main() -> int:
     parser.add_argument("--no-build", action="store_true", help="Only write vacancies.json without rebuilding graph.json")
     parser.add_argument("--overwrite", action="store_true", help="Rebuild vacancies.json from scratch instead of merging")
     parser.add_argument("--fetch-missing", action="store_true", help="Politely fetch non-LinkedIn public URLs missing archived text")
+    parser.add_argument("--fetch-linkedin", action="store_true", help="Also fetch active LinkedIn postings politely when --fetch-missing is set (capped)")
+    parser.add_argument("--max-linkedin-fetches", type=int, default=8, help="Max LinkedIn detail requests per run")
+    parser.add_argument("--backfill-graph", action="store_true", help="Enrich existing graph.json entries with <=2 requirements without calling Jira")
+    parser.add_argument("--report-missing", action="store_true", help="Print unmatched or low-requirement JA-* keys")
     parser.add_argument("--use-gemini", action="store_true", help="Use GEMINI_API_KEY for canonical prompt extraction")
     parser.add_argument("--include-non-qa", action="store_true", help="Include non-software-QA Jira cards")
     parser.add_argument("--include-messages", action="store_true", help="Include linkedin-message/djinni-message cards")
@@ -728,6 +868,9 @@ def main() -> int:
         build=not args.no_build,
         overwrite=args.overwrite,
         fetch_missing=args.fetch_missing,
+        fetch_linkedin=args.fetch_linkedin,
+        max_linkedin_fetches=args.max_linkedin_fetches,
+        backfill_only=args.backfill_graph,
         use_gemini=args.use_gemini,
         gemini_api_key=os.environ.get("GEMINI_API_KEY", "").strip(),
         include_non_qa=args.include_non_qa,
@@ -735,8 +878,12 @@ def main() -> int:
     )
     print(
         f"Synced {result['vacancies_count']} vacancies "
-        f"(mode={result['extractor_mode']}, skills={result['skills_count']})."
+        f"(mode={result['extractor_mode']}, skills={result['skills_count']}, "
+        f"covered_jira={result['covered_jira_keys_count']})."
     )
+    if args.report_missing:
+        print(f"Unmatched QA Jira keys ({len(result['missing_qa_keys'])}): {', '.join(result['missing_qa_keys']) or 'none'}")
+        print(f"Low-requirement Jira keys ({len(result['low_req_keys'])}): {', '.join(result['low_req_keys']) or 'none'}")
     return 0
 
 
