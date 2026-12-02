@@ -86,6 +86,7 @@ export const JobTrackerShowcase: React.FC = () => {
             badge="03 // TELEGRAM BOT FEED"
             title="Live Delivered Alerts & Shared Links (Real Recording)"
             accentColor={THEME.mint}
+          stage={3}
           />
         </TransitionSeries.Sequence>
         <TransitionSeries.Transition presentation={fade()} timing={t} />
@@ -96,6 +97,7 @@ export const JobTrackerShowcase: React.FC = () => {
             badge="04 // CHROME EXTENSION (MV3)"
             title="Gemini Cover Letters & Universal Autofill (Real Recording)"
             accentColor={THEME.orange}
+          stage={4}
           />
         </TransitionSeries.Sequence>
         <TransitionSeries.Transition presentation={fade()} timing={t} />
@@ -106,6 +108,7 @@ export const JobTrackerShowcase: React.FC = () => {
             badge="05 // GMAIL → JIRA SYNC"
             title="Automated Jira Project JA & Gmail Proof (Real Recording)"
             accentColor={THEME.blue}
+          stage={5}
           />
         </TransitionSeries.Sequence>
         <TransitionSeries.Transition presentation={fade()} timing={t} />
@@ -116,6 +119,7 @@ export const JobTrackerShowcase: React.FC = () => {
             badge="06 // 3D QA SKILLS ATLAS"
             title="Interactive 3D Requirements Graph & Evidence Trace (Real Recording)"
             accentColor={THEME.mint}
+          stage={6}
           />
         </TransitionSeries.Sequence>
         <TransitionSeries.Transition presentation={fade()} timing={t} />
@@ -126,6 +130,7 @@ export const JobTrackerShowcase: React.FC = () => {
             badge="07 // GITHUB ACTIONS 24/7"
             title="tracker_cron.yml Live Cloud Run & CI Workflows (Real Recording)"
             accentColor={THEME.violet}
+          stage={7}
           />
         </TransitionSeries.Sequence>
         <TransitionSeries.Transition presentation={fade()} timing={t} />

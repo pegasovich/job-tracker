@@ -3,9 +3,10 @@
 Programmatic **Remotion** motion video (`2560x1440 @ 60fps`, `H.264 MP4`, `--crf=14`) showcasing the full **QA / SDET Remote Job Intelligence Platform**.
 
 ## Architecture & Flow
-- **Chalkboard Intro (`Scene0Chalkboard.tsx`):** Draws the full 7-module workflow on a chalkboard synced with the opening narration, then flows directly through the 7 pipeline stages without silent text pauses.
+- **Full walkthrough (`JobTrackerShowcase`):** A narrated product demo with the complete seven-stage flow and native-speed screen captures.
+- **Highlights cut (`JobTrackerHighlights`):** A 96-second visual reel that keeps the strongest moments from each stage, moves screen captures at `1.35–1.45×`, and uses directional transitions to make the data flow feel continuous.
+- **Stage rail (`StageRail.tsx`):** A persistent seven-step progress indicator ties the diagrams and live captures into one story: sources → filter → alert → apply → Jira → atlas → cloud.
 - **Motion Diagrams & Outro (`SceneSourceSearch.tsx`, `Scene3Pipeline.tsx`, `Scene7Outro.tsx`):** Visualizes the 20-source scan, 4-stage filter funnel, and CI/CD quality gate (`452` Pytest + `17` Node tests).
-- **Full-Detail 1x Real Captures (`SceneFullVideo.tsx`):** Plays all 5 local OBS recordings in `promo-video/public/private/` (gitignored) at native `1x` speed in `2560x1440` (Telegram, Chrome Extension, Jira, 3D QA Skills Atlas, and GitHub Actions), each paired 1:1 with continuous English neural voiceover tracks in `promo-video/public/voice/`.
 
 ## Commands
 
@@ -25,6 +26,10 @@ npm run render
 # Final 1080p or 1440p high-quality render
 npm run render:1080p
 npm run render:1440p
+
+# 96-second visual highlights cut: 720p preview or 1440p final
+npm run render:highlights
+npm run render:highlights:1440p
 ```
 
 ## Cross-Machine & Agent Setup Notes

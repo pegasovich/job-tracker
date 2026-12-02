@@ -157,7 +157,7 @@ job-tracker/
 ├── description_archive.py     # Local SQLite archive for delivered job descriptions & Telegram exports
 ├── gmail_jira_sync.py         # Gmail -> Jira application update & PDF evidence sync
 ├── knowledge-base/            # QA Skills Atlas viewer, Jira/Telegram sync & graph builder
-├── promo-video/               # Remotion programmatic 1080p MP4 showcase video source
+├── promo-video/               # Remotion 2K/60fps full walkthrough + 96-second highlights video source
 ├── configure_github_secrets.py # One-time local OAuth + GitHub secret setup helper
 ├── main.py                    # Main orchestrator, shared filter/delivery pipeline & rotation
 ├── config.py                  # Search queries, regional targets, rate limits & filter patterns

@@ -11,6 +11,7 @@ Notable project changes are recorded here.
 
 ### Added
 
+- Add a `JobTrackerHighlights` Remotion composition: a 96-second visual product reel with directional transitions, faster curated screen captures, per-capture camera focus, and a persistent seven-stage progress rail. Keep the narrated full walkthrough as `JobTrackerShowcase` and document dedicated 720p/1440p highlights render commands (`promo-video/`).
 - Fix `coverageNote` in `knowledge-base/sync_vacancies.py` to count total covered QA Jira cards (including entries inherited from `graph.json`), add `--report-missing` and opt-in `--backfill-graph --fetch-linkedin` modes, and handle 429 rate limits cleanly.
 - Make `QA Skills Atlas` (`knowledge-base/`) fill wide/large monitors automatically (fluid full-width/full-height workspace and `viewportScale` 3D auto-fit projection) and add a **⛶** (`F` / `Esc`) fullscreen graph panel toggle.
 - Automate `knowledge-base/data/graph.json` updates in `.github/workflows/tracker_cron.yml` (`sync-knowledge-base` job after `gmail-jira-sync` and `track-jobs`, caching `job_descriptions.db` privately via `actions/cache`, seeding from existing `graph.json`, preserving curated entries and skipping no-op commits when graph content is unchanged).

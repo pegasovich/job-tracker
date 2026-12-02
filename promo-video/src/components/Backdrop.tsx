@@ -1,6 +1,7 @@
 import React from 'react';
 import {AbsoluteFill, interpolate, useCurrentFrame, useVideoConfig} from 'remotion';
 import {THEME} from '../theme';
+import {StageRail} from './StageRail';
 
 type BackdropProps = {
   chapter: string;
@@ -122,38 +123,7 @@ export const Backdrop: React.FC<BackdropProps> = ({
           </div>
         </div>
 
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 12,
-            padding: '8px 16px',
-            borderRadius: 999,
-            backgroundColor: THEME.panel,
-            border: `1px solid ${THEME.border}`,
-          }}
-        >
-          <span
-            style={{
-              width: 8,
-              height: 8,
-              borderRadius: '50%',
-              backgroundColor: THEME.mint,
-              boxShadow: `0 0 12px ${THEME.mint}`,
-            }}
-          />
-          <span
-            style={{
-              fontFamily: THEME.mono,
-              fontSize: 13,
-              color: THEME.mint,
-              letterSpacing: '0.08em',
-            }}
-          >
-            {String(chapterIndex).padStart(2, '0')} / {String(totalChapters).padStart(2, '0')} ·{' '}
-            {chapter.toUpperCase()}
-          </span>
-        </div>
+        <StageRail activeStage={chapterIndex} />
       </div>
 
       {/* Bottom progress hairline */}

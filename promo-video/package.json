@@ -11,6 +11,8 @@
     "render:720p": "remotion render src/index.ts JobTrackerShowcase out/job-tracker-showcase-720p.mp4 --scale=0.5 --codec=h264 --crf=20",
     "render:1080p": "remotion render src/index.ts JobTrackerShowcase out/job-tracker-showcase-1080p.mp4 --scale=0.75 --codec=h264 --crf=14",
     "render:1440p": "remotion render src/index.ts JobTrackerShowcase out/job-tracker-showcase.mp4 --codec=h264 --crf=14",
+    "render:highlights": "remotion render src/index.ts JobTrackerHighlights out/job-tracker-highlights-720p.mp4 --scale=0.5 --codec=h264 --crf=20",
+    "render:highlights:1440p": "remotion render src/index.ts JobTrackerHighlights out/job-tracker-highlights.mp4 --codec=h264 --crf=14",
     "still": "remotion still src/index.ts JobTrackerShowcase out/preview.png --frame=90"
   },
   "dependencies": {
