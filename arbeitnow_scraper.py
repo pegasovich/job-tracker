@@ -13,6 +13,8 @@ import random
 import logging
 from typing import List, Dict, Optional, Any
 
+from scraper_utils import is_safe_http_url
+
 try:
     import config
 except ImportError:
@@ -64,9 +66,10 @@ def is_non_english_text(title: str, description: str = "") -> bool:
 
 class ArbeitnowJobScraper:
     BASE_URL = "https://www.arbeitnow.com/api/job-board-api"
+    JOB_PAGE_HOSTS = {"arbeitnow.com", "www.arbeitnow.com", "arbeitnow.co.uk", "www.arbeitnow.co.uk"}
 
     def __init__(self):
-        pass
+        self._job_page_cache: Dict[str, Optional[str]] = {}
 
     def _fetch_page(self, page: int = 1) -> Optional[Dict[str, Any]]:
         url = f"{self.BASE_URL}?page={page}"
@@ -85,6 +88,113 @@ class ArbeitnowJobScraper:
         except Exception as e:
             logger.error(f"Error querying Arbeitnow API (page {page}): {e}")
         return None
+
+    def _fetch_job_page(self, url: str) -> Optional[str]:
+        """Fetch one public Arbeitnow vacancy page for structured metadata."""
+        if not is_safe_http_url(url):
+            logger.warning("Skipping unsafe Arbeitnow job URL")
+            return None
+        host = (urllib.parse.urlsplit(url).hostname or "").lower().rstrip(".")
+        if host not in self.JOB_PAGE_HOSTS:
+            logger.warning("Skipping non-Arbeitnow job URL")
+            return None
+        if url in self._job_page_cache:
+            return self._job_page_cache[url]
+
+        headers = {
+            "User-Agent": random.choice(USER_AGENTS),
+            "Accept": "text/html,application/xhtml+xml",
+            "Accept-Language": "en-US,en;q=0.9",
+        }
+        req = urllib.request.Request(url, headers=headers)
+        page_html: Optional[str] = None
+        try:
+            with urllib.request.urlopen(req, timeout=12) as resp:
+                if resp.status == 200:
+                    page_html = resp.read().decode("utf-8", errors="ignore")
+                else:
+                    logger.warning("Unexpected status %s for Arbeitnow job page", resp.status)
+        except Exception as exc:
+            logger.warning("Error querying Arbeitnow job page: %s", exc)
+
+        self._job_page_cache[url] = page_html
+        return page_html
+
+    @staticmethod
+    def _iter_job_postings(value: Any):
+        """Yield JobPosting objects from JSON-LD objects, arrays, or @graph nodes."""
+        if isinstance(value, list):
+            for item in value:
+                yield from ArbeitnowJobScraper._iter_job_postings(item)
+            return
+        if not isinstance(value, dict):
+            return
+
+        job_type = value.get("@type")
+        if job_type == "JobPosting" or (
+            isinstance(job_type, list) and "JobPosting" in job_type
+        ):
+            yield value
+
+        for nested in value.values():
+            if isinstance(nested, (dict, list)):
+                yield from ArbeitnowJobScraper._iter_job_postings(nested)
+
+    @staticmethod
+    def _location_requirement_names(value: Any) -> List[str]:
+        """Flatten applicantLocationRequirements into human-readable names."""
+        names: List[str] = []
+        if isinstance(value, str):
+            if value.strip():
+                names.append(value.strip())
+        elif isinstance(value, list):
+            for item in value:
+                names.extend(ArbeitnowJobScraper._location_requirement_names(item))
+        elif isinstance(value, dict):
+            name = value.get("name")
+            if isinstance(name, str) and name.strip():
+                names.append(name.strip())
+            else:
+                # Be tolerant of schema.org variants such as addressCountry.
+                for key in ("addressCountry", "addressLocality", "addressRegion"):
+                    nested = value.get(key)
+                    if isinstance(nested, str) and nested.strip():
+                        names.append(nested.strip())
+                    elif isinstance(nested, (dict, list)):
+                        names.extend(ArbeitnowJobScraper._location_requirement_names(nested))
+        return names
+
+    @classmethod
+    def _extract_applicant_location_requirements(cls, page_html: str) -> List[str]:
+        """Read applicantLocationRequirements from JobPosting JSON-LD."""
+        script_pattern = re.compile(
+            r'<script[^>]+type=["\']application/ld\+json["\'][^>]*>(.*?)</script>',
+            re.IGNORECASE | re.DOTALL,
+        )
+        for script in script_pattern.findall(page_html or ""):
+            try:
+                data = json.loads(html.unescape(script).strip())
+            except (TypeError, ValueError):
+                continue
+            for posting in cls._iter_job_postings(data):
+                requirements = posting.get("applicantLocationRequirements")
+                names = cls._location_requirement_names(requirements)
+                if names:
+                    return names
+        return []
+
+    @staticmethod
+    def _is_generic_remote_location(location: str) -> bool:
+        """Return True for remote labels that contain no geographic scope."""
+        remaining = re.sub(
+            r'\b(?:remote|home\s*office|home\s*based|homeoffice|hybrid|'
+            r'work\s+from\s+home|work\s+from\s+anywhere|job)\b',
+            " ",
+            location or "",
+            flags=re.IGNORECASE,
+        )
+        remaining = re.sub(r"[\s()/|,;–—-]+", " ", remaining).strip()
+        return not remaining
 
     def search_jobs(
         self,
@@ -136,6 +246,25 @@ class ArbeitnowJobScraper:
         from linkedin_scraper import LinkedInJobScraper
         if remote_only and LinkedInJobScraper.is_location_blocked(raw_loc):
             return None
+
+        # Arbeitnow's API can label a UK-only posting simply as "Remote/Home Based".
+        # The page's JobPosting JSON-LD contains the authoritative applicant scope,
+        # so inspect it when the API location has no geographic information.
+        if remote_only and is_remote and self._is_generic_remote_location(raw_loc):
+            job_url = item.get("url") or f"https://www.arbeitnow.com/jobs/companies/{slug}"
+            page_html = self._fetch_job_page(job_url)
+            applicant_scope = self._extract_applicant_location_requirements(page_html or "")
+            if applicant_scope:
+                scope_text = " | ".join(applicant_scope)
+                if LinkedInJobScraper.is_location_blocked(scope_text):
+                    logger.debug(
+                        "Skipping Arbeitnow job restricted to an incompatible applicant scope: "
+                        "'%s' @ %s [%s]",
+                        title,
+                        company,
+                        scope_text,
+                    )
+                    return None
 
         # Reject remote roles restricted to a list of specific foreign countries
         # without Ireland or a broad scope (Europe, EU, Worldwide …).

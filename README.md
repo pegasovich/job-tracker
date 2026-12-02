@@ -42,7 +42,7 @@ Searching for genuine international remote QA roles is fraught with friction:
 | 🔵 **LinkedIn** | Guest API (`seeMoreJobPostings`) | Ireland, Europe, Worldwide | Zero login/cookie risk; searches multiple targeted regions over the past 7 days; cloud-optimized adaptive rate-limit backoff (10-15s). | ✅ Enabled |
 | 🟢 **Djinni.co** | Schema.org JSON-LD Parser | Pan-European & Worldwide | Structured Schema microdata; applicant location requirement validation; USD salary parsing. | ✅ Enabled |
 | 🟡 **DOU** | Official RSS Feed (`feeds/?category=QA&remote`) | Europe, CEE, Remote & B2B | Real-time XML feed; full descriptions; automated B2B salary and country extraction. | ✅ Enabled |
-| 🌐 **Arbeitnow** | Open REST API (`api/job-board-api`) | European Union & Remote | Free public European API; zero authentication/keys needed; non-English heuristics filter. | ✅ Enabled |
+| 🌐 **Arbeitnow** | Open REST API + vacancy-page Schema.org JSON-LD | European Union & Remote | Free public API; generic remote cards are verified against `applicantLocationRequirements` so UK-only listings are not treated as Ireland-eligible; non-English heuristics filter. | ✅ Enabled |
 | 🌱 **Greenhouse** | Direct Company ATS (`boards-api.greenhouse.io`) | Worldwide & Remote-first | Direct carrier portal API for 40+ top tech companies (Stripe, Cloudflare, Datadog, Elastic, Toast, Intercom, etc.); zero recruiter middleman. | ✅ Enabled |
 | ⚡ **Lever** | Direct Company ATS (`api.lever.co/v0/postings`) | Worldwide & Remote-first | Direct carrier portal API for 11 verified tech companies (Palantir, Spotify, SonarSource, Zoox, Wealthfront, Outreach, Glide, etc.); clean plain text descriptions. | ✅ Enabled |
 | 🪐 **Ashby** | Direct Company ATS (`api.ashbyhq.com/posting-api`) | Worldwide & Remote-first | Direct carrier portal API for top modern tech/AI companies (Linear, Synthesia, Notion, PostHog, Snyk, Zapier, OpenAI, Cursor, Modal); zero middleman. | ✅ Enabled |
@@ -104,7 +104,7 @@ Stores processed IDs in SQLite (`jobs_seen.db`). Duplicate items trigger `INSERT
 
 ### 3. Level 2: Cross-Source Geo-Blocking (US Domestic & Overseas Restrictions)
 * **Universal Remote:** Roles open to candidates Worldwide, Pan-European, EU, or Ireland are approved.
-* **Domestic US & Incompatible Region Block:** Blocks domestic remote positions labeled as `Remote US`, `US Remote`, `Remote (US)`, `United States`, `Canada`, `Latam`, `APAC`, `India`, etc., directly across all providers (Greenhouse, Lever, Arbeitnow, Remotive, WWR, DOU, Djinni, LinkedIn).
+* **Domestic US & Incompatible Region Block:** Blocks domestic remote positions labeled as `Remote US`, `US Remote`, `Remote (US)`, `United States`, `Canada`, `UK-only`, `Latam`, `APAC`, `India`, etc., directly across all providers (Greenhouse, Lever, Arbeitnow, Remotive, WWR, DOU, Djinni, LinkedIn). Arbeitnow also checks Schema.org `applicantLocationRequirements` when its API only says `Remote/Home Based`.
 * **Commutable Hybrid Radius:** Hybrid roles are rejected unless within reasonable daily/weekly commute distance to South-West Ireland (Co. Kerry, Cahersiveen, Tralee, Killarney).
 
 ### 4. Level 3: Description Stop-Pattern & Domestic Salary Gate
@@ -168,7 +168,7 @@ job-tracker/
 ├── nofluff_scraper.py         # No Fluff Jobs REST API scraper with Polish filtering
 ├── justjoin_scraper.py        # JustJoin.it candidate API scraper with language filtering
 ├── adzuna_scraper.py          # Adzuna REST API scraper (IE & UK)
-├── arbeitnow_scraper.py       # Arbeitnow open REST API scraper (EU & Remote)
+├── arbeitnow_scraper.py       # Arbeitnow API scraper with JSON-LD applicant-scope validation
 ├── greenhouse_scraper.py      # Greenhouse Direct Company ATS scraper
 ├── lever_scraper.py           # Lever Direct Company ATS scraper
 ├── ashby_scraper.py           # Ashby Direct Company ATS scraper

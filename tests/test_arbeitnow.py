@@ -36,6 +36,33 @@ SAMPLE_ARBEITNOW_RESPONSE = {
 }
 
 
+UK_ONLY_JOB_PAGE = """
+<html><head>
+<script type="application/ld+json">
+{"@context":"https://schema.org/","@type":"JobPosting",
+ "title":"Lead QA Engineer",
+ "applicantLocationRequirements":{"@type":"Country","name":"United Kingdom"}}
+</script>
+</head></html>
+"""
+
+
+IRELAND_JOB_PAGE = """
+<html><head>
+<script type="application/ld+json">
+{"@context":"https://schema.org/","@graph":[
+ {"@type":"BreadcrumbList","name":"Lead QA Engineer"},
+ {"@type":"JobPosting","title":"QA Automation Engineer",
+  "applicantLocationRequirements":[
+   {"@type":"Country","name":"Ireland"},
+   {"@type":"Country","name":"United Kingdom"}
+  ]}
+]}
+</script>
+</head></html>
+"""
+
+
 class TestArbeitnowScraper:
     """Tests for Arbeitnow REST API scraper."""
 
@@ -70,6 +97,55 @@ class TestArbeitnowScraper:
             assert len(jobs) == 2
             assert jobs[1]["workplace_type"] == "onsite"
             assert jobs[1]["location"] == "Munich"
+
+    def test_parse_single_item_rejects_uk_only_applicant_scope_from_page(self):
+        scraper = ArbeitnowJobScraper()
+        item = {
+            "slug": "remote-lead-qa-engineer-458942",
+            "company_name": "Akersystems",
+            "title": "Lead QA Engineer",
+            "description": "<p>Lead QA role.</p>",
+            "remote": False,
+            "url": "https://arbeitnow.co.uk/jobs/companies/akersystems/remote-lead-qa-engineer-458942",
+            "tags": ["Delivery"],
+            "location": "Remote/Home Based",
+        }
+
+        with patch.object(scraper, "_fetch_job_page", return_value=UK_ONLY_JOB_PAGE) as fetch:
+            assert scraper._parse_single_item(item, remote_only=True) is None
+            fetch.assert_called_once_with(item["url"])
+
+    def test_parse_single_item_accepts_scope_including_ireland(self):
+        scraper = ArbeitnowJobScraper()
+        item = {
+            "slug": "remote-qa-engineer-ireland-123",
+            "company_name": "EuroTech Solutions",
+            "title": "QA Automation Engineer",
+            "description": "<p>Remote QA role.</p>",
+            "remote": False,
+            "url": "https://www.arbeitnow.com/jobs/companies/eurotech/remote-qa-engineer-ireland-123",
+            "location": "Remote/Home Based",
+        }
+
+        with patch.object(scraper, "_fetch_job_page", return_value=IRELAND_JOB_PAGE):
+            parsed = scraper._parse_single_item(item, remote_only=True)
+
+        assert parsed is not None
+        assert parsed["workplace_type"] == "remote"
+
+    def test_extract_applicant_location_requirements_ignores_non_jobposting_json_ld(self):
+        page = """
+        <script type="application/ld+json">
+        {"@type":"BreadcrumbList","name":"United Kingdom"}
+        </script>
+        """
+        assert ArbeitnowJobScraper._extract_applicant_location_requirements(page) == []
+
+    @patch("urllib.request.urlopen")
+    def test_fetch_job_page_rejects_non_arbeitnow_host(self, mock_urlopen):
+        scraper = ArbeitnowJobScraper()
+        assert scraper._fetch_job_page("https://example.com/job") is None
+        mock_urlopen.assert_not_called()
 
     @patch("urllib.request.urlopen")
     def test_fetch_page_network_error(self, mock_urlopen):
@@ -159,7 +235,8 @@ class TestArbeitnowScraper:
             "location": location,
             "created_at": 1732100000,
         }
-        parsed = scraper._parse_single_item(item, remote_only=True)
+        with patch.object(scraper, "_fetch_job_page", return_value=None):
+            parsed = scraper._parse_single_item(item, remote_only=True)
         assert parsed is not None
 
 
