@@ -10,7 +10,7 @@ From the repository root, run:
 python -m http.server 8765 --bind 127.0.0.1 --directory knowledge-base
 ```
 
-Then open `http://127.0.0.1:8765/`. Binding to `127.0.0.1` keeps the server on this computer. The page reads `data/graph.json`; use **Загрузить базу** to open a local graph JSON if the default file is absent. Drag the graph to rotate it, use the mouse wheel or **+ / −** buttons to zoom from 55% to 500%, press **⛶** (or `F`) to expand the graph panel to full screen (`Esc` to exit), and choose **Все навыки** in the left panel to clear a category filter. The layout and 3D projection automatically scale to fill wide and high-resolution monitors. After cloning or pulling the public repository on another computer, this tracked graph loads automatically. If you open `index.html` directly as a file, use **Загрузить базу** and select `knowledge-base/data/graph.json`.
+Then open `http://127.0.0.1:8765/`. Binding to `127.0.0.1` keeps the server on this computer. The page reads `data/graph.json`; use **Загрузить базу** to open a local graph JSON if the default file is absent. Drag the graph to rotate it, use the mouse wheel, **+ / −** buttons, or the zoom slider to set a scale from 55% to 500%; focus the slider and press the arrow keys for precise 1% adjustments. Press **⛶** (or `F`) to expand the graph panel to full screen (`Esc` to exit), and choose **Все навыки** in the left panel to clear a category filter. The layout and 3D projection automatically scale to fill wide and high-resolution monitors. After cloning or pulling the public repository on another computer, this tracked graph loads automatically. If you open `index.html` directly as a file, use **Загрузить базу** and select `knowledge-base/data/graph.json`.
 
 ## Build and sync the graph
 

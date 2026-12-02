@@ -75,7 +75,8 @@
             <span class="hint"><span class="mouse-icon">✥</span> wheel — zoom · drag — rotate</span>
             <div class="zoom-controls" role="group" aria-label="Map zoom">
               <button id="zoom-out" class="icon-button zoom-button" type="button" aria-label="Zoom out" title="Zoom out">−</button>
-              <output id="zoom-level" class="zoom-level" aria-live="polite">100%</output>
+              <input id="zoom-slider" class="zoom-slider" type="range" min="55" max="500" step="1" value="100" aria-label="Zoom level" title="Drag to zoom; use the arrow keys for precise adjustments">
+              <output id="zoom-level" class="zoom-level" for="zoom-slider" aria-live="polite">100%</output>
               <button id="zoom-in" class="icon-button zoom-button" type="button" aria-label="Zoom in" title="Zoom in">+</button>
             </div>
             <button id="reset-view" class="icon-button" type="button" aria-label="Reset view" title="Reset view">⟳</button>

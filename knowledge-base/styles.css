@@ -109,6 +109,8 @@ h1 em, .detail-placeholder h2 em { color: var(--mint); font-style: normal; }
 .zoom-controls { display: flex; gap: 3px; align-items: center; padding: 2px; border: 1px solid var(--line); border-radius: 9px; background: rgba(255,255,255,.02); }
 .zoom-controls .icon-button { width: 26px; height: 26px; }
 .zoom-button { font-size: 17px; line-height: 1; }
+.zoom-slider { width: clamp(72px, 7vw, 116px); height: 28px; margin: 0 2px; accent-color: var(--mint); cursor: pointer; touch-action: pan-y; }
+.zoom-slider:focus-visible { outline: 2px solid var(--mint); outline-offset: 2px; border-radius: 4px; }
 .zoom-level { min-width: 39px; color: var(--soft); text-align: center; font: 9px var(--mono); }
 .graph-stage { position: relative; flex: 1; min-height: 400px; overflow: hidden; background: radial-gradient(ellipse at 50% 47%, rgba(104,92,190,.11), transparent 48%); }
 #graph-canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; touch-action: none; }
@@ -173,5 +175,7 @@ h1 em, .detail-placeholder h2 em { color: var(--mint); font-style: normal; }
   .hero { display: block; padding: 23px 4px 20px; }.hero-copy p { max-width: 360px; }
   .stats-strip { margin-top: 21px; justify-content: space-between; }.stat { min-width: 0; flex: 1; padding: 0 9px; }.stat:first-child { padding-left: 0; }.stat strong { font-size: 21px; }.stat span { font-size: 8px; }
   .workspace { display: flex; flex-direction: column; min-height: 0; }.sidebar { order: 2; }.graph-panel { order: 1; min-height: 520px; }.detail-panel { order: 3; min-height: 300px; }
+  .graph-toolbar { gap: 8px; padding: 8px 10px; flex-wrap: wrap; }
+  .graph-actions { gap: 5px; margin-left: auto; }.zoom-slider { width: clamp(60px, 18vw, 92px); }
   .graph-stage { min-height: 430px; }.hint { display: none; }.graph-legend { gap: 8px; font-size: 8px; }.app-footer { font-size: 8px; }
 }

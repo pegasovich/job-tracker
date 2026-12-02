@@ -40,6 +40,7 @@
   const detailContent = document.querySelector("#detail-content");
   const importFile = document.querySelector("#import-file");
   const zoomLevel = document.querySelector("#zoom-level");
+  const zoomSlider = document.querySelector("#zoom-slider");
 
   let graphData = null;
   let activeCategory = "all";
@@ -314,9 +315,11 @@
   }
 
   function setZoom(nextZoom) {
-    zoom = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, nextZoom));
+    zoom = Math.round(Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, nextZoom)) * 100) / 100;
     zoomLevel.value = `${Math.round(zoom * 100)}%`;
     zoomLevel.textContent = zoomLevel.value;
+    zoomSlider.value = String(Math.round(zoom * 100));
+    zoomSlider.setAttribute("aria-valuetext", zoomLevel.value);
     refreshView();
   }
 
@@ -497,6 +500,7 @@
   document.querySelector("#list-tab").addEventListener("click", () => setView("list"));
   document.querySelector("#zoom-in").addEventListener("click", () => setZoom(zoom * ZOOM_STEP));
   document.querySelector("#zoom-out").addEventListener("click", () => setZoom(zoom / ZOOM_STEP));
+  zoomSlider.addEventListener("input", () => setZoom(Number(zoomSlider.value) / 100));
   document.querySelector("#reset-view").addEventListener("click", () => { yaw = -.36; pitch = .18; setZoom(1); });
   if (fullscreenButton) {
     fullscreenButton.addEventListener("click", () => setFullscreen(!graphPanel.classList.contains("is-fullscreen")));
