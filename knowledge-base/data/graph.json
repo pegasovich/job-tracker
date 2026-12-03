@@ -1,9 +1,9 @@
 {
   "meta": {
-    "generatedAt": "2026-12-01",
-    "vacancyCount": 80,
+    "generatedAt": "2026-12-03",
+    "vacancyCount": 81,
     "requirementCount": 232,
-    "coverageNote": "Auto-sync on 2026-12-01: reviewed 184 cards in Jira project JA; QA candidates: 89; covered in graph: 77 of 89 QA cards (80 unique vacancies and 86 Jira cards total; with requirements: 79; unlinked: 12)."
+    "coverageNote": "Auto-sync on 2026-12-03: reviewed 189 cards in Jira project JA; QA candidates: 91; covered in graph: 78 of 91 QA cards (81 unique vacancies and 87 Jira cards total; with requirements: 80; unlinked: 13)."
   },
   "sources": [
     {
@@ -13004,6 +13004,48 @@
           "description": ""
         }
       ]
+    },
+    {
+      "id": "siriusxm-4279882930",
+      "jiraKey": "JA-195",
+      "jiraUrl": "https://pegasovich.atlassian.net/browse/JA-195",
+      "jiraRefs": [
+        {
+          "key": "JA-195",
+          "url": "https://pegasovich.atlassian.net/browse/JA-195"
+        }
+      ],
+      "company": "SiriusXM",
+      "title": "Software Engineer III - Test Framework",
+      "url": "https://ie.linkedin.com/jobs/view/software-engineer-iii-test-framework-at-siriusxm-4279882930",
+      "sourceLinks": [
+        {
+          "url": "https://ie.linkedin.com/jobs/view/software-engineer-iii-test-framework-at-siriusxm-4279882930",
+          "label": "LinkedIn"
+        }
+      ],
+      "dedupeKey": "",
+      "location": "Dublin, County Dublin, Ireland",
+      "roleType": "QA Engineer",
+      "sourceType": "LinkedIn",
+      "requirements": [
+        {
+          "id": "automation_frameworks",
+          "name": "Automation Frameworks",
+          "category": "automation",
+          "level": "required",
+          "evidence": "Software Engineer III - Test Framework",
+          "description": ""
+        },
+        {
+          "id": "http",
+          "name": "HTTP",
+          "category": "api_data",
+          "level": "mentioned",
+          "evidence": "Evidence: Open email in Gmail https://mail.google.com/mail/u/0/#all/1a23c7f09545e9fc",
+          "description": ""
+        }
+      ]
     }
   ],
   "skills": [
@@ -15618,6 +15660,150 @@
       "mentionedCount": 2
     },
     {
+      "id": "automation_frameworks",
+      "name": "Automation Frameworks",
+      "category": "automation",
+      "description": "",
+      "sources": [
+        {
+          "id": "gr8-tech-ja182",
+          "jiraKey": "JA-182",
+          "level": "preferred",
+          "evidence": "Basic knowledge of automation and scripting is listed as an advantage."
+        },
+        {
+          "id": "intec-ja110",
+          "jiraKey": "JA-110",
+          "level": "required",
+          "evidence": "Requires experience designing and maintaining test frameworks."
+        },
+        {
+          "id": "twenty8-ja166",
+          "jiraKey": "JA-166",
+          "level": "required",
+          "evidence": "Requires hands-on experience with Selenium WebDriver, Cypress, RestAssured, or similar."
+        },
+        {
+          "id": "mphasis-ja163",
+          "jiraKey": "JA-163",
+          "level": "required",
+          "evidence": "Must design and implement standard automation approaches."
+        },
+        {
+          "id": "covalen-test-automation-4477678958",
+          "jiraKey": "JA-151",
+          "level": "required",
+          "evidence": "Listed in the posting as required: Automation frameworks."
+        },
+        {
+          "id": "druva-senior-staff-qa-4434133679",
+          "jiraKey": "JA-97",
+          "level": "required",
+          "evidence": "Listed in the posting as required: Automation frameworks."
+        },
+        {
+          "id": "sii-ukraine-test-automation-js-849024",
+          "jiraKey": "JA-42",
+          "level": "required",
+          "evidence": "Improve and extend the existing automation framework"
+        },
+        {
+          "id": "patrianna-middle-automation-qa-380586",
+          "jiraKey": "JA-23",
+          "level": "mentioned",
+          "evidence": "Maintain and extend automation frameworks, including mobile, while supporting backend test coverage;"
+        },
+        {
+          "id": "llinformatics-qa-automation-justjoin",
+          "jiraKey": "JA-16",
+          "level": "required",
+          "evidence": "Experience designing, developing, and maintaining automated test frameworks."
+        },
+        {
+          "id": "vexcash-quality-assurance-manager-236265",
+          "jiraKey": "JA-8",
+          "level": "required",
+          "evidence": "Listed in the posting as required: Automation frameworks."
+        },
+        {
+          "id": "adaptiq-networking-qa-automation-856181",
+          "jiraKey": "JA-6",
+          "level": "required",
+          "evidence": "Listed in the posting as required: Automation frameworks."
+        },
+        {
+          "id": "it-search-ja142",
+          "jiraKey": "JA-142",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "zyte-ja122",
+          "jiraKey": "JA-122",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "upgrade-ja120",
+          "jiraKey": "JA-120",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "fruition-ja139",
+          "jiraKey": "JA-139",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "technohana-uft-ja112",
+          "jiraKey": "JA-112",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "forte-ja111",
+          "jiraKey": "JA-111",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "inscale-ja118",
+          "jiraKey": "JA-118",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "intec-salesforce-ja119",
+          "jiraKey": "JA-119",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "morgan-sdet-ja4",
+          "jiraKey": "JA-4",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "ruegilt-ja2",
+          "jiraKey": "JA-2",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "siriusxm-4279882930",
+          "jiraKey": "JA-195",
+          "level": "required",
+          "evidence": "Software Engineer III - Test Framework"
+        }
+      ],
+      "sourceCount": 22,
+      "requiredCount": 20,
+      "preferredCount": 1,
+      "mentionedCount": 1
+    },
+    {
       "id": "years_5_plus",
       "name": "5+ Years Experience",
       "category": "other",
@@ -15754,144 +15940,6 @@
       "requiredCount": 20,
       "preferredCount": 1,
       "mentionedCount": 0
-    },
-    {
-      "id": "automation_frameworks",
-      "name": "Automation Frameworks",
-      "category": "automation",
-      "description": "",
-      "sources": [
-        {
-          "id": "gr8-tech-ja182",
-          "jiraKey": "JA-182",
-          "level": "preferred",
-          "evidence": "Basic knowledge of automation and scripting is listed as an advantage."
-        },
-        {
-          "id": "intec-ja110",
-          "jiraKey": "JA-110",
-          "level": "required",
-          "evidence": "Requires experience designing and maintaining test frameworks."
-        },
-        {
-          "id": "twenty8-ja166",
-          "jiraKey": "JA-166",
-          "level": "required",
-          "evidence": "Requires hands-on experience with Selenium WebDriver, Cypress, RestAssured, or similar."
-        },
-        {
-          "id": "mphasis-ja163",
-          "jiraKey": "JA-163",
-          "level": "required",
-          "evidence": "Must design and implement standard automation approaches."
-        },
-        {
-          "id": "covalen-test-automation-4477678958",
-          "jiraKey": "JA-151",
-          "level": "required",
-          "evidence": "Listed in the posting as required: Automation frameworks."
-        },
-        {
-          "id": "druva-senior-staff-qa-4434133679",
-          "jiraKey": "JA-97",
-          "level": "required",
-          "evidence": "Listed in the posting as required: Automation frameworks."
-        },
-        {
-          "id": "sii-ukraine-test-automation-js-849024",
-          "jiraKey": "JA-42",
-          "level": "required",
-          "evidence": "Improve and extend the existing automation framework"
-        },
-        {
-          "id": "patrianna-middle-automation-qa-380586",
-          "jiraKey": "JA-23",
-          "level": "mentioned",
-          "evidence": "Maintain and extend automation frameworks, including mobile, while supporting backend test coverage;"
-        },
-        {
-          "id": "llinformatics-qa-automation-justjoin",
-          "jiraKey": "JA-16",
-          "level": "required",
-          "evidence": "Experience designing, developing, and maintaining automated test frameworks."
-        },
-        {
-          "id": "vexcash-quality-assurance-manager-236265",
-          "jiraKey": "JA-8",
-          "level": "required",
-          "evidence": "Listed in the posting as required: Automation frameworks."
-        },
-        {
-          "id": "adaptiq-networking-qa-automation-856181",
-          "jiraKey": "JA-6",
-          "level": "required",
-          "evidence": "Listed in the posting as required: Automation frameworks."
-        },
-        {
-          "id": "it-search-ja142",
-          "jiraKey": "JA-142",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        },
-        {
-          "id": "zyte-ja122",
-          "jiraKey": "JA-122",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        },
-        {
-          "id": "upgrade-ja120",
-          "jiraKey": "JA-120",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        },
-        {
-          "id": "fruition-ja139",
-          "jiraKey": "JA-139",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        },
-        {
-          "id": "technohana-uft-ja112",
-          "jiraKey": "JA-112",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        },
-        {
-          "id": "forte-ja111",
-          "jiraKey": "JA-111",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        },
-        {
-          "id": "inscale-ja118",
-          "jiraKey": "JA-118",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        },
-        {
-          "id": "intec-salesforce-ja119",
-          "jiraKey": "JA-119",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        },
-        {
-          "id": "morgan-sdet-ja4",
-          "jiraKey": "JA-4",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        },
-        {
-          "id": "ruegilt-ja2",
-          "jiraKey": "JA-2",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        }
-      ],
-      "sourceCount": 21,
-      "requiredCount": 19,
-      "preferredCount": 1,
-      "mentionedCount": 1
     },
     {
       "id": "manual_testing",
@@ -18624,6 +18672,72 @@
       "mentionedCount": 3
     },
     {
+      "id": "http",
+      "name": "HTTP",
+      "category": "api_data",
+      "description": "",
+      "sources": [
+        {
+          "id": "dripify-ja96",
+          "jiraKey": "JA-96",
+          "level": "required",
+          "evidence": "HTTP is listed among web technologies and protocols."
+        },
+        {
+          "id": "dream-play-qa-engineer-859712",
+          "jiraKey": "JA-50",
+          "level": "required",
+          "evidence": "Listed in the posting as required: HTTP."
+        },
+        {
+          "id": "vexcash-quality-assurance-manager-236265",
+          "jiraKey": "JA-8",
+          "level": "required",
+          "evidence": "Listed in the posting as required: HTTP."
+        },
+        {
+          "id": "inscale-ja118",
+          "jiraKey": "JA-118",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "sdg-web-ja33",
+          "jiraKey": "JA-33",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "fruition-group-ireland-4489271098",
+          "jiraKey": "JA-139",
+          "level": "mentioned",
+          "evidence": "Evidence: Open email in Gmail https://mail.google.com/mail/u/0/#all/1a110e5e16de68dc"
+        },
+        {
+          "id": "astek-4408860839",
+          "jiraKey": "JA-116",
+          "level": "mentioned",
+          "evidence": "Employer: AstekRole: Senior Test Automation Engineer – Praca zdalna K/MEmail event: Application receivedReceived: 2026-11-10 12:05 UTCGmail message ID: 1a1c559a67cf1835Evidence: https://mail.google.com/mail/u/0/#all/1..."
+        },
+        {
+          "id": "v-group-inc-4492628052",
+          "jiraKey": "JA-62",
+          "level": "mentioned",
+          "evidence": "Evidence: Open email in Gmail https://mail.google.com/mail/u/0/#all/1a188e8634628518"
+        },
+        {
+          "id": "siriusxm-4279882930",
+          "jiraKey": "JA-195",
+          "level": "mentioned",
+          "evidence": "Evidence: Open email in Gmail https://mail.google.com/mail/u/0/#all/1a23c7f09545e9fc"
+        }
+      ],
+      "sourceCount": 9,
+      "requiredCount": 5,
+      "preferredCount": 0,
+      "mentionedCount": 4
+    },
+    {
       "id": "test_coverage",
       "name": "Test Coverage",
       "category": "testing",
@@ -18754,66 +18868,6 @@
       "requiredCount": 8,
       "preferredCount": 1,
       "mentionedCount": 0
-    },
-    {
-      "id": "http",
-      "name": "HTTP",
-      "category": "api_data",
-      "description": "",
-      "sources": [
-        {
-          "id": "dripify-ja96",
-          "jiraKey": "JA-96",
-          "level": "required",
-          "evidence": "HTTP is listed among web technologies and protocols."
-        },
-        {
-          "id": "dream-play-qa-engineer-859712",
-          "jiraKey": "JA-50",
-          "level": "required",
-          "evidence": "Listed in the posting as required: HTTP."
-        },
-        {
-          "id": "vexcash-quality-assurance-manager-236265",
-          "jiraKey": "JA-8",
-          "level": "required",
-          "evidence": "Listed in the posting as required: HTTP."
-        },
-        {
-          "id": "inscale-ja118",
-          "jiraKey": "JA-118",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        },
-        {
-          "id": "sdg-web-ja33",
-          "jiraKey": "JA-33",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        },
-        {
-          "id": "fruition-group-ireland-4489271098",
-          "jiraKey": "JA-139",
-          "level": "mentioned",
-          "evidence": "Evidence: Open email in Gmail https://mail.google.com/mail/u/0/#all/1a110e5e16de68dc"
-        },
-        {
-          "id": "astek-4408860839",
-          "jiraKey": "JA-116",
-          "level": "mentioned",
-          "evidence": "Employer: AstekRole: Senior Test Automation Engineer – Praca zdalna K/MEmail event: Application receivedReceived: 2026-11-10 12:05 UTCGmail message ID: 1a1c559a67cf1835Evidence: https://mail.google.com/mail/u/0/#all/1..."
-        },
-        {
-          "id": "v-group-inc-4492628052",
-          "jiraKey": "JA-62",
-          "level": "mentioned",
-          "evidence": "Evidence: Open email in Gmail https://mail.google.com/mail/u/0/#all/1a188e8634628518"
-        }
-      ],
-      "sourceCount": 8,
-      "requiredCount": 5,
-      "preferredCount": 0,
-      "mentionedCount": 3
     },
     {
       "id": "quality_metrics",
