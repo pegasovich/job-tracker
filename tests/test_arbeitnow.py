@@ -47,6 +47,15 @@ UK_ONLY_JOB_PAGE = """
 """
 
 
+UK_ONLY_VISIBLE_TEXT_PAGE = """
+<html><body>
+<h2>UK-specific requirements</h2>
+<p>UK resident (onshore), with the right to work in the UK.</p>
+<p>BPSS background check required.</p>
+</body></html>
+"""
+
+
 IRELAND_JOB_PAGE = """
 <html><head>
 <script type="application/ld+json">
@@ -114,6 +123,36 @@ class TestArbeitnowScraper:
         with patch.object(scraper, "_fetch_job_page", return_value=UK_ONLY_JOB_PAGE) as fetch:
             assert scraper._parse_single_item(item, remote_only=True) is None
             fetch.assert_called_once_with(item["url"])
+
+    def test_parse_single_item_rejects_uk_only_visible_page_requirements(self):
+        scraper = ArbeitnowJobScraper()
+        item = {
+            "slug": "remote-senior-test-automation-engineer-1369",
+            "company_name": "gravity9",
+            "title": "Senior Test Automation Engineer (Java)",
+            "description": "<p>Build a performance test framework for Kafka.</p>",
+            "remote": True,
+            "url": "https://arbeitnow.co.uk/jobs/companies/gravity9/remote-senior-test-automation-engineer-1369",
+            "location": "Remote job",
+        }
+
+        with patch.object(scraper, "_fetch_job_page", return_value=UK_ONLY_VISIBLE_TEXT_PAGE):
+            assert scraper._parse_single_item(item, remote_only=True) is None
+
+    def test_parse_single_item_defers_ambiguous_remote_when_page_unavailable(self):
+        scraper = ArbeitnowJobScraper()
+        item = {
+            "slug": "remote-qa-engineer-page-unavailable-123",
+            "company_name": "EuroTech Solutions",
+            "title": "QA Automation Engineer",
+            "description": "<p>Remote QA role.</p>",
+            "remote": True,
+            "url": "https://www.arbeitnow.com/jobs/companies/eurotech/remote-qa-engineer-page-unavailable-123",
+            "location": "Remote job",
+        }
+
+        with patch.object(scraper, "_fetch_job_page", return_value=None):
+            assert scraper._parse_single_item(item, remote_only=True) is None
 
     def test_parse_single_item_accepts_scope_including_ireland(self):
         scraper = ArbeitnowJobScraper()
@@ -235,7 +274,8 @@ class TestArbeitnowScraper:
             "location": location,
             "created_at": 1732100000,
         }
-        with patch.object(scraper, "_fetch_job_page", return_value=None):
+        page = "<html><body><p>Remote QA role open across the region.</p></body></html>"
+        with patch.object(scraper, "_fetch_job_page", return_value=page):
             parsed = scraper._parse_single_item(item, remote_only=True)
         assert parsed is not None
 

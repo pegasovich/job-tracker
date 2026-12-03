@@ -52,6 +52,17 @@ NON_ENGLISH_MARKER_WORDS = re.compile(
 # Minimum number of non-English markers to classify text as non-English
 NON_ENGLISH_MARKER_THRESHOLD = 3
 
+# Arbeitnow sometimes renders country and security requirements in the visible
+# vacancy text rather than in the API card or JobPosting JSON-LD.  These are
+# unambiguous UK-only signals for a candidate working from Ireland.
+INCOMPATIBLE_UK_PAGE_PATTERNS = (
+    r"\b(?:uk|united kingdom)\s+resident(?:s)?\b",
+    r"\bright\s+to\s+work\s+in\s+(?:the\s+)?(?:uk|united kingdom)\b",
+    r"\b(?:eligible|authori[sz]ed)\s+to\s+work\s+in\s+(?:the\s+)?(?:uk|united kingdom)\b",
+    r"\b(?:uk|united kingdom)[-\s]+specific\s+requirements?\b",
+    r"\bbpss\s+(?:background\s+)?check\b",
+)
+
 
 def is_non_english_text(title: str, description: str = "") -> bool:
     """Detect if job title + description snippet is NOT in English using common marker words.
@@ -184,6 +195,25 @@ class ArbeitnowJobScraper:
         return []
 
     @staticmethod
+    def _extract_visible_page_text(page_html: str) -> str:
+        """Extract rendered page text without script/style metadata."""
+        visible = re.sub(
+            r"<(?:script|style|noscript)\b[^>]*>.*?</(?:script|style|noscript)>\s*",
+            " ",
+            page_html or "",
+            flags=re.IGNORECASE | re.DOTALL,
+        )
+        visible = re.sub(r"<[^>]+>", " ", visible)
+        return re.sub(r"\s+", " ", html.unescape(visible)).strip()
+
+    @staticmethod
+    def _has_incompatible_uk_page_requirement(page_text: str) -> bool:
+        return any(
+            re.search(pattern, page_text or "", re.IGNORECASE)
+            for pattern in INCOMPATIBLE_UK_PAGE_PATTERNS
+        )
+
+    @staticmethod
     def _is_generic_remote_location(location: str) -> bool:
         """Return True for remote labels that contain no geographic scope."""
         remaining = re.sub(
@@ -247,12 +277,24 @@ class ArbeitnowJobScraper:
         if remote_only and LinkedInJobScraper.is_location_blocked(raw_loc):
             return None
 
-        # Arbeitnow's API can label a UK-only posting simply as "Remote/Home Based".
-        # The page's JobPosting JSON-LD contains the authoritative applicant scope,
-        # so inspect it when the API location has no geographic information.
+        # Arbeitnow's API can label a UK-only posting simply as "Remote/Home Based"
+        # or "Remote job".  Inspect the public page when the API location has no
+        # geographic information.  The page may expose the restriction either as
+        # JobPosting JSON-LD or only in rendered text.
         if remote_only and is_remote and self._is_generic_remote_location(raw_loc):
             job_url = item.get("url") or f"https://www.arbeitnow.com/jobs/companies/{slug}"
             page_html = self._fetch_job_page(job_url)
+            if not page_html:
+                # Do not fail open on an ambiguous remote card: retry it on a
+                # later run instead of delivering a potentially country-locked job.
+                logger.debug(
+                    "Skipping Arbeitnow job because its detail page was unavailable: "
+                    "'%s' @ %s",
+                    title,
+                    company,
+                )
+                return None
+
             applicant_scope = self._extract_applicant_location_requirements(page_html or "")
             if applicant_scope:
                 scope_text = " | ".join(applicant_scope)
@@ -265,6 +307,16 @@ class ArbeitnowJobScraper:
                         scope_text,
                     )
                     return None
+
+            page_text = self._extract_visible_page_text(page_html)
+            if self._has_incompatible_uk_page_requirement(page_text):
+                logger.debug(
+                    "Skipping Arbeitnow job with incompatible UK page requirement: "
+                    "'%s' @ %s",
+                    title,
+                    company,
+                )
+                return None
 
         # Reject remote roles restricted to a list of specific foreign countries
         # without Ireland or a broad scope (Europe, EU, Worldwide …).
