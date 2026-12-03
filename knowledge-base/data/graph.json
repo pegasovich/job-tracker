@@ -3,7 +3,7 @@
     "generatedAt": "2026-12-03",
     "vacancyCount": 81,
     "requirementCount": 232,
-    "coverageNote": "Auto-sync on 2026-12-03: reviewed 189 cards in Jira project JA; QA candidates: 91; covered in graph: 78 of 91 QA cards (81 unique vacancies and 87 Jira cards total; with requirements: 80; unlinked: 13)."
+    "coverageNote": "Auto-sync on 2026-12-03: reviewed 181 cards in Jira project JA; QA candidates: 96; covered in graph: 81 of 96 QA cards (81 unique vacancies and 90 Jira cards total; with requirements: 80; unlinked: 15)."
   },
   "sources": [
     {
@@ -1514,6 +1514,10 @@
           "url": "https://pegasovich.atlassian.net/browse/JA-178"
         },
         {
+          "key": "JA-211",
+          "url": "https://pegasovich.atlassian.net/browse/JA-211"
+        },
+        {
           "key": "JA-95",
           "url": "https://pegasovich.atlassian.net/browse/JA-95"
         }
@@ -1698,6 +1702,10 @@
         {
           "key": "JA-177",
           "url": "https://pegasovich.atlassian.net/browse/JA-177"
+        },
+        {
+          "key": "JA-210",
+          "url": "https://pegasovich.atlassian.net/browse/JA-210"
         },
         {
           "key": "JA-94",
@@ -2530,9 +2538,13 @@
     },
     {
       "id": "q1-technologies-ai-payments-4484695174",
-      "jiraKey": "JA-99",
-      "jiraUrl": "https://pegasovich.atlassian.net/browse/JA-99",
+      "jiraKey": "JA-207",
+      "jiraUrl": "https://pegasovich.atlassian.net/browse/JA-207",
       "jiraRefs": [
+        {
+          "key": "JA-207",
+          "url": "https://pegasovich.atlassian.net/browse/JA-207"
+        },
         {
           "key": "JA-99",
           "url": "https://pegasovich.atlassian.net/browse/JA-99"
@@ -13369,7 +13381,7 @@
         },
         {
           "id": "q1-technologies-ai-payments-4484695174",
-          "jiraKey": "JA-99",
+          "jiraKey": "JA-207",
           "level": "required",
           "evidence": "Listed in the posting as required: Test Automation."
         },
@@ -13645,7 +13657,7 @@
         },
         {
           "id": "q1-technologies-ai-payments-4484695174",
-          "jiraKey": "JA-99",
+          "jiraKey": "JA-207",
           "level": "required",
           "evidence": "Listed in the posting as required: Communication & Collaboration."
         },
@@ -14533,7 +14545,7 @@
         },
         {
           "id": "q1-technologies-ai-payments-4484695174",
-          "jiraKey": "JA-99",
+          "jiraKey": "JA-207",
           "level": "required",
           "evidence": "Listed in the posting as required: AI-assisted test generation."
         },
@@ -14725,7 +14737,7 @@
         },
         {
           "id": "q1-technologies-ai-payments-4484695174",
-          "jiraKey": "JA-99",
+          "jiraKey": "JA-207",
           "level": "required",
           "evidence": "Listed in the posting as required: Selenium."
         },
@@ -14899,7 +14911,7 @@
         },
         {
           "id": "q1-technologies-ai-payments-4484695174",
-          "jiraKey": "JA-99",
+          "jiraKey": "JA-207",
           "level": "required",
           "evidence": "Listed in the posting as required: Test Design & Scenarios."
         },
@@ -15055,7 +15067,7 @@
         },
         {
           "id": "q1-technologies-ai-payments-4484695174",
-          "jiraKey": "JA-99",
+          "jiraKey": "JA-207",
           "level": "required",
           "evidence": "Listed in the posting as required: Defects & bug reproduction."
         },
@@ -15229,7 +15241,7 @@
         },
         {
           "id": "q1-technologies-ai-payments-4484695174",
-          "jiraKey": "JA-99",
+          "jiraKey": "JA-207",
           "level": "required",
           "evidence": "Listed in the posting as required: Integration Testing."
         },
@@ -16483,7 +16495,7 @@
         },
         {
           "id": "q1-technologies-ai-payments-4484695174",
-          "jiraKey": "JA-99",
+          "jiraKey": "JA-207",
           "level": "required",
           "evidence": "Listed in the posting as required: Test strategy."
         },
@@ -16627,7 +16639,7 @@
         },
         {
           "id": "q1-technologies-ai-payments-4484695174",
-          "jiraKey": "JA-99",
+          "jiraKey": "JA-207",
           "level": "required",
           "evidence": "Listed in the posting as required: Functional testing."
         },
@@ -17329,7 +17341,7 @@
         },
         {
           "id": "q1-technologies-ai-payments-4484695174",
-          "jiraKey": "JA-99",
+          "jiraKey": "JA-207",
           "level": "required",
           "evidence": "Listed in the posting as required: JavaScript."
         },
@@ -18937,7 +18949,7 @@
       "sources": [
         {
           "id": "q1-technologies-ai-payments-4484695174",
-          "jiraKey": "JA-99",
+          "jiraKey": "JA-207",
           "level": "required",
           "evidence": "Listed in the posting as required: Regulatory compliance."
         },
@@ -19603,7 +19615,7 @@
       "sources": [
         {
           "id": "q1-technologies-ai-payments-4484695174",
-          "jiraKey": "JA-99",
+          "jiraKey": "JA-207",
           "level": "required",
           "evidence": "Listed in the posting as required: Banking & financial products."
         },
@@ -20101,7 +20113,7 @@
         },
         {
           "id": "q1-technologies-ai-payments-4484695174",
-          "jiraKey": "JA-99",
+          "jiraKey": "JA-207",
           "level": "required",
           "evidence": "Listed in the posting as required: UAT."
         },
@@ -20467,7 +20479,7 @@
       "sources": [
         {
           "id": "q1-technologies-ai-payments-4484695174",
-          "jiraKey": "JA-99",
+          "jiraKey": "JA-207",
           "level": "required",
           "evidence": "Listed in the posting as required: Release readiness verification."
         },
@@ -20677,7 +20689,7 @@
         },
         {
           "id": "q1-technologies-ai-payments-4484695174",
-          "jiraKey": "JA-99",
+          "jiraKey": "JA-207",
           "level": "required",
           "evidence": "Listed in the posting as required: BDD."
         },
@@ -20809,7 +20821,7 @@
       "sources": [
         {
           "id": "q1-technologies-ai-payments-4484695174",
-          "jiraKey": "JA-99",
+          "jiraKey": "JA-207",
           "level": "required",
           "evidence": "Listed in the posting as required: Cucumber."
         },
@@ -21463,7 +21475,7 @@
       "sources": [
         {
           "id": "q1-technologies-ai-payments-4484695174",
-          "jiraKey": "JA-99",
+          "jiraKey": "JA-207",
           "level": "required",
           "evidence": "Listed in the posting as required: Payment systems & transactions."
         },
