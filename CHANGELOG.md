@@ -37,6 +37,7 @@ Notable project changes are recorded here.
 
 ### Fixed
 
+- Capture DOU application confirmations from `dou.ua` even when Gmail marks them as Promotions or adds `List-Id` metadata, while keeping DOU Daily/newsletter messages ignored (`gmail_jira_sync.py`, `tests/test_gmail_jira_sync.py`).
 - Deduplicate requirements by `id` inside `normalize_source()` in `knowledge-base/build_graph.py` so duplicate entries within a single vacancy do not inflate `requiredCount` above `sourceCount`.
 - Correct prefilled Workday `Given Name(s)` and `Family Name` fields from the saved profile so stale name spellings are refreshed during contact autofill (`chrome-extension/universal-autofill.js`).
 - Reuse an existing Jira application task when the normalized employer and role match exactly, including review cards with generated date suffixes, so fuzzy-score ties across duplicate tasks do not create more copies (`gmail_jira_sync.py`).

@@ -646,6 +646,65 @@ def test_application_ack_uses_hr_team_signature_and_ignores_body_prose():
     ) == ""
 
 
+def test_dou_application_receipt_survives_dou_list_metadata_and_extracts_role():
+    query = sync.dou_date_query(datetime(2026, 11, 1, tzinfo=timezone.utc))
+    assert query.startswith("after:2026/11/01 -in:sent ")
+    assert "from:dou.ua" in query
+    assert '"your application"' in query
+
+    body = (
+        "Dear Oleg Kryvokobylskyi,\n\n"
+        "Thank you for applying to the Middle / Senior Manual QA Engineer position at Aimprosoft.\n\n"
+        "We would like to inform you that we received your application.\n"
+        "If you are among qualified candidates, you will receive an email from one of our recruiters.\n\n"
+        "Sincerely,\nAimprosoft Recruiting Team"
+    )
+    message = {
+        "id": "dou-aimprosoft-ack-1",
+        "threadId": "dou-aimprosoft-thread-1",
+        "labelIds": ["INBOX", "CATEGORY_PROMOTIONS"],
+        "payload": {
+            "headers": [
+                {"name": "From", "value": "DOU <no-reply@dou.ua>"},
+                {"name": "Subject", "value": "Your application to Aimprosoft"},
+                {"name": "List-Id", "value": "<jobs.dou.ua>"},
+            ],
+            "mimeType": "text/plain",
+            "body": {"data": _b64(body)},
+        },
+    }
+
+    data = sync.email_match_data(message)
+
+    assert data["dou_kind"] == "application_receipt"
+    assert data["event"] is not None
+    assert data["event"].target_status == "Applied / Waiting"
+    assert data["company"] == "Aimprosoft"
+    assert data["role"] == "Middle / Senior Manual QA Engineer"
+
+
+def test_dou_daily_digest_is_not_trusted_as_application_receipt():
+    message = {
+        "id": "dou-daily-1",
+        "threadId": "dou-daily-thread-1",
+        "labelIds": ["INBOX", "CATEGORY_PROMOTIONS"],
+        "payload": {
+            "headers": [
+                {"name": "From", "value": "DOU <no-reply@dou.ua>"},
+                {"name": "Subject", "value": "DOU Daily: нові вакансії для QA"},
+                {"name": "List-Id", "value": "<daily.dou.ua>"},
+            ],
+            "mimeType": "text/plain",
+            "body": {"data": _b64("Нова добірка вакансій та новини спільноти DOU.")},
+        },
+    }
+
+    data = sync.email_match_data(message)
+
+    assert data["dou_kind"] == ""
+    assert data["event"] is None
+
+
 def test_select_issue_handles_exact_ids_and_role_disambiguation():
     issues = [
         {

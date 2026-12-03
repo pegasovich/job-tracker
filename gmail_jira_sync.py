@@ -67,6 +67,11 @@ DJINNI_GMAIL_QUERY_TERMS = (
     ' OR "дякуємо за відгук" OR "тестове завдання" OR "запрошуємо"'
     ' OR "не підійшли" OR "пропонуємо"))'
 )
+DOU_GMAIL_QUERY_TERMS = (
+    '(from:dou.ua ("your application" OR "thank you for applying" '
+    'OR "received your application" OR "application was received" '
+    'OR "дякуємо за відгук" OR "отримали ваш відгук"))'
+)
 LINKEDIN_DIRECT_REPLY_SENDERS = {
     "inmail-hit-reply@linkedin.com",
     "hit-reply@linkedin.com",
@@ -81,6 +86,14 @@ LINKEDIN_APPLICATION_SENDERS = {
     "jobs-noreply@linkedin.com",
 }
 DJINNI_SENDERS = {"magic@djinni.co"}
+DOU_APPLICATION_PATTERNS = (
+    r"\byour application to\b",
+    r"\bthank you for applying\b",
+    r"\bwe received your application\b",
+    r"\bapplication (?:has been|was) (?:successfully )?received\b",
+    r"\bдякуємо за (?:ваш|вашу)\s+(?:відгук|заявк\w*)\b",
+    r"\bотримали ваш\s+(?:відгук|заявк\w*)\b",
+)
 LINKEDIN_SPAM_OR_NOISE_PATTERNS = (
     r"\bsponsored\s+(?:inmail|message|content)\b",
     r"(?:^|\n)\s*sponsored\s*[·|•:-]",
@@ -948,12 +961,31 @@ def djinni_email_kind(headers: dict[str, str], subject: str, body: str) -> str:
     return ""
 
 
+def dou_email_kind(headers: dict[str, str], subject: str, body: str) -> str:
+    """Classify DOU transactional application confirmations.
+
+    DOU sends application receipts from its own domain, sometimes with
+    mailing-list or Promotions metadata. Require a clear receipt phrase so
+    ordinary DOU Daily/newsletter messages are never trusted by this bypass.
+    """
+    from_addrs = sender_addresses(headers.get("from", ""))
+    if not any(
+        address.split("@", 1)[-1] == "dou.ua"
+        or address.split("@", 1)[-1].endswith(".dou.ua")
+        for address in from_addrs
+    ):
+        return ""
+    combined = _normalize_for_pattern(f"{subject}\n{body}")
+    return "application_receipt" if has_pattern(combined, DOU_APPLICATION_PATTERNS) else ""
+
+
 def is_ignored_message(
     message: dict[str, Any],
     headers: dict[str, str],
     linkedin_kind: str = "",
     djinni_kind: str = "",
     explicit_application_receipt: bool = False,
+    dou_kind: str = "",
 ) -> bool:
     labels = {str(label).upper() for label in message.get("labelIds", []) or []}
     if labels & {"SPAM", "TRASH"}:
@@ -961,6 +993,12 @@ def is_ignored_message(
     if linkedin_kind == "noise":
         return True
     if linkedin_kind in {"easy_apply", "application_update"}:
+        return False
+    # DOU application confirmations are transactional receipts even when DOU
+    # adds mailing-list or Promotions metadata. The kind is only assigned for
+    # a DOU sender with an explicit application-receipt phrase; DOU digests do
+    # not pass this gate.
+    if dou_kind == "application_receipt":
         return False
     # LinkedIn sends marketing/digest/feed notifications from messages-noreply;
     # only verified message, InMail, or application kinds may proceed.
@@ -1032,12 +1070,13 @@ def _classify_body_variant(
     headers: dict[str, str],
     subject: str,
     body: str,
-) -> tuple[str, str, bool, str, bool, bool, EmailEvent | None]:
+) -> tuple[str, str, bool, str, bool, str, bool, EmailEvent | None]:
     reply_body = strip_quoted_reply(body)
     linkedin_kind = linkedin_email_kind(message, headers, subject, reply_body)
     is_linkedin_msg = linkedin_kind in _LINKEDIN_MSG_EVENTS
     djinni_kind = djinni_email_kind(headers, subject, reply_body) if not linkedin_kind else ""
     is_djinni_msg = djinni_kind in _DJINNI_EVENTS
+    dou_kind = dou_email_kind(headers, subject, reply_body) if not linkedin_kind and not djinni_kind else ""
     explicit_application_receipt = has_pattern(
         _normalize_for_pattern(reply_body),
         EXPLICIT_APPLICATION_RECEIPT_PATTERNS,
@@ -1048,9 +1087,10 @@ def _classify_body_variant(
     ignored = is_ignored_message(
         message,
         headers,
-        linkedin_kind,
-        djinni_kind,
-        explicit_application_receipt,
+        linkedin_kind=linkedin_kind,
+        djinni_kind=djinni_kind,
+        dou_kind=dou_kind,
+        explicit_application_receipt=explicit_application_receipt,
     )
     event = None if ignored else classify_email(subject, reply_body)
     if not ignored and event is None and explicit_application_receipt:
@@ -1063,7 +1103,7 @@ def _classify_body_variant(
         event = _LINKEDIN_MSG_EVENTS[linkedin_kind]
     if not ignored and event is None and is_djinni_msg:
         event = _DJINNI_EVENTS[djinni_kind]
-    return reply_body, linkedin_kind, is_linkedin_msg, djinni_kind, is_djinni_msg, ignored, event
+    return reply_body, linkedin_kind, is_linkedin_msg, djinni_kind, is_djinni_msg, dou_kind, ignored, event
 
 
 def email_match_data(message: dict[str, Any]) -> dict[str, Any]:
@@ -1076,16 +1116,16 @@ def email_match_data(message: dict[str, Any]) -> dict[str, Any]:
     received = parse_date(message)
     thread_id = str(message.get("threadId", ""))
     message_id = str(message.get("id", ""))
-    reply_body, linkedin_kind, is_linkedin_msg, djinni_kind, is_djinni_msg, ignored, event = _classify_body_variant(
+    reply_body, linkedin_kind, is_linkedin_msg, djinni_kind, is_djinni_msg, dou_kind, ignored, event = _classify_body_variant(
         message, headers, subject, body
     )
     # Multipart emails sometimes carry only a short stub in text/plain while
     # the full employer update lives in text/html; fall back when needed.
     if plain_text and html_text and event is None and linkedin_kind != "noise" and djinni_kind != "alert":
         html_result = _classify_body_variant(message, headers, subject, html_text)
-        if not html_result[5] and html_result[6] is not None:
+        if not html_result[6] and html_result[7] is not None:
             body = html_text
-            reply_body, linkedin_kind, is_linkedin_msg, djinni_kind, is_djinni_msg, ignored, event = html_result
+            reply_body, linkedin_kind, is_linkedin_msg, djinni_kind, is_djinni_msg, dou_kind, ignored, event = html_result
     link = f"https://mail.google.com/mail/u/0/#all/{thread_id}" if thread_id else ""
     # Djinni subjects like "Повідомлення від Viktoria, Dream Play" encode
     # the company after the last comma.  Extract before generic find_company
@@ -1129,6 +1169,7 @@ def email_match_data(message: dict[str, Any]) -> dict[str, Any]:
         "is_djinni_message": is_djinni_msg,
         "linkedin_kind": linkedin_kind,
         "djinni_kind": djinni_kind,
+        "dou_kind": dou_kind,
         "recruiter": recruiter,
     }
 
@@ -1532,6 +1573,13 @@ def djinni_date_query(start: datetime) -> str:
     return f"after:{start.strftime('%Y/%m/%d')} -category:promotions {DJINNI_GMAIL_QUERY_TERMS}"
 
 
+def dou_date_query(start: datetime) -> str:
+    # DOU application receipts can carry DOU's mailing-list metadata, so query
+    # the platform directly and let dou_email_kind() distinguish receipts from
+    # DOU Daily/newsletter messages.
+    return f"after:{start.strftime('%Y/%m/%d')} -in:sent {DOU_GMAIL_QUERY_TERMS}"
+
+
 def send_linkedin_telegram_alert(
     base: str,
     issue_key: str,
@@ -1763,6 +1811,7 @@ def main() -> int:
         linkedin_date_query(start),
         linkedin_application_date_query(start),
         djinni_date_query(start),
+        dou_date_query(start),
     ):
         for ref in list_gmail_messages(gmail_token, query):
             ref_id = str(ref.get("id") or "")
