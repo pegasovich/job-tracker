@@ -216,7 +216,9 @@ def process_standard_jobs(
         workplace_type = job.get("workplace_type", "remote")
 
         reason = ""
-        if LinkedInJobScraper.is_non_software_quality_evaluation_role(title, description):
+        if LinkedInJobScraper.is_non_software_healthcare_role(title, description):
+            reason = "clinical/healthcare reviewer role rather than software QA"
+        elif LinkedInJobScraper.is_non_software_quality_evaluation_role(title, description):
             reason = "content/data quality evaluation rather than software QA"
         elif not LinkedInJobScraper.is_qa_title(title):
             reason = "not a QA/SDET role"
@@ -277,7 +279,10 @@ def process_remote_feed_jobs(source_name: str, jobs: List[Dict], db: JobDatabase
     )
 
 
-def _weworkremotely_scope_filter(job: Dict) -> str:
+def _weworkremotely_scope_filter(
+    job: Dict,
+    scope_verifier: Optional[Callable[[Dict], str]] = None,
+) -> str:
     """Require WWR to explicitly include Ireland or a broad eligible region."""
     location = job.get("location", "")
     if not LinkedInJobScraper.has_eligible_remote_scope(location):
@@ -294,6 +299,11 @@ def _weworkremotely_scope_filter(job: Dict) -> str:
 
     if country and not LinkedInJobScraper.has_eligible_remote_scope(country):
         return "WWR feed restricts role to country excluding Ireland"
+
+    if scope_verifier is not None:
+        verified_reason = scope_verifier(job) or ""
+        if verified_reason:
+            return verified_reason
     return ""
 
 
@@ -688,11 +698,14 @@ def run_tracker(dry_run: bool = False, test_mode: bool = False):
         wwr = WeWorkRemotelyJobScraper()
         wwr_jobs = wwr.search_jobs(remote_only=True, limit=wwr_limit)
 
+        def _wwr_extra_filter(job: Dict) -> str:
+            return _weworkremotely_scope_filter(job, scope_verifier=wwr.verify_remote_scope)
+
         collect_and_process(
             "WeWorkRemotely",
             wwr_jobs,
             require_confirmed_remote=True,
-            extra_filter=_weworkremotely_scope_filter,
+            extra_filter=_wwr_extra_filter,
         )
 
     # --- Himalayas (himalayas.app API) ---

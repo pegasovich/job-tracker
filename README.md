@@ -96,6 +96,7 @@ Raw Job from Scraper
   * Regulatory & Legal: *Compliance Lead (Testing)*, *Regulatory Testing Analyst*, *Internal Audit & Controls*, *SOX/KYC/AML*.
   * Cybersecurity & Pen-Testing: *Penetration Tester / Pen-Test Consultant*, *Ethical Hacker*.
   * Medical & Laboratory: *Clinical Testing Coordinator*, *Lab / Chemical / Swab Testing*.
+  * Healthcare reviewers: *Registered Nurse*, *Medicare Utilization Management*, *Medical Necessity Reviewer*, and similar clinical QA/review roles, even when the title contains *Quality Assurance*.
   * Industrial & Materials: *Non-Destructive Testing (NDT)*, *Soil & Concrete Testing*, *Materials Testing Technician*.
   * Marketing & Growth: *A/B Testing Specialist*, *Conversion Rate Optimization (CRO)*.
 
@@ -105,6 +106,7 @@ Stores processed IDs in SQLite (`jobs_seen.db`). Duplicate items trigger `INSERT
 ### 3. Level 2: Cross-Source Geo-Blocking (US Domestic & Overseas Restrictions)
 * **Universal Remote:** Roles open to candidates Worldwide, Pan-European, EU, or Ireland are approved.
 * **Domestic US & Incompatible Region Block:** Blocks domestic remote positions labeled as `Remote US`, `US Remote`, `Remote (US)`, `United States`, `Canada`, `UK-only`, `Latam`, `APAC`, `India`, etc., directly across all providers (Greenhouse, Lever, Arbeitnow, Remotive, WWR, DOU, Djinni, LinkedIn). Arbeitnow also checks Schema.org `applicantLocationRequirements` when its API only says `Remote/Home Based`.
+* **WWR Scope Recheck:** When WeWorkRemotely labels a card broadly as `Worldwide` or `Anywhere in the World`, the tracker checks the WWR detail page and linked official ATS page for explicit `Remote - USA` or other US-only wording before sending Telegram alerts.
 * **Commutable Hybrid Radius:** Hybrid roles are rejected unless within reasonable daily/weekly commute distance to South-West Ireland (Co. Kerry, Cahersiveen, Tralee, Killarney).
 
 ### 4. Level 3: Description Stop-Pattern & Domestic Salary Gate

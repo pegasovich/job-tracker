@@ -186,6 +186,22 @@ NON_QA_OVERRIDE_PATTERNS = [
     r'\b(?:french|german|deutsch|italian|spanish|polish|dutch)\s+language\b',
 ]
 
+# Clinical/healthcare reviewer roles are not software QA, even when their title
+# contains "Quality Assurance".  These patterns are checked against both title
+# and description before an alert is delivered.
+NON_SOFTWARE_HEALTHCARE_ROLE_PATTERNS = [
+    r'\bregistered\s+nurses?\b',
+    r'\bnurse\s+practitioners?\b',
+    r'\b(?:clinical|medical)\s+reviewers?\b',
+    r'\bmedicare\s+(?:quality\s+assurance\s+)?reviewers?\b',
+    r'\bmedicare\s+utili[sz]ation\s+management\b',
+    r'\bmedical\s+necessity\s+reviews?\b',
+    r'\bclinical\s+medical\s+record\s+reviews?\b',
+    r'\butili[sz]ation\s+management\b',
+    r'\b(?:cms|ncd|lcd)\s+guidelines?\b',
+    r'\b(?:medical\s+director|rn\s+reviewers?)\b',
+]
+
 # Target keywords to monitor for QA/SDET (Manual & Automation)
 # Two compact boolean groups cover all SDET/Automation and QA/Tester roles (including
 # contracts, which are a subset of these broad queries), shrinking the 3-region

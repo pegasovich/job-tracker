@@ -882,6 +882,39 @@ class TestLinkedInRotationAndDetailGuards:
         notifier.send_job_alert.assert_not_called()
         assert memory_db.is_seen("wwr_crux_video_audio_qa") is True
 
+    def test_standard_jobs_rejects_medical_qa_reviewer_even_with_worldwide_scope(
+        self, memory_db
+    ):
+        from main import process_standard_jobs
+
+        jobs = [{
+            "id": "wwr_clover_medicare_rn",
+            "title": "Registered Nurse (RN) Medicare Quality Assurance Reviewer",
+            "company": "Clover Health",
+            "location": "Remote (Anywhere in the World)",
+            "description": (
+                "Complete monthly MD Quality Assurance reviews for Medicare regulations. "
+                "Requires Medicare Utilization Management and CMS guidelines experience."
+            ),
+            "url": "https://weworkremotely.com/remote-jobs/clover-health-registered-nurse-rn-medicare-quality-assurance-reviewer",
+            "workplace_type": "remote",
+        }]
+        notifier = MagicMock()
+
+        new_count, filtered_count = process_standard_jobs(
+            "WeWorkRemotely",
+            jobs,
+            memory_db,
+            notifier,
+            dry_run=False,
+            require_confirmed_remote=True,
+        )
+
+        assert new_count == 0
+        assert filtered_count == 1
+        notifier.send_job_alert.assert_not_called()
+        assert memory_db.is_seen("wwr_clover_medicare_rn") is True
+
     def test_wwr_us_country_metadata_is_rejected_before_delivery(self, memory_db):
         from main import _weworkremotely_scope_filter, process_standard_jobs
 
@@ -928,6 +961,16 @@ class TestLinkedInRotationAndDetailGuards:
             assert expected_reason_fragment in reason
         else:
             assert reason == ""
+
+    def test_wwr_scope_filter_applies_detail_verifier_before_delivery(self):
+        from main import _weworkremotely_scope_filter
+
+        reason = _weworkremotely_scope_filter(
+            {"location": "Remote (Anywhere in the World)", "country": ""},
+            scope_verifier=lambda job: "official job page confirms a US-only remote scope",
+        )
+
+        assert "US-only" in reason
 
     def test_remote_feed_jobs_rejects_unconfirmed_remote_and_marks_dry_run_seen(
         self, memory_db

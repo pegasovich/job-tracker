@@ -42,6 +42,20 @@ SAMPLE_WWR_XML = """<?xml version="1.0" encoding="UTF-8"?>
 class TestWeWorkRemotelyScraper:
     """Tests for WeWorkRemotely RSS scraper."""
 
+    class _Response:
+        def __init__(self, body):
+            self.status = 200
+            self._body = body.encode("utf-8")
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, exc_type, exc_value, traceback):
+            return False
+
+        def read(self, limit=-1):
+            return self._body if limit < 0 else self._body[:limit]
+
     def test_parse_feed_extracts_correct_fields(self):
         scraper = WeWorkRemotelyJobScraper()
         jobs = scraper.parse_feed(SAMPLE_WWR_XML, qa_only=True)
@@ -134,6 +148,39 @@ class TestWeWorkRemotelyScraper:
         with patch("urllib.request.urlopen", side_effect=urllib.error.URLError("Network down")):
             result = scraper._fetch_feed("https://weworkremotely.com/remote-jobs.rss")
             assert result is None
+
+    def test_verify_remote_scope_rejects_us_scope_on_wwr_detail_page(self):
+        scraper = WeWorkRemotelyJobScraper()
+        job = {
+            "location": "Remote (Anywhere in the World)",
+            "country": "",
+            "description": "Software QA role.",
+            "url": "https://weworkremotely.com/remote-jobs/example-qa",
+        }
+        with patch(
+            "urllib.request.urlopen",
+            return_value=self._Response("<main><strong>Remote - USA</strong></main>"),
+        ):
+            reason = scraper.verify_remote_scope(job)
+
+        assert "US-only" in reason
+
+    def test_verify_remote_scope_checks_linked_official_ats_page(self):
+        scraper = WeWorkRemotelyJobScraper()
+        job = {
+            "location": "Remote (Anywhere in the World)",
+            "country": "",
+            "description": "Software QA role.",
+            "url": "https://weworkremotely.com/remote-jobs/example-qa",
+        }
+        responses = [
+            self._Response('<a href="https://job-boards.greenhouse.io/example/jobs/123">Apply</a>'),
+            self._Response("<main><span>Remote - USA</span></main>"),
+        ]
+        with patch("urllib.request.urlopen", side_effect=responses):
+            reason = scraper.verify_remote_scope(job)
+
+        assert "official job page" in reason
 
     def test_search_jobs_deduplicates_by_url(self):
         scraper = WeWorkRemotelyJobScraper(feeds=["https://feed1.rss", "https://feed2.rss"])

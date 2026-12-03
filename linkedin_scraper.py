@@ -304,6 +304,13 @@ class LinkedInJobScraper:
         return bool(has_rating_task and has_evaluator)
 
     @staticmethod
+    def is_non_software_healthcare_role(title: str, description: str) -> bool:
+        """Reject clinical reviewer roles whose titles happen to contain Quality Assurance."""
+        text = f"{title or ''} {description or ''}"
+        patterns = getattr(config, "NON_SOFTWARE_HEALTHCARE_ROLE_PATTERNS", []) if config else []
+        return any(re.search(pattern, text, re.IGNORECASE) for pattern in patterns)
+
+    @staticmethod
     def has_eligible_remote_scope(location: str) -> bool:
         """Return True when a location names Ireland (excluding Northern Ireland) or a broad eligible region."""
         loc = (location or "").strip()
