@@ -308,15 +308,17 @@ class HimalayasJobScraper:
         if not is_himalayas_location_eligible(loc_restrictions, tz_restrictions, allowed_timezones):
             return None
 
-        url = job.get("applicationLink")
-        if not url:
-            comp_slug = job.get("companySlug") or "company"
-            url = f"https://himalayas.app/companies/{comp_slug}/jobs/{guid}"
+        canonical_url = f"https://himalayas.app/companies/{job.get('companySlug') or 'company'}/jobs/{guid}"
+        url = job.get("applicationLink") or canonical_url
+        parsed_url = urllib.parse.urlparse(url)
+        detail_url = url
+        if parsed_url.scheme != "https" or parsed_url.netloc.lower() not in {"himalayas.app", "www.himalayas.app"}:
+            detail_url = canonical_url
 
         # The API sometimes labels a domestic job as generic remote and leaves
         # its location restrictions empty.  Verify those ambiguous cards on
         # the public detail page before they enter the common delivery path.
-        if verify_detail_location and not normalised_locations and not self._verify_detail_location(url):
+        if verify_detail_location and not normalised_locations and not self._verify_detail_location(detail_url):
             return None
 
         # 2. Check description stop patterns
