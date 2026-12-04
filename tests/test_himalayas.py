@@ -69,6 +69,18 @@ SAMPLE_HIMALAYAS_RESPONSE = {
     ]
 }
 
+ELIGIBLE_DETAIL_HTML = """
+<h2>Location requirements</h2>
+<p>You must have working rights in one of these countries to apply. Worldwide</p>
+<h2>Hiring timezones</h2>
+"""
+
+BRAZIL_ONLY_DETAIL_HTML = """
+<h2>Location requirements</h2>
+<p>You must have working rights in one of these countries to apply. Brazil</p>
+<h2>Hiring timezones</h2>
+"""
+
 
 class TestHimalayasEligibility:
     """Tests location and timezone eligibility for Himalayas jobs."""
@@ -97,6 +109,10 @@ class TestHimalayasEligibility:
         assert is_himalayas_location_eligible(["Australia", "Singapore"]) is False
         assert is_himalayas_location_eligible(["India"]) is False
         assert is_himalayas_location_eligible(["Brazil"]) is False
+
+    def test_structured_country_objects_and_iso_codes_are_normalised(self):
+        assert is_himalayas_location_eligible({"country": "Brazil", "countryCode": "BR"}) is False
+        assert is_himalayas_location_eligible([{"name": "Ireland", "code": "IE"}]) is True
 
     def test_timezone_overlap_with_ireland(self):
         # Irish/EMEA timezones (-2 to +4)
@@ -141,14 +157,18 @@ class TestHimalayasScraper:
 
     def test_search_jobs_filters_non_qa_roles(self):
         scraper = HimalayasJobScraper(max_pages=1)
-        with patch.object(scraper, "_fetch_page", return_value=SAMPLE_HIMALAYAS_RESPONSE):
+        with patch.object(scraper, "_fetch_page", return_value=SAMPLE_HIMALAYAS_RESPONSE), patch.object(
+            scraper, "_fetch_job_detail", return_value=ELIGIBLE_DETAIL_HTML
+        ):
             jobs = scraper.search_jobs(max_pages=1, remote_only=True, qa_only=True)
             titles = [j["title"] for j in jobs]
             assert "Marketing Operations Manager" not in titles
 
     def test_search_jobs_filters_ineligible_us_location(self):
         scraper = HimalayasJobScraper(max_pages=1)
-        with patch.object(scraper, "_fetch_page", return_value=SAMPLE_HIMALAYAS_RESPONSE):
+        with patch.object(scraper, "_fetch_page", return_value=SAMPLE_HIMALAYAS_RESPONSE), patch.object(
+            scraper, "_fetch_job_detail", return_value=ELIGIBLE_DETAIL_HTML
+        ):
             jobs = scraper.search_jobs(max_pages=1, remote_only=True, qa_only=True)
             titles = [j["title"] for j in jobs]
             # Job 3 is US Only QA, must be filtered out
@@ -157,6 +177,36 @@ class TestHimalayasScraper:
             assert "Senior SDET / Automation Engineer" in titles
             assert "Performance Test Engineer" in titles
             assert len(jobs) == 2
+
+    def test_search_jobs_rejects_brazil_only_detail_when_api_scope_is_empty(self):
+        scraper = HimalayasJobScraper(max_pages=1)
+        raw_job = {
+            "guid": "softtek-brazil-only",
+            "title": "Analista QA - Tricents Tosca",
+            "companyName": "Softtek",
+            "companySlug": "softtek",
+            "locationRestrictions": [],
+            "timezoneRestrictions": [],
+            "applicationLink": "https://himalayas.app/companies/softtek/jobs/analista-qa-tricents-tosca",
+            "description": "Consultor Tricentis/Tosca - Automatizacao de testes.",
+        }
+        with patch.object(scraper, "_fetch_page", return_value={"jobs": [raw_job]}), patch.object(
+            scraper, "_fetch_job_detail", return_value=BRAZIL_ONLY_DETAIL_HTML
+        ):
+            assert scraper.search_jobs(max_pages=1, remote_only=True, qa_only=True) == []
+
+    def test_ambiguous_detail_page_unavailable_is_deferred(self):
+        scraper = HimalayasJobScraper()
+        raw_job = {
+            "guid": "ambiguous-location",
+            "title": "QA Automation Engineer",
+            "companyName": "Example",
+            "locationRestrictions": [],
+            "applicationLink": "https://himalayas.app/companies/example/jobs/ambiguous-location",
+            "description": "Fully remote QA automation role.",
+        }
+        with patch.object(scraper, "_fetch_job_detail", return_value=None):
+            assert scraper._parse_single_job(raw_job, verify_detail_location=True) is None
 
     def test_fetch_page_network_error(self):
         scraper = HimalayasJobScraper()

@@ -34,9 +34,91 @@ IRELAND_ELIGIBLE_LOCATION_SCOPES = {
     "worldwide", "anywhere", "global",
 }
 
+HIMALAYAS_LOCATION_FIELD_NAMES = (
+    "locationRestrictions",
+    "location_restrictions",
+    "candidateLocationRequirements",
+    "candidate_location_requirements",
+    "applicantLocationRequirements",
+    "applicant_location_requirements",
+    "countryRestrictions",
+    "country_restrictions",
+    "countries",
+    "locations",
+    "locationRequirement",
+    "location_requirement",
+    "locationRequirements",
+    "location_requirements",
+    "location",
+)
+
+HIMALAYAS_LOCATION_ALIASES = {
+    "ie": "ireland",
+    "irl": "ireland",
+    "gb": "united kingdom",
+    "uk": "united kingdom",
+    "gbr": "united kingdom",
+    "us": "united states",
+    "usa": "united states",
+    "br": "brazil",
+    "bra": "brazil",
+    "ca": "canada",
+    "can": "canada",
+}
+
+
+def _normalise_himalayas_location_values(value: Any) -> List[str]:
+    """Flatten Himalayas location values from strings, ISO codes, or objects."""
+    if value is None:
+        return []
+
+    if isinstance(value, dict):
+        preferred_keys = (
+            "name", "label", "displayName", "display_name", "country",
+            "countryName", "country_name", "countryCode", "country_code",
+            "code", "slug", "value", "location",
+        )
+        nested_values = [value[key] for key in preferred_keys if key in value]
+        if not nested_values:
+            nested_values = [nested for nested in value.values() if isinstance(nested, (str, list, tuple, set, dict))]
+        values: List[str] = []
+        for nested in nested_values:
+            values.extend(_normalise_himalayas_location_values(nested))
+        return values
+
+    if isinstance(value, (list, tuple, set)):
+        values: List[str] = []
+        for item in value:
+            values.extend(_normalise_himalayas_location_values(item))
+        return values
+
+    text = str(value).strip().lower()
+    if not text:
+        return []
+
+    parts = re.split(r"\s*[,;/|]\s*|\s+or\s+", text)
+    normalised: List[str] = []
+    for part in parts:
+        token = re.sub(r"\s+", " ", part).strip(" [](){}")
+        token = re.sub(r"^(?:remote|home[ -]+based)\s*[-:]?\s*", "", token)
+        token = token.strip(" [](){}")
+        token = re.sub(r"\s+only$", "", token).strip()
+        if token and token not in {"remote", "work from home", "home based", "home-based"}:
+            normalised.append(HIMALAYAS_LOCATION_ALIASES.get(token, token))
+    return normalised
+
+
+def _job_location_restrictions(job: Dict[str, Any]) -> Any:
+    """Return the first populated location restriction field exposed by Himalayas."""
+    for field_name in HIMALAYAS_LOCATION_FIELD_NAMES:
+        value = job.get(field_name)
+        if value not in (None, "", [], {}, ()):
+            return value
+    return []
+
 
 def is_himalayas_location_eligible(
-    loc_restrictions: Optional[List[str]],
+    loc_restrictions: Any,
     tz_restrictions: Optional[List[float]] = None,
     allowed_timezones: Optional[List[float]] = None,
 ) -> bool:
@@ -51,7 +133,7 @@ def is_himalayas_location_eligible(
     """
     # 1. Location restrictions check
     if loc_restrictions:
-        locs_lower = {str(l).lower().strip() for l in loc_restrictions}
+        locs_lower = set(_normalise_himalayas_location_values(loc_restrictions))
         has_allowed = bool(locs_lower.intersection(IRELAND_ELIGIBLE_LOCATION_SCOPES))
         if not has_allowed:
             return False
@@ -90,6 +172,75 @@ class HimalayasJobScraper:
             logger.error(f"Error querying Himalayas API at offset {offset}: {e}")
         return None
 
+    def _fetch_job_detail(self, url: str) -> Optional[str]:
+        """Fetch a Himalayas detail page used to verify ambiguous API geography."""
+        parsed_url = urllib.parse.urlparse(url or "")
+        if parsed_url.scheme != "https" or parsed_url.netloc.lower() not in {"himalayas.app", "www.himalayas.app"}:
+            return None
+
+        headers = {
+            "User-Agent": random.choice(USER_AGENTS),
+            "Accept": "text/html,application/xhtml+xml",
+            "Accept-Language": "en-US,en;q=0.9",
+        }
+        req = urllib.request.Request(url, headers=headers)
+        try:
+            with urllib.request.urlopen(req, timeout=12) as resp:
+                if resp.status == 200:
+                    return resp.read().decode("utf-8", errors="ignore")
+                logger.warning("Unexpected status %s for Himalayas detail page", resp.status)
+        except Exception as exc:
+            logger.warning("Error querying Himalayas detail page: %s", exc)
+        return None
+
+    @staticmethod
+    def _detail_location_is_eligible(raw_html: str) -> bool:
+        """Read the authoritative location-requirements block from a detail page."""
+        if not raw_html:
+            return False
+
+        without_code = re.sub(r"(?is)<(script|style|noscript).*?</\1>", " ", raw_html)
+        visible_text = html.unescape(re.sub(r"<[^>]+>", " ", without_code))
+        visible_text = re.sub(r"\s+", " ", visible_text).strip()
+
+        # The country badge is rendered near the top of the page, before the
+        # full metadata block.  Keep this bounded so similar-job cards later
+        # on the page cannot contaminate the current job's decision.
+        header_text = visible_text[:3500]
+        if re.search(r"\b(?:brazil|brasil)\s+only\b", header_text, re.IGNORECASE):
+            return False
+
+        location_match = re.search(
+            r"\blocation\s+requirements\b(.*?)(?:\bhiring\s+timezones?\b|\bjob\s+categories\b|\bskills\b|\babout\s+the\s+job\b|$)",
+            visible_text,
+            re.IGNORECASE,
+        )
+        if not location_match:
+            # A page without a location section is treated as open by the
+            # source, but any explicit domestic badge above still wins.
+            return True
+
+        location_section = location_match.group(1)
+        if re.search(
+            r"\b(?:ireland|republic\s+of\s+ireland|europe|european\s+union|eu|emea|worldwide|anywhere|global|all\s+locations?)\b",
+            location_section,
+            re.IGNORECASE,
+        ):
+            return True
+
+        # Himalayas phrases this block as e.g. "working rights in one of
+        # these countries ... Brazil".  If a location section exists but does
+        # not name Ireland or a broad scope, fail closed instead of treating
+        # the API's generic remote label as worldwide.
+        return False
+
+    def _verify_detail_location(self, url: str) -> bool:
+        raw_html = self._fetch_job_detail(url)
+        if raw_html is None:
+            logger.info("[Himalayas] Defer ambiguous job: detail page unavailable (%s)", url)
+            return False
+        return self._detail_location_is_eligible(raw_html)
+
     @staticmethod
     def is_qa_title(title: str) -> bool:
         from linkedin_scraper import LinkedInJobScraper
@@ -127,7 +278,11 @@ class HimalayasJobScraper:
                 if qa_only and not self.is_qa_title(title):
                     continue
 
-                parsed = self._parse_single_job(job, allowed_timezones=allowed_tz)
+                parsed = self._parse_single_job(
+                    job,
+                    allowed_timezones=allowed_tz,
+                    verify_detail_location=True,
+                )
                 if parsed:
                     all_jobs.append(parsed)
 
@@ -137,6 +292,7 @@ class HimalayasJobScraper:
         self,
         job: Dict[str, Any],
         allowed_timezones: Optional[List[float]] = None,
+        verify_detail_location: bool = False,
     ) -> Optional[Dict[str, Any]]:
         guid = job.get("guid") or str(job.get("id") or "")
         if not guid:
@@ -144,11 +300,23 @@ class HimalayasJobScraper:
 
         title = (job.get("title") or "").strip()
         company = (job.get("companyName") or "Unknown Company").strip()
-        loc_restrictions = job.get("locationRestrictions") or []
+        loc_restrictions = _job_location_restrictions(job)
+        normalised_locations = _normalise_himalayas_location_values(loc_restrictions)
         tz_restrictions = job.get("timezoneRestrictions") or []
 
         # 1. Geographic and timezone eligibility for Ireland
         if not is_himalayas_location_eligible(loc_restrictions, tz_restrictions, allowed_timezones):
+            return None
+
+        url = job.get("applicationLink")
+        if not url:
+            comp_slug = job.get("companySlug") or "company"
+            url = f"https://himalayas.app/companies/{comp_slug}/jobs/{guid}"
+
+        # The API sometimes labels a domestic job as generic remote and leaves
+        # its location restrictions empty.  Verify those ambiguous cards on
+        # the public detail page before they enter the common delivery path.
+        if verify_detail_location and not normalised_locations and not self._verify_detail_location(url):
             return None
 
         # 2. Check description stop patterns
@@ -161,12 +329,12 @@ class HimalayasJobScraper:
             return None
 
         # Format location label
-        if not loc_restrictions:
+        if not normalised_locations:
             location_label = "Remote (Worldwide)"
-        elif "Ireland" in loc_restrictions:
+        elif "ireland" in normalised_locations:
             location_label = "Remote (Ireland)"
         else:
-            loc_summary = ", ".join(loc_restrictions[:3])
+            loc_summary = ", ".join(normalised_locations[:3])
             location_label = f"Remote ({loc_summary})"
 
         # Format salary if structured or from text
@@ -184,12 +352,6 @@ class HimalayasJobScraper:
             sal_m = re.search(r'([$€£][\d,\s–-]+\b|\b\d+k\b)', title + " " + clean_desc[:400])
             if sal_m:
                 salary = sal_m.group(1).strip()
-
-        # Application URL
-        url = job.get("applicationLink")
-        if not url:
-            comp_slug = job.get("companySlug") or "company"
-            url = f"https://himalayas.app/companies/{comp_slug}/jobs/{guid}"
 
         # Date formatting
         pub_date = job.get("pubDate")
