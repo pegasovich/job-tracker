@@ -1,9 +1,9 @@
 {
   "meta": {
-    "generatedAt": "2026-12-03",
-    "vacancyCount": 81,
+    "generatedAt": "2026-12-04",
+    "vacancyCount": 82,
     "requirementCount": 232,
-    "coverageNote": "Auto-sync on 2026-12-03: reviewed 181 cards in Jira project JA; QA candidates: 96; covered in graph: 81 of 96 QA cards (81 unique vacancies and 90 Jira cards total; with requirements: 80; unlinked: 15)."
+    "coverageNote": "Auto-sync on 2026-12-04: reviewed 182 cards in Jira project JA; QA candidates: 97; covered in graph: 82 of 97 QA cards (82 unique vacancies and 91 Jira cards total; with requirements: 81; unlinked: 15)."
   },
   "sources": [
     {
@@ -13058,6 +13058,40 @@
           "description": ""
         }
       ]
+    },
+    {
+      "id": "prudentia-sciences-4495466745",
+      "jiraKey": "JA-212",
+      "jiraUrl": "https://pegasovich.atlassian.net/browse/JA-212",
+      "jiraRefs": [
+        {
+          "key": "JA-212",
+          "url": "https://pegasovich.atlassian.net/browse/JA-212"
+        }
+      ],
+      "company": "Prudentia Sciences",
+      "title": "QA Automation Engineer",
+      "url": "https://ie.linkedin.com/jobs/view/qa-automation-engineer-at-prudentia-sciences-4495466745",
+      "sourceLinks": [
+        {
+          "url": "https://ie.linkedin.com/jobs/view/qa-automation-engineer-at-prudentia-sciences-4495466745",
+          "label": "LinkedIn"
+        }
+      ],
+      "dedupeKey": "",
+      "location": "Dublin, County Dublin, Ireland",
+      "roleType": "QA Automation",
+      "sourceType": "LinkedIn",
+      "requirements": [
+        {
+          "id": "http",
+          "name": "HTTP",
+          "category": "api_data",
+          "level": "mentioned",
+          "evidence": "Evidence: Open email in Gmail https://mail.google.com/mail/u/0/#all/1a24180115553323",
+          "description": ""
+        }
+      ]
     }
   ],
   "skills": [
@@ -18408,6 +18442,78 @@
       "mentionedCount": 0
     },
     {
+      "id": "http",
+      "name": "HTTP",
+      "category": "api_data",
+      "description": "",
+      "sources": [
+        {
+          "id": "dripify-ja96",
+          "jiraKey": "JA-96",
+          "level": "required",
+          "evidence": "HTTP is listed among web technologies and protocols."
+        },
+        {
+          "id": "dream-play-qa-engineer-859712",
+          "jiraKey": "JA-50",
+          "level": "required",
+          "evidence": "Listed in the posting as required: HTTP."
+        },
+        {
+          "id": "vexcash-quality-assurance-manager-236265",
+          "jiraKey": "JA-8",
+          "level": "required",
+          "evidence": "Listed in the posting as required: HTTP."
+        },
+        {
+          "id": "inscale-ja118",
+          "jiraKey": "JA-118",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "sdg-web-ja33",
+          "jiraKey": "JA-33",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "fruition-group-ireland-4489271098",
+          "jiraKey": "JA-139",
+          "level": "mentioned",
+          "evidence": "Evidence: Open email in Gmail https://mail.google.com/mail/u/0/#all/1a110e5e16de68dc"
+        },
+        {
+          "id": "astek-4408860839",
+          "jiraKey": "JA-116",
+          "level": "mentioned",
+          "evidence": "Employer: AstekRole: Senior Test Automation Engineer – Praca zdalna K/MEmail event: Application receivedReceived: 2026-11-10 12:05 UTCGmail message ID: 1a1c559a67cf1835Evidence: https://mail.google.com/mail/u/0/#all/1..."
+        },
+        {
+          "id": "v-group-inc-4492628052",
+          "jiraKey": "JA-62",
+          "level": "mentioned",
+          "evidence": "Evidence: Open email in Gmail https://mail.google.com/mail/u/0/#all/1a188e8634628518"
+        },
+        {
+          "id": "siriusxm-4279882930",
+          "jiraKey": "JA-195",
+          "level": "mentioned",
+          "evidence": "Evidence: Open email in Gmail https://mail.google.com/mail/u/0/#all/1a23c7f09545e9fc"
+        },
+        {
+          "id": "prudentia-sciences-4495466745",
+          "jiraKey": "JA-212",
+          "level": "mentioned",
+          "evidence": "Evidence: Open email in Gmail https://mail.google.com/mail/u/0/#all/1a24180115553323"
+        }
+      ],
+      "sourceCount": 10,
+      "requiredCount": 5,
+      "preferredCount": 0,
+      "mentionedCount": 5
+    },
+    {
       "id": "jenkins",
       "name": "Jenkins",
       "category": "delivery",
@@ -18682,72 +18788,6 @@
       "requiredCount": 4,
       "preferredCount": 2,
       "mentionedCount": 3
-    },
-    {
-      "id": "http",
-      "name": "HTTP",
-      "category": "api_data",
-      "description": "",
-      "sources": [
-        {
-          "id": "dripify-ja96",
-          "jiraKey": "JA-96",
-          "level": "required",
-          "evidence": "HTTP is listed among web technologies and protocols."
-        },
-        {
-          "id": "dream-play-qa-engineer-859712",
-          "jiraKey": "JA-50",
-          "level": "required",
-          "evidence": "Listed in the posting as required: HTTP."
-        },
-        {
-          "id": "vexcash-quality-assurance-manager-236265",
-          "jiraKey": "JA-8",
-          "level": "required",
-          "evidence": "Listed in the posting as required: HTTP."
-        },
-        {
-          "id": "inscale-ja118",
-          "jiraKey": "JA-118",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        },
-        {
-          "id": "sdg-web-ja33",
-          "jiraKey": "JA-33",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        },
-        {
-          "id": "fruition-group-ireland-4489271098",
-          "jiraKey": "JA-139",
-          "level": "mentioned",
-          "evidence": "Evidence: Open email in Gmail https://mail.google.com/mail/u/0/#all/1a110e5e16de68dc"
-        },
-        {
-          "id": "astek-4408860839",
-          "jiraKey": "JA-116",
-          "level": "mentioned",
-          "evidence": "Employer: AstekRole: Senior Test Automation Engineer – Praca zdalna K/MEmail event: Application receivedReceived: 2026-11-10 12:05 UTCGmail message ID: 1a1c559a67cf1835Evidence: https://mail.google.com/mail/u/0/#all/1..."
-        },
-        {
-          "id": "v-group-inc-4492628052",
-          "jiraKey": "JA-62",
-          "level": "mentioned",
-          "evidence": "Evidence: Open email in Gmail https://mail.google.com/mail/u/0/#all/1a188e8634628518"
-        },
-        {
-          "id": "siriusxm-4279882930",
-          "jiraKey": "JA-195",
-          "level": "mentioned",
-          "evidence": "Evidence: Open email in Gmail https://mail.google.com/mail/u/0/#all/1a23c7f09545e9fc"
-        }
-      ],
-      "sourceCount": 9,
-      "requiredCount": 5,
-      "preferredCount": 0,
-      "mentionedCount": 4
     },
     {
       "id": "test_coverage",
