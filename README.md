@@ -39,7 +39,7 @@ Searching for genuine international remote QA roles is fraught with friction:
 
 | Provider | Integration Type | Regional Focus | Highlights & Data Extracted | Status |
 |---|---|---|---|---|
-| 🔵 **LinkedIn** | Guest API (`seeMoreJobPostings`) | Ireland, Europe, Worldwide | Zero login/cookie risk; searches multiple targeted regions over the past 7 days; cloud-optimized adaptive rate-limit backoff (10-15s). | ✅ Enabled |
+| 🔵 **LinkedIn** | Guest API (`seeMoreJobPostings`) | Ireland, Europe, Worldwide | Zero login/cookie risk; searches multiple targeted regions over the past 24 hours (up to 20 cards per slot); cloud-optimized adaptive rate-limit backoff (10-15s). | ✅ Enabled |
 | 🟢 **Djinni.co** | Schema.org JSON-LD Parser | Pan-European & Worldwide | Structured Schema microdata; applicant location requirement validation; USD salary parsing. | ✅ Enabled |
 | 🟡 **DOU** | Official RSS Feed (`feeds/?category=QA&remote`) | Europe, CEE, Remote & B2B | Real-time XML feed; full descriptions; automated B2B salary and country extraction. | ✅ Enabled |
 | 🌐 **Arbeitnow** | Open REST API + vacancy-page text/Schema.org JSON-LD | European Union & Remote | Free public API; generic remote cards are verified against page location/security requirements so UK-only listings are not treated as Ireland-eligible; unavailable detail pages are deferred; non-English heuristics filter. | ✅ Enabled |
@@ -292,8 +292,8 @@ The platform includes an automated cloud workflow (`.github/workflows/tracker_cr
 3. **State Persistence (Git Scraping):** Automatically commits and pushes the updated `jobs_seen.db` back to the repository so duplicate alerts are never sent across runs.
 4. **Cloud-Optimized Rate Limiting:**
    * Unlike residential home IPs, cloud data centers (e.g. GitHub/Azure) encounter aggressive `429 Too Many Requests` thresholds from LinkedIn's guest API.
-   * Each half-hour Actions run makes one LinkedIn search-page request (up to 10 cards on page 1) across 2 broad boolean keyword groups interleaved across 3 regions (6 slots total); a persisted cursor in `jobs_seen.db` advances across runs, polling each region every ~1 hour and revisiting every slot about every 3 hours.
-   * LinkedIn pagination is capped at one page per run (`max_pages=1`). Detail requests for unseen candidates are capped at `LINKEDIN_MAX_DETAIL_FETCHES=8` per run after free local title/geo filtering. The search request uses one retry (`LINKEDIN_MAX_RETRIES=1`, `LINKEDIN_RETRY_BASE_WAIT=10s`); after a final 429, the rotation moves on and retries that pair in the next cycle.
+   * Each half-hour Actions run queries one LinkedIn rotation slot (up to 2 pages / 20 cards over the past 24 hours via `r86400`) across 2 broad boolean keyword groups interleaved across 3 regions (6 slots total); a persisted cursor in `jobs_seen.db` advances across runs, polling each region every ~1 hour and revisiting every slot about every 3 hours.
+   * LinkedIn pagination is capped at two pages per run (`LINKEDIN_MAX_PAGES=2`, `LINKEDIN_SEARCH_LIMIT=20`; `1` in `--test`). Detail requests for unseen candidates are capped at `LINKEDIN_MAX_DETAIL_FETCHES=8` per run after free local title/geo filtering. Each search page request uses one retry (`LINKEDIN_MAX_RETRIES=1`, `LINKEDIN_RETRY_BASE_WAIT=10s`); if page 2 fails with 429, page 1 cards are still processed, and after a page-1 429 the rotation moves on and retries that pair in the next cycle.
    * A detail fetch that fails with 429 stops further detail fetches in that run and leaves deferred jobs unseen so they can be retried in the next cycle. The other job sources run before LinkedIn, so a LinkedIn backoff does not postpone their alerts.
 5. **Repository Secrets:** Add your credentials under **Settings ➔ Secrets and variables ➔ Actions ➔ New repository secret**:
    * `TELEGRAM_BOT_TOKEN`

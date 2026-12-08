@@ -828,10 +828,11 @@ def run_tracker(dry_run: bool = False, test_mode: bool = False):
             sort_by=getattr(config, "LINKEDIN_SORT_BY", "DD"),
         )
         for kw in linkedin_keywords:
-            search_limit = getattr(config, "LINKEDIN_SEARCH_LIMIT", 10) if not test_mode else 1
+            search_limit = getattr(config, "LINKEDIN_SEARCH_LIMIT", 20) if not test_mode else 1
+            max_pages = getattr(config, "LINKEDIN_MAX_PAGES", 2) if not test_mode else 1
             max_detail_fetches = getattr(config, "LINKEDIN_MAX_DETAIL_FETCHES", 8) if not test_mode else 1
             logger.info(f"🔍 Поиск в регионе '{loc}' по слову: '{kw}'...")
-            jobs = scraper.search_jobs(keyword=kw, limit=search_limit, max_pages=1)
+            jobs = scraper.search_jobs(keyword=kw, limit=search_limit, max_pages=max_pages)
             seen_cnt, _ = log_and_track_batch(f"{loc} / {kw}", jobs, db)
             total_scanned += len(jobs)
             total_already_seen += seen_cnt

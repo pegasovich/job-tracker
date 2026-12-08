@@ -378,6 +378,36 @@ class TestLinkedInRateLimitAndTuning:
         assert len(jobs) == 5
         mock_make_req.assert_called_once()
 
+    @patch("linkedin_scraper.time.sleep", return_value=None)
+    @patch("linkedin_scraper.LinkedInJobScraper._make_request")
+    def test_search_jobs_fetches_two_pages_and_keeps_page1_if_page2_rate_limits(
+        self, mock_make_req, mock_sleep, linkedin_scraper
+    ):
+        def make_page(start_id: int) -> str:
+            cards = [
+                f'<li><div class="base-card" data-entity-urn="urn:li:jobPosting:{jid}">'
+                '<h3 class="base-search-card__title">QA Engineer</h3>'
+                '<h4 class="base-search-card__subtitle"><a>Example Ltd</a></h4>'
+                '<span class="job-search-card__location">Europe</span>'
+                f'<a class="base-card__full-link" href="https://www.linkedin.com/jobs/view/{jid}"></a>'
+                '</div></li>'
+                for jid in range(start_id, start_id + 10)
+            ]
+            return "<ul>" + "".join(cards) + "</ul>"
+
+        mock_make_req.side_effect = [make_page(100), make_page(200)]
+        jobs = linkedin_scraper.search_jobs("QA Engineer", limit=20, max_pages=2)
+        assert len(jobs) == 20
+        assert mock_make_req.call_count == 2
+        mock_sleep.assert_called_once()
+
+        mock_make_req.reset_mock()
+        mock_sleep.reset_mock()
+        mock_make_req.side_effect = [make_page(300), None]
+        partial_jobs = linkedin_scraper.search_jobs("QA Engineer", limit=20, max_pages=2)
+        assert [job["id"] for job in partial_jobs] == [str(j) for j in range(300, 310)]
+        assert mock_make_req.call_count == 2
+
 
 class TestPolishDomesticFiltering:
     """Tests filtering out Polish-domestic job titles and Polish language requirements."""
@@ -678,12 +708,72 @@ class TestLinkedInRotationAndDetailGuards:
             config.SEARCH_KEYWORDS,
         )
         assert len(queries) == 6
-        assert config.LINKEDIN_SEARCH_LIMIT == 10
+        assert config.LINKEDIN_TIME_FILTER == "r86400"
+        assert config.LINKEDIN_SEARCH_LIMIT == 20
+        assert config.LINKEDIN_MAX_PAGES == 2
         assert config.LINKEDIN_MAX_DETAIL_FETCHES == 8
         assert len(config.SEARCH_KEYWORDS) == 2
         assert any("SDET" in kw and "QA Automation" in kw for kw in config.SEARCH_KEYWORDS)
         assert any("QA Engineer" in kw and "Software Tester" in kw for kw in config.SEARCH_KEYWORDS)
         assert len(config.LEVER_COMPANIES) >= 10
+
+    def test_run_tracker_passes_configured_linkedin_window_and_pagination(self, tmp_path, monkeypatch):
+        import main
+
+        for flag in (
+            "ENABLE_DJINNI",
+            "ENABLE_DOU",
+            "ENABLE_NOFLUFF",
+            "ENABLE_JUSTJOIN",
+            "ENABLE_ADZUNA",
+            "ENABLE_ARBEITNOW",
+            "ENABLE_GREENHOUSE",
+            "ENABLE_LEVER",
+            "ENABLE_ASHBY",
+            "ENABLE_WORKABLE",
+            "ENABLE_SMARTRECRUITERS",
+            "ENABLE_REMOTIVE",
+            "ENABLE_WEWORKREMOTELY",
+            "ENABLE_HIMALAYAS",
+            "ENABLE_JOBICY",
+            "ENABLE_REMOTEOK",
+            "ENABLE_WORKREMOTELY_EU",
+            "ENABLE_TECHJOBS_IE",
+            "ENABLE_WORKING_NOMADS",
+            "ENABLE_REPERIO",
+            "ENABLE_REALTIME",
+            "ENABLE_ARCHER",
+            "ENABLE_DESCRIPTION_ARCHIVE",
+        ):
+            monkeypatch.setattr(config, flag, False)
+        monkeypatch.setattr(config, "DATABASE_FILE", str(tmp_path / "jobs_seen.db"))
+
+        mock_scraper = MagicMock()
+        mock_scraper.search_jobs.return_value = []
+        mock_scraper.last_hit_rate_limit = False
+
+        with patch("main.LinkedInJobScraper", return_value=mock_scraper) as mock_cls:
+            main.run_tracker(dry_run=True, test_mode=False)
+            mock_cls.assert_called_once_with(
+                location=config.TARGET_LOCATIONS[0],
+                remote_only=config.REMOTE_ONLY,
+                time_filter="r86400",
+                sort_by=config.LINKEDIN_SORT_BY,
+            )
+            mock_scraper.search_jobs.assert_called_once_with(
+                keyword=config.SEARCH_KEYWORDS[0],
+                limit=20,
+                max_pages=2,
+            )
+
+            mock_cls.reset_mock()
+            mock_scraper.search_jobs.reset_mock()
+            main.run_tracker(dry_run=True, test_mode=True)
+            mock_scraper.search_jobs.assert_called_once_with(
+                keyword=config.SEARCH_KEYWORDS[0],
+                limit=1,
+                max_pages=1,
+            )
 
     @patch("main.time.sleep", return_value=None)
     def test_detail_429_halts_remaining_detail_fetches_but_keeps_local_filters(

@@ -141,7 +141,7 @@ class LinkedInJobScraper:
         sortBy=DD sets sort to most recent date descending.
         """
         if limit is None:
-            limit = getattr(config, "LINKEDIN_SEARCH_LIMIT", 10) if config else 10
+            limit = getattr(config, "LINKEDIN_SEARCH_LIMIT", 20) if config else 20
         jobs = []
         seen_ids = set()
         start = 0
@@ -223,8 +223,8 @@ class LinkedInJobScraper:
                 break
 
             start += len(card_blocks)
-            if len(jobs) < limit:
-                time.sleep(1.0)  # Gentle delay between page fetches
+            if len(jobs) < limit and (max_pages is None or pages_fetched < max_pages):
+                time.sleep(random.uniform(1.5, 2.5))  # Gentle delay between page fetches
 
         return jobs
 

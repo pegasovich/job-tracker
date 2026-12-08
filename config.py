@@ -28,9 +28,10 @@ TARGET_LOCATIONS = [
 REMOTE_ONLY = True  # LinkedIn filter f_WT=2
 
 # LinkedIn Search Time & Sort Settings
-LINKEDIN_TIME_FILTER = "r604800"  # r604800 = Past 7 days, None = All time
+LINKEDIN_TIME_FILTER = os.getenv("LINKEDIN_TIME_FILTER", "r86400").strip() or None  # r86400 = Past 24 hours, r604800 = Past 7 days
 LINKEDIN_SORT_BY = "DD"          # DD = Most recent (date descending), None = Most relevant
-LINKEDIN_SEARCH_LIMIT = int(os.getenv("LINKEDIN_SEARCH_LIMIT", "10"))
+LINKEDIN_SEARCH_LIMIT = int(os.getenv("LINKEDIN_SEARCH_LIMIT", "20"))
+LINKEDIN_MAX_PAGES = int(os.getenv("LINKEDIN_MAX_PAGES", "2"))
 LINKEDIN_MAX_DETAIL_FETCHES = int(os.getenv("LINKEDIN_MAX_DETAIL_FETCHES", "8"))
 LINKEDIN_MAX_RETRIES = int(os.getenv("LINKEDIN_MAX_RETRIES", "1"))
 LINKEDIN_RETRY_BASE_WAIT = float(os.getenv("LINKEDIN_RETRY_BASE_WAIT", "10.0"))
