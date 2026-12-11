@@ -2,7 +2,7 @@
 
 The `gmail_jira_sync.yml` workflow runs as a reusable job inside `tracker_cron.yml` whenever the existing cron-job.org schedule dispatches the job tracker (every 30 minutes). Both run on GitHub-hosted runners, so this PC does not need to stay on. There is no second Gmail schedule. A Gmail-only manual run is also available in the repository's **Actions** tab.
 
-For this repository, setup has already been completed and the first backfill has run. Repository Actions secrets live in GitHub, not on a particular computer. A new workstation or agent does not need the OAuth JSON file or Jira token to use the existing automation; run the credential setup below only for a new repository or credential rotation.
+For this repository, setup has already been completed and the first backfill has run. The active `GMAIL_REFRESH_TOKEN` is isolated to a dedicated job-search Gmail mailbox (`oleg.kryvokobylskyi@gmail.com`) fed by selective forwarding filters from the primary mailbox (with global forwarding kept disabled and OAuth access revoked on the primary mailbox). Repository Actions secrets live in GitHub, not on a particular computer. A new workstation or agent does not need the OAuth JSON file or Jira token to use the existing automation; run the credential setup below only for a new repository or credential rotation.
 
 ## What it does
 
@@ -39,8 +39,8 @@ The first run scans up to the previous 365 days so it can backfill recent applic
 
 The workflow needs read-only Gmail access and a Jira API token. Do not paste either token into chat or commit credentials to the repository.
 
-1. In Google Cloud, use [Personal mode setup](https://support.google.com/cloud/answer/15544987) for the Google account that owns this mailbox. Enable the Gmail API, create an OAuth client of type **Desktop app**, and download its client JSON. Personal mode is for a single account and avoids the seven-day test-token expiry that applies to external OAuth projects left in Testing.
-2. Create an Atlassian API token for `pegasovich.atlassian.net` at [Atlassian API tokens](https://id.atlassian.com/manage-profile/security/api-tokens).
+1. In Google Cloud, use [Personal mode setup](https://support.google.com/cloud/answer/15544987) (direct onboarding page: `https://console.cloud.google.com/auth/overview/personal`) under the **same** Google account that owns the target mailbox (Personal mode clients reject any other account with `client_user_mismatch`, whereas the legacy *Create credentials* wizard creates a 7-day-expiring External/Testing app). Enable the **Gmail API** on that Personal mode project, choose **Desktop app**, and download its client JSON before closing the dialog.
+2. Create a **classic** Atlassian API token for `pegasovich.atlassian.net` at [Atlassian API tokens](https://id.atlassian.com/manage-profile/security/api-tokens) (choose **Create API token**, not *with scopes*, because `configure_github_secrets.py` and `gmail_jira_sync.py` call `https://pegasovich.atlassian.net/rest/api/3/...` directly rather than `api.atlassian.com/ex/jira/{cloudId}`).
 3. Authenticate GitHub CLI with repository access. From PowerShell, run `gh auth login -h github.com`; then confirm with `gh auth status`.
 4. From the repository folder, run:
 
@@ -67,6 +67,7 @@ The 30-minute cadence is owned by the existing cron-job.org job, which dispatche
 ## Implementation notes
 
 - Gmail OAuth requests only `https://www.googleapis.com/auth/gmail.readonly`; the script never marks messages read, labels them, archives them, or sends mail.
+- When reading a dedicated mailbox fed by Gmail filter forwarding, incoming `From:` headers are preserved so LinkedIn/Djinni/DOU/ATS classification continues to work; outgoing replies sent from the primary mailbox (such as LinkedIn `reply_sent`) are not forwarded unless sent from or BCC'd to the dedicated mailbox.
 - Jira REST access is limited by the rights of the Atlassian account represented by the API token; the workflow writes only to project `JA`.
 - Evidence PDFs are generated from the message headers and visible body. They are exports, not screenshots of the Gmail interface. The PDF also includes the direct Gmail thread link.
 - Google documents the Gmail API message-list query and `gmail.readonly` scope in its [Gmail API reference](https://developers.google.com/workspace/gmail/api/reference/rest/v1/users.messages/list). Google's [Personal mode setup](https://support.google.com/cloud/answer/15544987) is intended for a single-account app; its refresh tokens do not have the seven-day testing-mode expiry.
