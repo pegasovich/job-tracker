@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
@@ -15,6 +16,18 @@ DEFAULT_OUTPUT = ROOT / "data" / "graph.json"
 LEVELS = {"required", "preferred", "mentioned"}
 LEVEL_RANK = {"mentioned": 0, "preferred": 1, "required": 2}
 TRACKING_PARAMS = {"fbclid", "gclid", "mc_cid", "mc_eid"}
+_PRIVATE_GMAIL_TEXT_RE = re.compile(r"mail\.google\.com|\bGmail\s+message\s+ID\s*:", re.IGNORECASE)
+
+
+def _sanitize_public_value(value):
+    """Remove Gmail thread references and message-ID markers at the public graph boundary."""
+    if isinstance(value, dict):
+        return {key: _sanitize_public_value(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return [_sanitize_public_value(item) for item in value]
+    if isinstance(value, str) and _PRIVATE_GMAIL_TEXT_RE.search(value):
+        return ""
+    return value
 
 
 def canonical_url(value: str) -> str:
@@ -200,7 +213,7 @@ def build_graph(payload: dict) -> dict:
     generated = str(payload.get("meta", {}).get("generatedAt", "")).strip()
     if not generated:
         generated = datetime.now(timezone.utc).strftime("%Y-%m-%d")
-    return {
+    graph = {
         "meta": {
             "generatedAt": generated,
             "vacancyCount": len(sources),
@@ -210,6 +223,7 @@ def build_graph(payload: dict) -> dict:
         "sources": sources,
         "skills": skills,
     }
+    return _sanitize_public_value(graph)
 
 
 def main() -> int:

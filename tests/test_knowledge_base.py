@@ -14,6 +14,106 @@ from database import JobDatabase
 from description_archive import JobDescriptionArchive
 
 
+def test_build_graph_gmail_privacy_redacts_sensitive_text():
+    payload = {
+        "sources": [
+            {
+                "id": "privacy-test",
+                "company": "Example Co",
+                "title": "QA Engineer",
+                "url": "https://jobs.example.com/qa/123",
+                "sourceLinks": [
+                    {"url": "https://jobs.example.com/qa/123", "label": "vacancy"},
+                    {"url": "https://mail.google.com/mail/u/0/#all/private-thread", "label": "email"},
+                ],
+                "requirements": [
+                    {
+                        "id": "playwright",
+                        "name": "Playwright",
+                        "category": "testing",
+                        "level": "required",
+                        "evidence": "Playwright required. Gmail message ID: private-message-id",
+                        "description": "Private email link: https://mail.google.com/mail/u/0/#all/private-thread",
+                    },
+                    {
+                        "id": "python",
+                        "name": "Python",
+                        "category": "programming",
+                        "level": "preferred",
+                        "evidence": "Python is preferred.",
+                        "description": "",
+                    },
+                ],
+            }
+        ]
+    }
+
+    graph = build_graph.build_graph(payload)
+    serialized = json.dumps(graph, ensure_ascii=False).casefold()
+
+    assert "mail.google.com" not in serialized
+    assert "gmail message id:" not in serialized
+    assert graph["sources"][0]["requirements"][0]["evidence"] == ""
+    assert graph["sources"][0]["requirements"][0]["description"] == ""
+    assert graph["sources"][0]["requirements"][1]["evidence"] == "Python is preferred."
+
+
+def test_sync_vacancies_gmail_privacy_does_not_use_jira_email_text(tmp_path, monkeypatch):
+    captured_text = []
+    original_extractor = sync_vacancies.extract_requirements_rule_based
+
+    def capture_extractor(text, *args, **kwargs):
+        captured_text.append(text)
+        return original_extractor(text, *args, **kwargs)
+
+    monkeypatch.setattr(sync_vacancies, "extract_requirements_rule_based", capture_extractor)
+    private_jira_description = (
+        "Job details copied from an email: Gmail message ID: private-message-id. "
+        "Python and Playwright are required. https://mail.google.com/mail/u/0/#all/private-thread "
+        "Public posting: https://jobs.example.com/qa/123"
+    )
+    jira_issue = {
+        "key": "JA-900",
+        "fields": {
+            "summary": "Example Co — QA Automation Engineer",
+            "description": {
+                "type": "doc",
+                "version": 1,
+                "content": [{"type": "paragraph", "content": [{"type": "text", "text": private_jira_description}]}],
+            },
+            "labels": [],
+            "comment": {"comments": []},
+        },
+    }
+    output_vacancies = tmp_path / "vacancies.json"
+    output_graph = tmp_path / "graph.json"
+
+    sync_vacancies.sync_vacancies(
+        jira_issues=[jira_issue],
+        seen_db_path=tmp_path / "jobs_seen.db",
+        archive_path=tmp_path / "job_descriptions.db",
+        output_vacancies=output_vacancies,
+        output_graph=output_graph,
+        build=True,
+    )
+
+    assert captured_text == [""]
+    for output_path in (output_vacancies, output_graph):
+        serialized = output_path.read_text(encoding="utf-8").casefold()
+        assert "mail.google.com" not in serialized
+        assert "gmail message id:" not in serialized
+    graph = json.loads(output_graph.read_text(encoding="utf-8"))
+    assert graph["sources"][0]["requirements"] == []
+
+
+def test_public_graph_privacy_snapshot_has_no_gmail_thread_references():
+    graph = json.loads((KB_DIR / "data" / "graph.json").read_text(encoding="utf-8"))
+    serialized = json.dumps(graph, ensure_ascii=False).casefold()
+
+    assert "mail.google.com" not in serialized
+    assert "gmail message id:" not in serialized
+
+
 def test_build_graph_dedupes_duplicate_requirements_within_single_source():
     payload = {
         "meta": {"generatedAt": "2026-12-01"},

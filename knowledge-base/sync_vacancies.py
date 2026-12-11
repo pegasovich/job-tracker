@@ -531,7 +531,6 @@ def sync_vacancies(
                 "source": (matched_rec or {}).get("source") or "",
                 "description": (matched_rec or {}).get("description") or "",
                 "snippet": (matched_rec or {}).get("snippet") or "",
-                "jira_text": jira_sync.adf_to_text((issue.get("fields") or {}).get("description", {})),
             },
         )
         for u in found_urls:
@@ -588,10 +587,6 @@ def sync_vacancies(
         text = entry["description"] or entry["snippet"]
         if not text and fetch_missing:
             text = _fetch_text_for_url(primary_url, entry["title"], entry["company"], entry["location"], entry["source"])
-        if not text and entry["jira_text"].strip():
-            jira_without_urls = _URL_RE.sub("", entry["jira_text"]).strip()
-            if len(jira_without_urls) >= 30:
-                text = entry["jira_text"].strip()
 
         has_text = bool(text.strip())
         if has_text:

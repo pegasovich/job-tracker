@@ -12719,7 +12719,7 @@
           "name": "HTTP",
           "category": "api_data",
           "level": "mentioned",
-          "evidence": "Evidence: Open email in Gmail https://mail.google.com/mail/u/0/#all/1a110e5e16de68dc",
+          "evidence": "",
           "description": ""
         }
       ]
@@ -12761,7 +12761,7 @@
           "name": "HTTP",
           "category": "api_data",
           "level": "mentioned",
-          "evidence": "Employer: AstekRole: Senior Test Automation Engineer – Praca zdalna K/MEmail event: Application receivedReceived: 2026-11-10 12:05 UTCGmail message ID: 1a1c559a67cf1835Evidence: https://mail.google.com/mail/u/0/#all/1...",
+          "evidence": "",
           "description": ""
         }
       ]
@@ -12799,7 +12799,7 @@
           "name": "HTTP",
           "category": "api_data",
           "level": "mentioned",
-          "evidence": "Evidence: Open email in Gmail https://mail.google.com/mail/u/0/#all/1a188e8634628518",
+          "evidence": "",
           "description": ""
         }
       ]
@@ -13054,7 +13054,7 @@
           "name": "HTTP",
           "category": "api_data",
           "level": "mentioned",
-          "evidence": "Evidence: Open email in Gmail https://mail.google.com/mail/u/0/#all/1a23c7f09545e9fc",
+          "evidence": "",
           "description": ""
         }
       ]
@@ -13088,7 +13088,7 @@
           "name": "HTTP",
           "category": "api_data",
           "level": "mentioned",
-          "evidence": "Evidence: Open email in Gmail https://mail.google.com/mail/u/0/#all/1a24180115553323",
+          "evidence": "",
           "description": ""
         }
       ]
@@ -18862,31 +18862,31 @@
           "id": "fruition-group-ireland-4489271098",
           "jiraKey": "JA-139",
           "level": "mentioned",
-          "evidence": "Evidence: Open email in Gmail https://mail.google.com/mail/u/0/#all/1a110e5e16de68dc"
+          "evidence": ""
         },
         {
           "id": "astek-4408860839",
           "jiraKey": "JA-116",
           "level": "mentioned",
-          "evidence": "Employer: AstekRole: Senior Test Automation Engineer – Praca zdalna K/MEmail event: Application receivedReceived: 2026-11-10 12:05 UTCGmail message ID: 1a1c559a67cf1835Evidence: https://mail.google.com/mail/u/0/#all/1..."
+          "evidence": ""
         },
         {
           "id": "v-group-inc-4492628052",
           "jiraKey": "JA-62",
           "level": "mentioned",
-          "evidence": "Evidence: Open email in Gmail https://mail.google.com/mail/u/0/#all/1a188e8634628518"
+          "evidence": ""
         },
         {
           "id": "siriusxm-4279882930",
           "jiraKey": "JA-195",
           "level": "mentioned",
-          "evidence": "Evidence: Open email in Gmail https://mail.google.com/mail/u/0/#all/1a23c7f09545e9fc"
+          "evidence": ""
         },
         {
           "id": "prudentia-sciences-4495466745",
           "jiraKey": "JA-212",
           "level": "mentioned",
-          "evidence": "Evidence: Open email in Gmail https://mail.google.com/mail/u/0/#all/1a24180115553323"
+          "evidence": ""
         }
       ],
       "sourceCount": 10,
