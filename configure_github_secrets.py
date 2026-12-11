@@ -18,7 +18,7 @@ import urllib.parse
 import urllib.request
 import webbrowser
 from pathlib import Path
-from typing import Any
+from typing import Any, Sequence
 
 
 REPO = "pegasovich/job-tracker"
@@ -160,19 +160,26 @@ def check_jira(email: str, token: str) -> None:
         raise RuntimeError(f"Jira API check failed ({type(exc).__name__})") from None
 
 
-def main() -> int:
+def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Save Gmail and Jira credentials as GitHub repository secrets.")
     parser.add_argument("--google-client-file", required=True, help="Path to the downloaded Desktop OAuth client JSON")
     parser.add_argument("--repo", default=REPO, help=f"GitHub repository (default: {REPO})")
     parser.add_argument("--gmail-email", default="pegasovich@gmail.com", help="Gmail account the sync should read")
     parser.add_argument("--jira-email", default="pegasovich@gmail.com", help="Atlassian account email")
-    args = parser.parse_args()
+    parser.add_argument(
+        "--gmail-only",
+        action="store_true",
+        help="Update only Gmail OAuth secrets without prompting for or modifying Jira credentials",
+    )
+    args = parser.parse_args(argv)
 
     check_github(args.repo)
-    jira_token = getpass.getpass("Paste your Atlassian API token (input hidden): ").strip()
-    if not jira_token:
-        raise RuntimeError("Jira API token is required")
-    check_jira(args.jira_email, jira_token)
+    jira_token = ""
+    if not args.gmail_only:
+        jira_token = getpass.getpass("Paste your Atlassian API token (input hidden): ").strip()
+        if not jira_token:
+            raise RuntimeError("Jira API token is required")
+        check_jira(args.jira_email, jira_token)
     client_id, client_secret, refresh_token, gmail_account = google_refresh_token(Path(args.google_client_file).expanduser())
     if gmail_account.casefold() != args.gmail_email.casefold():
         raise RuntimeError(f"Authorized Gmail account does not match --gmail-email ({args.gmail_email})")
@@ -181,9 +188,10 @@ def main() -> int:
         "GMAIL_CLIENT_ID": client_id,
         "GMAIL_CLIENT_SECRET": client_secret,
         "GMAIL_REFRESH_TOKEN": refresh_token,
-        "JIRA_EMAIL": args.jira_email,
-        "JIRA_API_TOKEN": jira_token,
     }
+    if not args.gmail_only:
+        secrets_to_set["JIRA_EMAIL"] = args.jira_email
+        secrets_to_set["JIRA_API_TOKEN"] = jira_token
     for name, value in secrets_to_set.items():
         gh_secret_set(name, value, args.repo)
     print(f"Saved {len(secrets_to_set)} repository secrets to {args.repo}. Secret values were not printed.")

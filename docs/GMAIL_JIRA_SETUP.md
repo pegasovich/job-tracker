@@ -52,6 +52,12 @@ The workflow needs read-only Gmail access and a Jira API token. Do not paste eit
 
 The helper creates these repository secrets: `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET`, `GMAIL_REFRESH_TOKEN`, `JIRA_EMAIL`, and `JIRA_API_TOKEN`.
 
+   To rotate only the Gmail OAuth credentials (for example when switching to a dedicated forwarding mailbox without re-entering an existing Jira token), add `--gmail-only` and `--gmail-email`:
+
+   ```powershell
+   python configure_github_secrets.py --google-client-file "C:\path\to\client_secret.json" --gmail-email you-jobs@gmail.com --gmail-only
+   ```
+
 ## Start and backfill
 
 After secrets are saved, the next cron-job.org dispatch will run Gmail sync automatically. To start it immediately without waiting, open **Actions → Gmail to Jira application sync → Run workflow**. The default first-run lookback is 365 days. To rescan a different period, set `force_lookback_days` to the desired number; duplicates are skipped when Jira already contains the same message ID or proof filename.

@@ -144,7 +144,7 @@ python main.py --test --dry-run
 - **Pending user-side security hardening (requires manual account/GitHub UI actions if requested):**
   - `pegasovich/job-tracker` is `PUBLIC`; Actions run logs/summaries are public (keep strict sanitization in `gmail_jira_sync.py`, or switch repo visibility to `Private`).
   - `JIRA_API_TOKEN` is currently an account-level token; prefer an Atlassian Scoped API token or dedicated project-`JA`-only account on next rotation via `configure_github_secrets.py`.
-  - `GMAIL_REFRESH_TOKEN` holds `gmail.readonly` on the personal mailbox; optional isolation is forwarding job emails to a dedicated mailbox.
+  - `GMAIL_REFRESH_TOKEN` holds `gmail.readonly`; use a dedicated mailbox with selective forwarding from the main mailbox, and pass `--gmail-only --gmail-email <addr>` to `configure_github_secrets.py` when rotating only Gmail OAuth credentials without touching `JIRA_*` secrets.
   - Ensure the external `cron-job.org` webhook uses a Fine-grained PAT limited strictly to `pegasovich/job-tracker` (`Actions: Read and write`).
 - **Recommended next engineering tasks:**
   - Monitor `gmail_jira_sync.yml` runs on GitHub Actions after the SHA/hash-pinning update and verify the new `gmail_jira_sync.py` unit test coverage on `tests.yml`.
