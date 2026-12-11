@@ -1,9 +1,9 @@
 {
   "meta": {
     "generatedAt": "2026-12-11",
-    "vacancyCount": 84,
+    "vacancyCount": 85,
     "requirementCount": 232,
-    "coverageNote": "Auto-sync on 2026-12-11: reviewed 188 cards in Jira project JA; QA candidates: 100; covered in graph: 84 of 100 QA cards (84 unique vacancies and 93 Jira cards total; with requirements: 82; unlinked: 16)."
+    "coverageNote": "Auto-sync on 2026-12-11: reviewed 190 cards in Jira project JA; QA candidates: 101; covered in graph: 85 of 101 QA cards (85 unique vacancies and 94 Jira cards total; with requirements: 82; unlinked: 16)."
   },
   "sources": [
     {
@@ -13260,6 +13260,31 @@
       ],
       "dedupeKey": "",
       "location": "Faisalabad, Punjab, Pakistan",
+      "roleType": "QA Engineer",
+      "sourceType": "LinkedIn",
+      "requirements": []
+    },
+    {
+      "id": "io-4370554051",
+      "jiraKey": "JA-222",
+      "jiraUrl": "https://pegasovich.atlassian.net/browse/JA-222",
+      "jiraRefs": [
+        {
+          "key": "JA-222",
+          "url": "https://pegasovich.atlassian.net/browse/JA-222"
+        }
+      ],
+      "company": "iO",
+      "title": "QA Engineer",
+      "url": "https://nl.linkedin.com/jobs/view/qa-engineer-at-io-4370554051",
+      "sourceLinks": [
+        {
+          "url": "https://nl.linkedin.com/jobs/view/qa-engineer-at-io-4370554051",
+          "label": "LinkedIn"
+        }
+      ],
+      "dedupeKey": "",
+      "location": "Den Bosch, North Brabant, Netherlands",
       "roleType": "QA Engineer",
       "sourceType": "LinkedIn",
       "requirements": []
