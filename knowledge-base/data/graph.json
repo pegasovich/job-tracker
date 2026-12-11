@@ -1,9 +1,9 @@
 {
   "meta": {
-    "generatedAt": "2026-12-10",
-    "vacancyCount": 83,
+    "generatedAt": "2026-12-11",
+    "vacancyCount": 84,
     "requirementCount": 232,
-    "coverageNote": "Auto-sync on 2026-12-10: reviewed 185 cards in Jira project JA; QA candidates: 99; covered in graph: 83 of 99 QA cards (83 unique vacancies and 92 Jira cards total; with requirements: 82; unlinked: 16)."
+    "coverageNote": "Auto-sync on 2026-12-11: reviewed 188 cards in Jira project JA; QA candidates: 100; covered in graph: 84 of 100 QA cards (84 unique vacancies and 93 Jira cards total; with requirements: 82; unlinked: 16)."
   },
   "sources": [
     {
@@ -13238,6 +13238,31 @@
           "description": ""
         }
       ]
+    },
+    {
+      "id": "ed-group-4483423527",
+      "jiraKey": "JA-220",
+      "jiraUrl": "https://pegasovich.atlassian.net/browse/JA-220",
+      "jiraRefs": [
+        {
+          "key": "JA-220",
+          "url": "https://pegasovich.atlassian.net/browse/JA-220"
+        }
+      ],
+      "company": "eD group",
+      "title": "Software Testing & Quality Assurance Analyst",
+      "url": "https://pk.linkedin.com/jobs/view/software-testing-quality-assurance-analyst-at-ed-group-4483423527",
+      "sourceLinks": [
+        {
+          "url": "https://pk.linkedin.com/jobs/view/software-testing-quality-assurance-analyst-at-ed-group-4483423527",
+          "label": "LinkedIn"
+        }
+      ],
+      "dedupeKey": "",
+      "location": "Faisalabad, Punjab, Pakistan",
+      "roleType": "QA Engineer",
+      "sourceType": "LinkedIn",
+      "requirements": []
     }
   ],
   "skills": [
