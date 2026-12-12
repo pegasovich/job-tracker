@@ -182,6 +182,39 @@ class TestWeWorkRemotelyScraper:
 
         assert "official job page" in reason
 
+    def test_verify_remote_scope_rejects_ca_remote_on_linked_official_page(self):
+        scraper = WeWorkRemotelyJobScraper()
+        job = {
+            "location": "Remote (Anywhere in the World)",
+            "country": "",
+            "description": "Software QA role.",
+            "url": "https://weworkremotely.com/remote-jobs/ping-identity-staff-software-quality-engineer",
+        }
+        responses = [
+            self._Response('<a href="https://job-boards.greenhouse.io/pingidentity/jobs/8975283002">Apply</a>'),
+            self._Response("<main><h1>Staff Software Quality Engineer</h1><p>CA - Remote</p></main>"),
+        ]
+        with patch("urllib.request.urlopen", side_effect=responses):
+            reason = scraper.verify_remote_scope(job)
+
+        assert "official job page" in reason
+
+    def test_verify_remote_scope_rejects_ca_remote_in_listing_description(self):
+        scraper = WeWorkRemotelyJobScraper()
+        job = {
+            "location": "Remote (Anywhere in the World)",
+            "country": "",
+            "description": "Headquarters: CA - Remote. Software QA role.",
+            "url": "https://weworkremotely.com/remote-jobs/ping-identity-staff-software-quality-engineer",
+        }
+        with patch(
+            "urllib.request.urlopen",
+            return_value=self._Response("<main>Apply</main>"),
+        ):
+            reason = scraper.verify_remote_scope(job)
+
+        assert "WWR listing" in reason
+
     def test_search_jobs_deduplicates_by_url(self):
         scraper = WeWorkRemotelyJobScraper(feeds=["https://feed1.rss", "https://feed2.rss"])
         with patch.object(scraper, "_fetch_feed", return_value=SAMPLE_WWR_XML):

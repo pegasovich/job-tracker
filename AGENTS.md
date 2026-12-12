@@ -13,7 +13,7 @@ This file gives coding agents (Codex, Antigravity, Cursor, Claude Code, Copilot)
   - `Ireland`, pan-European (`Europe`, `EU`, `EMEA`), or `Worldwide` / `Anywhere`.
   - Rejects `UK-only`, `US-only`, `Canada`, `Latam`, `APAC`, and country-locked European roles excluding Ireland (e.g., `"must reside in Germany"`, `"Locations: Poland, Portugal"`, US salary range tables, or a requirement to be a `U.S. Person`) via `is_location_blocked`, `is_description_blocked`, `detect_workplace_type`, and source-specific checks. Description-level U.S. Person requirements override aggregator-wide labels such as `Worldwide`.
   - Rejects `onsite` (`ALLOW_ONSITE = False`) and `hybrid` (`ALLOW_HYBRID = False`) **unless** `hybrid` is within commuting distance of Co. Kerry (`HYBRID_ALLOWED_LOCATIONS` in `config.py` / `is_hybrid_nearby` in `main.py`).
-  - WeWorkRemotely cards with broad RSS scopes such as `Worldwide` are rechecked before delivery against the WWR detail page and linked official ATS page; explicit `Remote - USA` or other US-only wording overrides the broad aggregator label.
+  - WeWorkRemotely cards with broad RSS scopes such as `Worldwide` are rechecked before delivery against the WWR detail page and linked official ATS page; explicit US-only wording, including `Remote - USA` and state/country labels such as `CA - Remote`, overrides the broad aggregator label.
 - **Language filter:** English-only (`config.has_non_allowed_language_requirement` and `config.is_polish_domestic_title`).
 
 ---

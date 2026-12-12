@@ -45,6 +45,8 @@ _OFFICIAL_SCOPE_HOSTS = {
 _US_SCOPE_LABEL = r"(?:u\.?\s*s\.?\s*a?\.?|united\s+states(?:\s+of\s+america)?)"
 _US_ONLY_SCOPE_PATTERNS = (
     rf"\bremote\s*[-–—:]\s*{_US_SCOPE_LABEL}\b",
+    r"\b(?:ca|california)\s*[-–—:,]\s*remote\b",
+    r"\bremote\s*[-–—:,]\s*(?:ca|california)\b",
     rf"\b(?:remote|work|working)\s+(?:only\s+)?(?:in|from|within)\s+(?:the\s+)?{_US_SCOPE_LABEL}\b",
     rf"\b{_US_SCOPE_LABEL}\s+only\b",
     rf"\b(?:must|need|required)\s+(?:be\s+)?(?:authorized|eligible)\s+to\s+work\s+in\s+(?:the\s+)?{_US_SCOPE_LABEL}\b",
