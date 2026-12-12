@@ -182,6 +182,47 @@ class TestWeWorkRemotelyScraper:
 
         assert "official job page" in reason
 
+    def test_verify_remote_scope_stores_direct_ats_application_url(self):
+        scraper = WeWorkRemotelyJobScraper()
+        job = {
+            "location": "Remote (Anywhere in the World)",
+            "country": "",
+            "description": "Software QA role.",
+            "url": "https://weworkremotely.com/remote-jobs/example-qa",
+        }
+        application_url = "https://job-boards.greenhouse.io/example/jobs/123"
+        responses = [
+            self._Response(f'<a href="{application_url}">Apply</a>'),
+            self._Response("<main><h1>Software QA role</h1><p>Remote worldwide</p></main>"),
+        ]
+        with patch("urllib.request.urlopen", side_effect=responses):
+            reason = scraper.verify_remote_scope(job)
+
+        assert reason == ""
+        assert job["application_url"] == application_url
+
+    def test_verify_remote_scope_restores_cached_application_url(self):
+        scraper = WeWorkRemotelyJobScraper()
+        url = "https://weworkremotely.com/remote-jobs/example-qa"
+        application_url = "https://job-boards.greenhouse.io/example/jobs/123"
+        first_job = {
+            "location": "Remote (Worldwide)",
+            "country": "",
+            "description": "Software QA role.",
+            "url": url,
+        }
+        responses = [
+            self._Response(f'<a href="{application_url}">Apply</a>'),
+            self._Response("<main><h1>Software QA role</h1><p>Remote worldwide</p></main>"),
+        ]
+        with patch("urllib.request.urlopen", side_effect=responses):
+            scraper.verify_remote_scope(first_job)
+
+        second_job = {**first_job}
+        second_job.pop("application_url")
+        assert scraper.verify_remote_scope(second_job) == ""
+        assert second_job["application_url"] == application_url
+
     def test_verify_remote_scope_rejects_ca_remote_on_linked_official_page(self):
         scraper = WeWorkRemotelyJobScraper()
         job = {

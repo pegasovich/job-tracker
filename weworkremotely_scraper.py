@@ -58,6 +58,7 @@ class WeWorkRemotelyJobScraper:
     def __init__(self, feeds: Optional[List[str]] = None):
         self.feeds = feeds or DEFAULT_FEEDS
         self._scope_cache: Dict[str, str] = {}
+        self._application_url_cache: Dict[str, str] = {}
 
     @staticmethod
     def _html_to_text(raw_html: str) -> str:
@@ -119,6 +120,8 @@ class WeWorkRemotelyJobScraper:
         if not self._allowed_detail_host(url, _WWR_DETAIL_HOSTS):
             return ""
         if url in self._scope_cache:
+            if self._application_url_cache.get(url):
+                job["application_url"] = self._application_url_cache[url]
             return self._scope_cache[url]
 
         listing_html = self._fetch_scope_page(url, _WWR_DETAIL_HOSTS)
@@ -134,13 +137,18 @@ class WeWorkRemotelyJobScraper:
 
         for official_url in self._extract_official_scope_links(listing_html, url):
             official_html = self._fetch_scope_page(official_url, _OFFICIAL_SCOPE_HOSTS)
+            if official_html and not self._application_url_cache.get(url):
+                self._application_url_cache[url] = official_url
+                job["application_url"] = official_url
             official_text = self._html_to_text(official_html or "")
             if self.has_us_only_scope(official_text):
                 reason = "official job page confirms a US-only remote scope"
                 self._scope_cache[url] = reason
+                self._application_url_cache[url] = official_url
                 return reason
 
         self._scope_cache[url] = ""
+        self._application_url_cache.setdefault(url, "")
         return ""
 
     def _fetch_feed(self, url: str) -> Optional[str]:

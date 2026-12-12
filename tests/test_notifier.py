@@ -85,6 +85,29 @@ class TestTelegramNotifier:
         payload = json.loads(mock_urlopen.call_args[0][0].data.decode("utf-8"))
         assert "Перед Easy Apply" not in payload["text"]
 
+    @patch("urllib.request.urlopen")
+    def test_wwr_alert_prefers_direct_application_link_and_keeps_source_link(
+        self, mock_urlopen, notifier_configured, sample_job
+    ):
+        mock_resp = MagicMock()
+        mock_resp.status = 200
+        mock_urlopen.return_value.__enter__.return_value = mock_resp
+        sample_job.update(
+            {
+                "source": "WeWorkRemotely",
+                "url": "https://weworkremotely.com/remote-jobs/example-qa",
+                "application_url": "https://job-boards.greenhouse.io/example/jobs/123",
+            }
+        )
+
+        assert notifier_configured.send_job_alert(sample_job) is True
+
+        payload = json.loads(mock_urlopen.call_args[0][0].data.decode("utf-8"))
+        assert 'href="https://job-boards.greenhouse.io/example/jobs/123"' in payload["text"]
+        assert "Откликнуться на сайте компании" in payload["text"]
+        assert 'href="https://weworkremotely.com/remote-jobs/example-qa"' in payload["text"]
+        assert "Открыть вакансию на WeWorkRemotely" in payload["text"]
+
     @pytest.mark.parametrize(
         "source,expected_badge,expected_link",
         [

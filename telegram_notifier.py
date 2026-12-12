@@ -139,7 +139,14 @@ class TelegramNotifier:
             msg += f"\n📝 <b>Выжимка:</b>\n<i>{clean_snippet}</i>\n"
 
         raw_url = (url or "").strip()
-        if is_safe_http_url(raw_url):
+        application_url = (job.get("application_url") or "").strip()
+        if is_safe_http_url(application_url) and application_url != raw_url:
+            safe_application_url = html.escape(application_url, quote=True)
+            msg += f'\n🔗 <a href="{safe_application_url}">Откликнуться на сайте компании</a>'
+            if is_safe_http_url(raw_url):
+                safe_url = html.escape(raw_url, quote=True)
+                msg += f'\n📄 <a href="{safe_url}">{link_text}</a>'
+        elif is_safe_http_url(raw_url):
             safe_url = html.escape(raw_url, quote=True)
             msg += f'\n🔗 <a href="{safe_url}">{link_text}</a>'
 
