@@ -1,9 +1,9 @@
 {
   "meta": {
-    "generatedAt": "2026-12-11",
-    "vacancyCount": 85,
+    "generatedAt": "2026-12-14",
+    "vacancyCount": 86,
     "requirementCount": 232,
-    "coverageNote": "Auto-sync on 2026-12-11: reviewed 190 cards in Jira project JA; QA candidates: 101; covered in graph: 85 of 101 QA cards (85 unique vacancies and 94 Jira cards total; with requirements: 82; unlinked: 16)."
+    "coverageNote": "Auto-sync on 2026-12-14: reviewed 191 cards in Jira project JA; QA candidates: 102; covered in graph: 86 of 102 QA cards (86 unique vacancies and 95 Jira cards total; with requirements: 83; unlinked: 16)."
   },
   "sources": [
     {
@@ -13288,6 +13288,120 @@
       "roleType": "QA Engineer",
       "sourceType": "LinkedIn",
       "requirements": []
+    },
+    {
+      "id": "ruby-labs-ja223",
+      "jiraKey": "JA-223",
+      "jiraUrl": "https://pegasovich.atlassian.net/browse/JA-223",
+      "jiraRefs": [
+        {
+          "key": "JA-223",
+          "url": "https://pegasovich.atlassian.net/browse/JA-223"
+        }
+      ],
+      "company": "Ruby Labs",
+      "title": "Accounting Automation Engineer",
+      "url": "https://jobicy.com/jobs/154905-accounting-automation-engineer",
+      "sourceLinks": [
+        {
+          "url": "https://jobicy.com/jobs/154905-accounting-automation-engineer",
+          "label": "Jobicy"
+        }
+      ],
+      "dedupeKey": "",
+      "location": "Remote (Europe)",
+      "roleType": "QA Automation",
+      "sourceType": "Jobicy",
+      "requirements": [
+        {
+          "id": "ai_agent_testing",
+          "name": "AI Agent Testing",
+          "category": "testing",
+          "level": "preferred",
+          "evidence": "You will use Claude Code and agentic AI, plus Python or JavaScript/TypeScript, to automate accounts payable, accounts receivable, reconciliations, month-end close and the wider day-to-day accounting operation.",
+          "description": ""
+        },
+        {
+          "id": "ai_testing",
+          "name": "AI-Assisted Test Generation",
+          "category": "automation",
+          "level": "required",
+          "evidence": "Accounts payable Invoice capture and data extraction from PDFs and email, using AI where useful Vendor matching, coding suggestions, and 2-way/3-way PO matching Duplicate invoice detection and approval routing Payment...",
+          "description": ""
+        },
+        {
+          "id": "http",
+          "name": "HTTP",
+          "category": "api_data",
+          "level": "mentioned",
+          "evidence": "Learn more about our story at: https://rubylabs.com/about-us/ About the role We are hiring an Accounting Automation Engineer to replace manual accounting work across a multi-entity, multi-country enterprise, using Cla...",
+          "description": ""
+        },
+        {
+          "id": "python",
+          "name": "Python",
+          "category": "languages",
+          "level": "preferred",
+          "evidence": "You will use Claude Code and agentic AI, plus Python or JavaScript/TypeScript, to automate accounts payable, accounts receivable, reconciliations, month-end close and the wider day-to-day accounting operation.",
+          "description": ""
+        },
+        {
+          "id": "javascript",
+          "name": "JavaScript",
+          "category": "languages",
+          "level": "preferred",
+          "evidence": "You will use Claude Code and agentic AI, plus Python or JavaScript/TypeScript, to automate accounts payable, accounts receivable, reconciliations, month-end close and the wider day-to-day accounting operation.",
+          "description": ""
+        },
+        {
+          "id": "typescript",
+          "name": "TypeScript",
+          "category": "languages",
+          "level": "preferred",
+          "evidence": "You will use Claude Code and agentic AI, plus Python or JavaScript/TypeScript, to automate accounts payable, accounts receivable, reconciliations, month-end close and the wider day-to-day accounting operation.",
+          "description": ""
+        },
+        {
+          "id": "test_documentation",
+          "name": "Test Documentation",
+          "category": "testing",
+          "level": "required",
+          "evidence": "Accounts payable Invoice capture and data extraction from PDFs and email, using AI where useful Vendor matching, coding suggestions, and 2-way/3-way PO matching Duplicate invoice detection and approval routing Payment...",
+          "description": ""
+        },
+        {
+          "id": "sql",
+          "name": "SQL",
+          "category": "api_data",
+          "level": "preferred",
+          "evidence": "Hands-on experience building automations with Python or JavaScript/TypeScript (either is fine) Daily, hands-on use of AI coding tools, ideally Claude Code, with solid engineering basics, shipping working scripts and a...",
+          "description": ""
+        },
+        {
+          "id": "mcp_integrations",
+          "name": "MCP & Agent Integrations",
+          "category": "api_data",
+          "level": "preferred",
+          "evidence": "Hands-on experience building automations with Python or JavaScript/TypeScript (either is fine) Daily, hands-on use of AI coding tools, ideally Claude Code, with solid engineering basics, shipping working scripts and a...",
+          "description": ""
+        },
+        {
+          "id": "git",
+          "name": "Git",
+          "category": "delivery",
+          "level": "preferred",
+          "evidence": "Hands-on experience building automations with Python or JavaScript/TypeScript (either is fine) Daily, hands-on use of AI coding tools, ideally Claude Code, with solid engineering basics, shipping working scripts and a...",
+          "description": ""
+        },
+        {
+          "id": "communication",
+          "name": "Communication & Collaboration",
+          "category": "collaboration",
+          "level": "mentioned",
+          "evidence": "This ensures optimal collaboration and communication during working hours.",
+          "description": ""
+        }
+      ]
     }
   ],
   "skills": [
@@ -14076,12 +14190,18 @@
           "jiraKey": "JA-5",
           "level": "mentioned",
           "evidence": "Collaborate closely with the Product Manager and development team to supervise product quality."
+        },
+        {
+          "id": "ruby-labs-ja223",
+          "jiraKey": "JA-223",
+          "level": "mentioned",
+          "evidence": "This ensures optimal collaboration and communication during working hours."
         }
       ],
-      "sourceCount": 40,
+      "sourceCount": 41,
       "requiredCount": 38,
       "preferredCount": 0,
-      "mentionedCount": 2
+      "mentionedCount": 3
     },
     {
       "id": "ci_cd",
@@ -14546,6 +14666,210 @@
       "mentionedCount": 1
     },
     {
+      "id": "ai_testing",
+      "name": "AI-Assisted Test Generation",
+      "category": "automation",
+      "description": "",
+      "sources": [
+        {
+          "id": "twenty8-ja166",
+          "jiraKey": "JA-166",
+          "level": "required",
+          "evidence": "Knowledge of test generation using generative AI is specified."
+        },
+        {
+          "id": "mphasis-ja163",
+          "jiraKey": "JA-163",
+          "level": "required",
+          "evidence": "Knowledge of AI tools and AI testing is specified."
+        },
+        {
+          "id": "dripify-ja96",
+          "jiraKey": "JA-96",
+          "level": "preferred",
+          "evidence": "Using AI to support testing is listed as a plus."
+        },
+        {
+          "id": "akvelon-middle-sdet-4492607808",
+          "jiraKey": "JA-105",
+          "level": "preferred",
+          "evidence": "Listed in the posting as preferred: AI-assisted test generation."
+        },
+        {
+          "id": "dun-bradstreet-quality-assurance-4476196133",
+          "jiraKey": "JA-160",
+          "level": "required",
+          "evidence": "Listed in the posting as required: AI-assisted test generation."
+        },
+        {
+          "id": "covalen-test-automation-4477678958",
+          "jiraKey": "JA-151",
+          "level": "preferred",
+          "evidence": "Listed in the posting as preferred: AI-assisted test generation."
+        },
+        {
+          "id": "q1-technologies-ai-payments-4484695174",
+          "jiraKey": "JA-207",
+          "level": "required",
+          "evidence": "Listed in the posting as required: AI-assisted test generation."
+        },
+        {
+          "id": "aimprosoft-manual-qa-381082",
+          "jiraKey": "JA-46",
+          "level": "required",
+          "evidence": "Listed in the posting as required: AI-assisted test generation."
+        },
+        {
+          "id": "8west-lead-quality-engineer-4490285748",
+          "jiraKey": "JA-45",
+          "level": "required",
+          "evidence": "Listed in the posting as required: AI-assisted test generation."
+        },
+        {
+          "id": "turnitin-sqe1-4467226931",
+          "jiraKey": "JA-39",
+          "level": "required",
+          "evidence": "Listed in the posting as required: AI-assisted test generation."
+        },
+        {
+          "id": "patrianna-middle-automation-qa-380586",
+          "jiraKey": "JA-23",
+          "level": "mentioned",
+          "evidence": "Practical experience using AI tools (ChatGPT, Claude, Cursor, Copilot, or similar) in your work, with a critical eye for validating their output;"
+        },
+        {
+          "id": "canonical-distributed-testing-2969042",
+          "jiraKey": "JA-22",
+          "level": "mentioned",
+          "evidence": "Mentioned in the posting: AI-assisted test generation."
+        },
+        {
+          "id": "llinformatics-qa-automation-justjoin",
+          "jiraKey": "JA-16",
+          "level": "required",
+          "evidence": "Practical, day-to-day experience using AI coding assistants (Claude Code, Cursor, GitHub Copilot, or equivalent) in production projects."
+        },
+        {
+          "id": "patrianna-ai-native-qa-381205",
+          "jiraKey": "JA-1",
+          "level": "required",
+          "evidence": "Listed in the posting as required: AI-assisted test generation."
+        },
+        {
+          "id": "treat-ja157",
+          "jiraKey": "JA-157",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "zyte-ja122",
+          "jiraKey": "JA-122",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "innovecs-ja121",
+          "jiraKey": "JA-121",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "forte-ja111",
+          "jiraKey": "JA-111",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "ihcs-ja123",
+          "jiraKey": "JA-123",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "inscale-ja118",
+          "jiraKey": "JA-118",
+          "level": "mentioned",
+          "evidence": "Skill or tool is mentioned in the description; requirement level is not specified."
+        },
+        {
+          "id": "vouched-ja81",
+          "jiraKey": "JA-81",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "hims-ja36",
+          "jiraKey": "JA-36",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "influ2-ja37",
+          "jiraKey": "JA-37",
+          "level": "preferred",
+          "evidence": "Marked in the posting as preferred experience or an added advantage."
+        },
+        {
+          "id": "astek-ja116",
+          "jiraKey": "JA-116",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "8west-senior-ja44",
+          "jiraKey": "JA-102",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "glorium-ja49",
+          "jiraKey": "JA-49",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "pe-global-ja159",
+          "jiraKey": "JA-159",
+          "level": "mentioned",
+          "evidence": "Skill or tool is mentioned in the description; requirement level is not specified."
+        },
+        {
+          "id": "intec-salesforce-ja119",
+          "jiraKey": "JA-119",
+          "level": "preferred",
+          "evidence": "Marked in the posting as preferred experience or an added advantage."
+        },
+        {
+          "id": "sdg-ai-ja34",
+          "jiraKey": "JA-34",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "morgan-qa-ja3",
+          "jiraKey": "JA-3",
+          "level": "mentioned",
+          "evidence": "Skill or tool is mentioned in the description; requirement level is not specified."
+        },
+        {
+          "id": "qatestlab-ja217",
+          "jiraKey": "JA-217",
+          "level": "mentioned",
+          "evidence": "використовуєш AI-інструменти (Codex, Claude, Cursor);"
+        },
+        {
+          "id": "ruby-labs-ja223",
+          "jiraKey": "JA-223",
+          "level": "required",
+          "evidence": "Accounts payable Invoice capture and data extraction from PDFs and email, using AI where useful Vendor matching, coding suggestions, and 2-way/3-way PO matching Duplicate invoice detection and approval routing Payment..."
+        }
+      ],
+      "sourceCount": 32,
+      "requiredCount": 21,
+      "preferredCount": 5,
+      "mentionedCount": 6
+    },
+    {
       "id": "playwright",
       "name": "Playwright",
       "category": "automation",
@@ -14750,204 +15074,6 @@
       "mentionedCount": 14
     },
     {
-      "id": "ai_testing",
-      "name": "AI-Assisted Test Generation",
-      "category": "automation",
-      "description": "",
-      "sources": [
-        {
-          "id": "twenty8-ja166",
-          "jiraKey": "JA-166",
-          "level": "required",
-          "evidence": "Knowledge of test generation using generative AI is specified."
-        },
-        {
-          "id": "mphasis-ja163",
-          "jiraKey": "JA-163",
-          "level": "required",
-          "evidence": "Knowledge of AI tools and AI testing is specified."
-        },
-        {
-          "id": "dripify-ja96",
-          "jiraKey": "JA-96",
-          "level": "preferred",
-          "evidence": "Using AI to support testing is listed as a plus."
-        },
-        {
-          "id": "akvelon-middle-sdet-4492607808",
-          "jiraKey": "JA-105",
-          "level": "preferred",
-          "evidence": "Listed in the posting as preferred: AI-assisted test generation."
-        },
-        {
-          "id": "dun-bradstreet-quality-assurance-4476196133",
-          "jiraKey": "JA-160",
-          "level": "required",
-          "evidence": "Listed in the posting as required: AI-assisted test generation."
-        },
-        {
-          "id": "covalen-test-automation-4477678958",
-          "jiraKey": "JA-151",
-          "level": "preferred",
-          "evidence": "Listed in the posting as preferred: AI-assisted test generation."
-        },
-        {
-          "id": "q1-technologies-ai-payments-4484695174",
-          "jiraKey": "JA-207",
-          "level": "required",
-          "evidence": "Listed in the posting as required: AI-assisted test generation."
-        },
-        {
-          "id": "aimprosoft-manual-qa-381082",
-          "jiraKey": "JA-46",
-          "level": "required",
-          "evidence": "Listed in the posting as required: AI-assisted test generation."
-        },
-        {
-          "id": "8west-lead-quality-engineer-4490285748",
-          "jiraKey": "JA-45",
-          "level": "required",
-          "evidence": "Listed in the posting as required: AI-assisted test generation."
-        },
-        {
-          "id": "turnitin-sqe1-4467226931",
-          "jiraKey": "JA-39",
-          "level": "required",
-          "evidence": "Listed in the posting as required: AI-assisted test generation."
-        },
-        {
-          "id": "patrianna-middle-automation-qa-380586",
-          "jiraKey": "JA-23",
-          "level": "mentioned",
-          "evidence": "Practical experience using AI tools (ChatGPT, Claude, Cursor, Copilot, or similar) in your work, with a critical eye for validating their output;"
-        },
-        {
-          "id": "canonical-distributed-testing-2969042",
-          "jiraKey": "JA-22",
-          "level": "mentioned",
-          "evidence": "Mentioned in the posting: AI-assisted test generation."
-        },
-        {
-          "id": "llinformatics-qa-automation-justjoin",
-          "jiraKey": "JA-16",
-          "level": "required",
-          "evidence": "Practical, day-to-day experience using AI coding assistants (Claude Code, Cursor, GitHub Copilot, or equivalent) in production projects."
-        },
-        {
-          "id": "patrianna-ai-native-qa-381205",
-          "jiraKey": "JA-1",
-          "level": "required",
-          "evidence": "Listed in the posting as required: AI-assisted test generation."
-        },
-        {
-          "id": "treat-ja157",
-          "jiraKey": "JA-157",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        },
-        {
-          "id": "zyte-ja122",
-          "jiraKey": "JA-122",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        },
-        {
-          "id": "innovecs-ja121",
-          "jiraKey": "JA-121",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        },
-        {
-          "id": "forte-ja111",
-          "jiraKey": "JA-111",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        },
-        {
-          "id": "ihcs-ja123",
-          "jiraKey": "JA-123",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        },
-        {
-          "id": "inscale-ja118",
-          "jiraKey": "JA-118",
-          "level": "mentioned",
-          "evidence": "Skill or tool is mentioned in the description; requirement level is not specified."
-        },
-        {
-          "id": "vouched-ja81",
-          "jiraKey": "JA-81",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        },
-        {
-          "id": "hims-ja36",
-          "jiraKey": "JA-36",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        },
-        {
-          "id": "influ2-ja37",
-          "jiraKey": "JA-37",
-          "level": "preferred",
-          "evidence": "Marked in the posting as preferred experience or an added advantage."
-        },
-        {
-          "id": "astek-ja116",
-          "jiraKey": "JA-116",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        },
-        {
-          "id": "8west-senior-ja44",
-          "jiraKey": "JA-102",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        },
-        {
-          "id": "glorium-ja49",
-          "jiraKey": "JA-49",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        },
-        {
-          "id": "pe-global-ja159",
-          "jiraKey": "JA-159",
-          "level": "mentioned",
-          "evidence": "Skill or tool is mentioned in the description; requirement level is not specified."
-        },
-        {
-          "id": "intec-salesforce-ja119",
-          "jiraKey": "JA-119",
-          "level": "preferred",
-          "evidence": "Marked in the posting as preferred experience or an added advantage."
-        },
-        {
-          "id": "sdg-ai-ja34",
-          "jiraKey": "JA-34",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        },
-        {
-          "id": "morgan-qa-ja3",
-          "jiraKey": "JA-3",
-          "level": "mentioned",
-          "evidence": "Skill or tool is mentioned in the description; requirement level is not specified."
-        },
-        {
-          "id": "qatestlab-ja217",
-          "jiraKey": "JA-217",
-          "level": "mentioned",
-          "evidence": "використовуєш AI-інструменти (Codex, Claude, Cursor);"
-        }
-      ],
-      "sourceCount": 31,
-      "requiredCount": 20,
-      "preferredCount": 5,
-      "mentionedCount": 6
-    },
-    {
       "id": "selenium",
       "name": "Selenium",
       "category": "automation",
@@ -15120,6 +15246,174 @@
       "requiredCount": 4,
       "preferredCount": 8,
       "mentionedCount": 15
+    },
+    {
+      "id": "sql",
+      "name": "SQL",
+      "category": "api_data",
+      "description": "",
+      "sources": [
+        {
+          "id": "gr8-tech-ja182",
+          "jiraKey": "JA-182",
+          "level": "required",
+          "evidence": "Requires relational databases and writing SQL queries."
+        },
+        {
+          "id": "mphasis-ja163",
+          "jiraKey": "JA-163",
+          "level": "required",
+          "evidence": "Requires strong SQL scripting skills."
+        },
+        {
+          "id": "treaty-ja161",
+          "jiraKey": "JA-161",
+          "level": "required",
+          "evidence": "SQL is listed in required technical skills."
+        },
+        {
+          "id": "dripify-ja96",
+          "jiraKey": "JA-96",
+          "level": "required",
+          "evidence": "Requires practical SQL skills for day-to-day verification."
+        },
+        {
+          "id": "akvelon-middle-sdet-4492607808",
+          "jiraKey": "JA-105",
+          "level": "required",
+          "evidence": "Listed in the posting as required: SQL."
+        },
+        {
+          "id": "akvelon-middle-qa-automation-4492615366",
+          "jiraKey": "JA-103",
+          "level": "mentioned",
+          "evidence": "Mentioned in the posting: SQL."
+        },
+        {
+          "id": "dun-bradstreet-quality-assurance-4476196133",
+          "jiraKey": "JA-160",
+          "level": "required",
+          "evidence": "Listed in the posting as required: SQL."
+        },
+        {
+          "id": "covalen-test-automation-4477678958",
+          "jiraKey": "JA-151",
+          "level": "preferred",
+          "evidence": "Listed in the posting as preferred: SQL."
+        },
+        {
+          "id": "druva-senior-staff-qa-4434133679",
+          "jiraKey": "JA-97",
+          "level": "required",
+          "evidence": "Listed in the posting as required: SQL."
+        },
+        {
+          "id": "dream-play-qa-engineer-859712",
+          "jiraKey": "JA-50",
+          "level": "required",
+          "evidence": "Listed in the posting as required: SQL."
+        },
+        {
+          "id": "patrianna-middle-automation-qa-380586",
+          "jiraKey": "JA-23",
+          "level": "mentioned",
+          "evidence": "Working knowledge of SQL and NoSQL databases;"
+        },
+        {
+          "id": "iconic21-manual-qa-380921",
+          "jiraKey": "JA-15",
+          "level": "required",
+          "evidence": "Listed in the posting as required: SQL."
+        },
+        {
+          "id": "patrianna-ai-native-qa-381205",
+          "jiraKey": "JA-1",
+          "level": "required",
+          "evidence": "Listed in the posting as required: SQL."
+        },
+        {
+          "id": "zeely-senior-manual-qa-339880",
+          "jiraKey": "JA-92",
+          "level": "required",
+          "evidence": "Listed in the posting as required: SQL."
+        },
+        {
+          "id": "it-search-ja142",
+          "jiraKey": "JA-142",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "upgrade-ja120",
+          "jiraKey": "JA-120",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "fruition-ja139",
+          "jiraKey": "JA-139",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "ihcs-ja123",
+          "jiraKey": "JA-123",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "compustaff-ja63",
+          "jiraKey": "JA-63",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "influ2-ja37",
+          "jiraKey": "JA-37",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "8west-senior-ja44",
+          "jiraKey": "JA-102",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "mckesson-ja18",
+          "jiraKey": "JA-18",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "intec-salesforce-ja119",
+          "jiraKey": "JA-119",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "morgan-qa-ja3",
+          "jiraKey": "JA-3",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "ruegilt-ja2",
+          "jiraKey": "JA-2",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "ruby-labs-ja223",
+          "jiraKey": "JA-223",
+          "level": "preferred",
+          "evidence": "Hands-on experience building automations with Python or JavaScript/TypeScript (either is fine) Daily, hands-on use of AI coding tools, ideally Claude Code, with solid engineering basics, shipping working scripts and a..."
+        }
+      ],
+      "sourceCount": 26,
+      "requiredCount": 22,
+      "preferredCount": 2,
+      "mentionedCount": 2
     },
     {
       "id": "test_design",
@@ -15612,168 +15906,6 @@
       "requiredCount": 23,
       "preferredCount": 2,
       "mentionedCount": 0
-    },
-    {
-      "id": "sql",
-      "name": "SQL",
-      "category": "api_data",
-      "description": "",
-      "sources": [
-        {
-          "id": "gr8-tech-ja182",
-          "jiraKey": "JA-182",
-          "level": "required",
-          "evidence": "Requires relational databases and writing SQL queries."
-        },
-        {
-          "id": "mphasis-ja163",
-          "jiraKey": "JA-163",
-          "level": "required",
-          "evidence": "Requires strong SQL scripting skills."
-        },
-        {
-          "id": "treaty-ja161",
-          "jiraKey": "JA-161",
-          "level": "required",
-          "evidence": "SQL is listed in required technical skills."
-        },
-        {
-          "id": "dripify-ja96",
-          "jiraKey": "JA-96",
-          "level": "required",
-          "evidence": "Requires practical SQL skills for day-to-day verification."
-        },
-        {
-          "id": "akvelon-middle-sdet-4492607808",
-          "jiraKey": "JA-105",
-          "level": "required",
-          "evidence": "Listed in the posting as required: SQL."
-        },
-        {
-          "id": "akvelon-middle-qa-automation-4492615366",
-          "jiraKey": "JA-103",
-          "level": "mentioned",
-          "evidence": "Mentioned in the posting: SQL."
-        },
-        {
-          "id": "dun-bradstreet-quality-assurance-4476196133",
-          "jiraKey": "JA-160",
-          "level": "required",
-          "evidence": "Listed in the posting as required: SQL."
-        },
-        {
-          "id": "covalen-test-automation-4477678958",
-          "jiraKey": "JA-151",
-          "level": "preferred",
-          "evidence": "Listed in the posting as preferred: SQL."
-        },
-        {
-          "id": "druva-senior-staff-qa-4434133679",
-          "jiraKey": "JA-97",
-          "level": "required",
-          "evidence": "Listed in the posting as required: SQL."
-        },
-        {
-          "id": "dream-play-qa-engineer-859712",
-          "jiraKey": "JA-50",
-          "level": "required",
-          "evidence": "Listed in the posting as required: SQL."
-        },
-        {
-          "id": "patrianna-middle-automation-qa-380586",
-          "jiraKey": "JA-23",
-          "level": "mentioned",
-          "evidence": "Working knowledge of SQL and NoSQL databases;"
-        },
-        {
-          "id": "iconic21-manual-qa-380921",
-          "jiraKey": "JA-15",
-          "level": "required",
-          "evidence": "Listed in the posting as required: SQL."
-        },
-        {
-          "id": "patrianna-ai-native-qa-381205",
-          "jiraKey": "JA-1",
-          "level": "required",
-          "evidence": "Listed in the posting as required: SQL."
-        },
-        {
-          "id": "zeely-senior-manual-qa-339880",
-          "jiraKey": "JA-92",
-          "level": "required",
-          "evidence": "Listed in the posting as required: SQL."
-        },
-        {
-          "id": "it-search-ja142",
-          "jiraKey": "JA-142",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        },
-        {
-          "id": "upgrade-ja120",
-          "jiraKey": "JA-120",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        },
-        {
-          "id": "fruition-ja139",
-          "jiraKey": "JA-139",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        },
-        {
-          "id": "ihcs-ja123",
-          "jiraKey": "JA-123",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        },
-        {
-          "id": "compustaff-ja63",
-          "jiraKey": "JA-63",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        },
-        {
-          "id": "influ2-ja37",
-          "jiraKey": "JA-37",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        },
-        {
-          "id": "8west-senior-ja44",
-          "jiraKey": "JA-102",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        },
-        {
-          "id": "mckesson-ja18",
-          "jiraKey": "JA-18",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        },
-        {
-          "id": "intec-salesforce-ja119",
-          "jiraKey": "JA-119",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        },
-        {
-          "id": "morgan-qa-ja3",
-          "jiraKey": "JA-3",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        },
-        {
-          "id": "ruegilt-ja2",
-          "jiraKey": "JA-2",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        }
-      ],
-      "sourceCount": 25,
-      "requiredCount": 22,
-      "preferredCount": 1,
-      "mentionedCount": 2
     },
     {
       "id": "agile_scrum",
@@ -16734,11 +16866,17 @@
           "jiraKey": "JA-41",
           "level": "mentioned",
           "evidence": "Skill or tool is mentioned in the description; requirement level is not specified."
+        },
+        {
+          "id": "ruby-labs-ja223",
+          "jiraKey": "JA-223",
+          "level": "preferred",
+          "evidence": "You will use Claude Code and agentic AI, plus Python or JavaScript/TypeScript, to automate accounts payable, accounts receivable, reconciliations, month-end close and the wider day-to-day accounting operation."
         }
       ],
-      "sourceCount": 19,
+      "sourceCount": 20,
       "requiredCount": 6,
-      "preferredCount": 2,
+      "preferredCount": 3,
       "mentionedCount": 11
     },
     {
@@ -17090,6 +17228,114 @@
       "mentionedCount": 0
     },
     {
+      "id": "javascript",
+      "name": "JavaScript",
+      "category": "languages",
+      "description": "",
+      "sources": [
+        {
+          "id": "intec-ja110",
+          "jiraKey": "JA-110",
+          "level": "preferred",
+          "evidence": "JavaScript is named among preferred languages for scripting and programming."
+        },
+        {
+          "id": "twenty8-ja166",
+          "jiraKey": "JA-166",
+          "level": "mentioned",
+          "evidence": "JavaScript is listed among languages that can be used to write tests."
+        },
+        {
+          "id": "covalen-test-automation-4477678958",
+          "jiraKey": "JA-151",
+          "level": "mentioned",
+          "evidence": "Mentioned in the posting: JavaScript."
+        },
+        {
+          "id": "q1-technologies-ai-payments-4484695174",
+          "jiraKey": "JA-207",
+          "level": "required",
+          "evidence": "Listed in the posting as required: JavaScript."
+        },
+        {
+          "id": "druva-senior-staff-qa-4434133679",
+          "jiraKey": "JA-97",
+          "level": "mentioned",
+          "evidence": "Mentioned in the posting: JavaScript."
+        },
+        {
+          "id": "aimprosoft-manual-qa-381082",
+          "jiraKey": "JA-46",
+          "level": "preferred",
+          "evidence": "Listed in the posting as preferred: JavaScript."
+        },
+        {
+          "id": "sii-ukraine-test-automation-js-849024",
+          "jiraKey": "JA-42",
+          "level": "required",
+          "evidence": "Test Automation JavaScript"
+        },
+        {
+          "id": "treat-ja157",
+          "jiraKey": "JA-157",
+          "level": "preferred",
+          "evidence": "Marked in the posting as preferred experience or an added advantage."
+        },
+        {
+          "id": "innovecs-ja121",
+          "jiraKey": "JA-121",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "vouched-ja81",
+          "jiraKey": "JA-81",
+          "level": "mentioned",
+          "evidence": "Skill or tool is mentioned in the description; requirement level is not specified."
+        },
+        {
+          "id": "hims-ja36",
+          "jiraKey": "JA-36",
+          "level": "mentioned",
+          "evidence": "Skill or tool is mentioned in the description; requirement level is not specified."
+        },
+        {
+          "id": "intec-salesforce-ja119",
+          "jiraKey": "JA-119",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "sdg-mobile-ja35",
+          "jiraKey": "JA-35",
+          "level": "mentioned",
+          "evidence": "Skill or tool is mentioned in the description; requirement level is not specified."
+        },
+        {
+          "id": "sdg-web-ja33",
+          "jiraKey": "JA-33",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "qatestlab-ja217",
+          "jiraKey": "JA-217",
+          "level": "required",
+          "evidence": "Automation QA Engineer (JS, Java)"
+        },
+        {
+          "id": "ruby-labs-ja223",
+          "jiraKey": "JA-223",
+          "level": "preferred",
+          "evidence": "You will use Claude Code and agentic AI, plus Python or JavaScript/TypeScript, to automate accounts payable, accounts receivable, reconciliations, month-end close and the wider day-to-day accounting operation."
+        }
+      ],
+      "sourceCount": 16,
+      "requiredCount": 6,
+      "preferredCount": 4,
+      "mentionedCount": 6
+    },
+    {
       "id": "test_management_tools",
       "name": "Bug Tracking & Test Management",
       "category": "testing",
@@ -17294,88 +17540,76 @@
       "mentionedCount": 11
     },
     {
-      "id": "javascript",
-      "name": "JavaScript",
-      "category": "languages",
+      "id": "git",
+      "name": "Git",
+      "category": "delivery",
       "description": "",
       "sources": [
         {
-          "id": "intec-ja110",
-          "jiraKey": "JA-110",
-          "level": "preferred",
-          "evidence": "JavaScript is named among preferred languages for scripting and programming."
+          "id": "gr8-tech-ja182",
+          "jiraKey": "JA-182",
+          "level": "required",
+          "evidence": "Must be proficient with Git and modern development workflows."
         },
         {
           "id": "twenty8-ja166",
           "jiraKey": "JA-166",
-          "level": "mentioned",
-          "evidence": "JavaScript is listed among languages that can be used to write tests."
-        },
-        {
-          "id": "covalen-test-automation-4477678958",
-          "jiraKey": "JA-151",
-          "level": "mentioned",
-          "evidence": "Mentioned in the posting: JavaScript."
-        },
-        {
-          "id": "q1-technologies-ai-payments-4484695174",
-          "jiraKey": "JA-207",
           "level": "required",
-          "evidence": "Listed in the posting as required: JavaScript."
+          "evidence": "Requires experience working with Git."
         },
         {
-          "id": "druva-senior-staff-qa-4434133679",
-          "jiraKey": "JA-97",
-          "level": "mentioned",
-          "evidence": "Mentioned in the posting: JavaScript."
+          "id": "mphasis-ja163",
+          "jiraKey": "JA-163",
+          "level": "required",
+          "evidence": "Git is listed among working tools."
         },
         {
-          "id": "aimprosoft-manual-qa-381082",
-          "jiraKey": "JA-46",
+          "id": "treaty-ja161",
+          "jiraKey": "JA-161",
+          "level": "required",
+          "evidence": "Requires experience with version control systems such as Git."
+        },
+        {
+          "id": "dripify-ja96",
+          "jiraKey": "JA-96",
           "level": "preferred",
-          "evidence": "Listed in the posting as preferred: JavaScript."
+          "evidence": "Basic knowledge of Git is listed as a plus."
         },
         {
-          "id": "sii-ukraine-test-automation-js-849024",
-          "jiraKey": "JA-42",
-          "level": "required",
-          "evidence": "Test Automation JavaScript"
-        },
-        {
-          "id": "treat-ja157",
-          "jiraKey": "JA-157",
+          "id": "dream-play-qa-engineer-859712",
+          "jiraKey": "JA-50",
           "level": "preferred",
-          "evidence": "Marked in the posting as preferred experience or an added advantage."
+          "evidence": "Listed in the posting as preferred: Git."
         },
         {
-          "id": "innovecs-ja121",
-          "jiraKey": "JA-121",
+          "id": "turnitin-sqe1-4467226931",
+          "jiraKey": "JA-39",
           "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
+          "evidence": "Listed in the posting as required: Git."
         },
         {
-          "id": "vouched-ja81",
-          "jiraKey": "JA-81",
-          "level": "mentioned",
-          "evidence": "Skill or tool is mentioned in the description; requirement level is not specified."
+          "id": "llinformatics-qa-automation-justjoin",
+          "jiraKey": "JA-16",
+          "level": "required",
+          "evidence": "Experience with REST APIs, Git, and CI/CD processes."
         },
         {
-          "id": "hims-ja36",
-          "jiraKey": "JA-36",
-          "level": "mentioned",
-          "evidence": "Skill or tool is mentioned in the description; requirement level is not specified."
+          "id": "iconic21-manual-qa-380921",
+          "jiraKey": "JA-15",
+          "level": "required",
+          "evidence": "Listed in the posting as required: Git."
         },
         {
-          "id": "intec-salesforce-ja119",
-          "jiraKey": "JA-119",
+          "id": "8west-senior-ja44",
+          "jiraKey": "JA-102",
           "level": "required",
           "evidence": "The posting includes this skill in required qualifications or core duties."
         },
         {
           "id": "sdg-mobile-ja35",
           "jiraKey": "JA-35",
-          "level": "mentioned",
-          "evidence": "Skill or tool is mentioned in the description; requirement level is not specified."
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
         },
         {
           "id": "sdg-web-ja33",
@@ -17384,16 +17618,28 @@
           "evidence": "The posting includes this skill in required qualifications or core duties."
         },
         {
-          "id": "qatestlab-ja217",
-          "jiraKey": "JA-217",
+          "id": "ruegilt-ja2",
+          "jiraKey": "JA-2",
           "level": "required",
-          "evidence": "Automation QA Engineer (JS, Java)"
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "corewillsoft-ja5",
+          "jiraKey": "JA-5",
+          "level": "mentioned",
+          "evidence": "Tooling knowledge e.g. git, UNIX command-line tools, curl, Charles Proxy, Wireshark, development tools."
+        },
+        {
+          "id": "ruby-labs-ja223",
+          "jiraKey": "JA-223",
+          "level": "preferred",
+          "evidence": "Hands-on experience building automations with Python or JavaScript/TypeScript (either is fine) Daily, hands-on use of AI coding tools, ideally Claude Code, with solid engineering basics, shipping working scripts and a..."
         }
       ],
       "sourceCount": 15,
-      "requiredCount": 6,
+      "requiredCount": 11,
       "preferredCount": 3,
-      "mentionedCount": 6
+      "mentionedCount": 1
     },
     {
       "id": "web_testing",
@@ -17594,74 +17840,68 @@
       "mentionedCount": 0
     },
     {
-      "id": "git",
-      "name": "Git",
-      "category": "delivery",
+      "id": "test_documentation",
+      "name": "Test Documentation",
+      "category": "testing",
       "description": "",
       "sources": [
         {
-          "id": "gr8-tech-ja182",
-          "jiraKey": "JA-182",
+          "id": "hbsuk-ja167",
+          "jiraKey": "JA-167",
           "level": "required",
-          "evidence": "Must be proficient with Git and modern development workflows."
-        },
-        {
-          "id": "twenty8-ja166",
-          "jiraKey": "JA-166",
-          "level": "required",
-          "evidence": "Requires experience working with Git."
-        },
-        {
-          "id": "mphasis-ja163",
-          "jiraKey": "JA-163",
-          "level": "required",
-          "evidence": "Git is listed among working tools."
-        },
-        {
-          "id": "treaty-ja161",
-          "jiraKey": "JA-161",
-          "level": "required",
-          "evidence": "Requires experience with version control systems such as Git."
+          "evidence": "Must maintain team documentation and sign off regression results."
         },
         {
           "id": "dripify-ja96",
           "jiraKey": "JA-96",
-          "level": "preferred",
-          "evidence": "Basic knowledge of Git is listed as a plus."
+          "level": "required",
+          "evidence": "Must maintain documentation from test planning to reporting."
         },
         {
           "id": "dream-play-qa-engineer-859712",
           "jiraKey": "JA-50",
-          "level": "preferred",
-          "evidence": "Listed in the posting as preferred: Git."
+          "level": "required",
+          "evidence": "Listed in the posting as required: Test documentation."
         },
         {
-          "id": "turnitin-sqe1-4467226931",
-          "jiraKey": "JA-39",
+          "id": "8west-lead-quality-engineer-4490285748",
+          "jiraKey": "JA-45",
           "level": "required",
-          "evidence": "Listed in the posting as required: Git."
-        },
-        {
-          "id": "llinformatics-qa-automation-justjoin",
-          "jiraKey": "JA-16",
-          "level": "required",
-          "evidence": "Experience with REST APIs, Git, and CI/CD processes."
+          "evidence": "Listed in the posting as required: Test documentation."
         },
         {
           "id": "iconic21-manual-qa-380921",
           "jiraKey": "JA-15",
           "level": "required",
-          "evidence": "Listed in the posting as required: Git."
+          "evidence": "Listed in the posting as required: Test documentation."
         },
         {
-          "id": "8west-senior-ja44",
-          "jiraKey": "JA-102",
+          "id": "vexcash-quality-assurance-manager-236265",
+          "jiraKey": "JA-8",
+          "level": "required",
+          "evidence": "Listed in the posting as required: Test documentation."
+        },
+        {
+          "id": "patrianna-ai-native-qa-381205",
+          "jiraKey": "JA-1",
+          "level": "required",
+          "evidence": "Listed in the posting as required: Test documentation."
+        },
+        {
+          "id": "zeely-senior-manual-qa-339880",
+          "jiraKey": "JA-92",
+          "level": "required",
+          "evidence": "Listed in the posting as required: Test documentation."
+        },
+        {
+          "id": "quest-ja47",
+          "jiraKey": "JA-47",
           "level": "required",
           "evidence": "The posting includes this skill in required qualifications or core duties."
         },
         {
-          "id": "sdg-mobile-ja35",
-          "jiraKey": "JA-35",
+          "id": "dps-ja156",
+          "jiraKey": "JA-156",
           "level": "required",
           "evidence": "The posting includes this skill in required qualifications or core duties."
         },
@@ -17672,22 +17912,28 @@
           "evidence": "The posting includes this skill in required qualifications or core duties."
         },
         {
-          "id": "ruegilt-ja2",
-          "jiraKey": "JA-2",
+          "id": "progress-ja31",
+          "jiraKey": "JA-31",
           "level": "required",
           "evidence": "The posting includes this skill in required qualifications or core duties."
         },
         {
-          "id": "corewillsoft-ja5",
-          "jiraKey": "JA-5",
-          "level": "mentioned",
-          "evidence": "Tooling knowledge e.g. git, UNIX command-line tools, curl, Charles Proxy, Wireshark, development tools."
+          "id": "jobgether-ja29",
+          "jiraKey": "JA-29",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "ruby-labs-ja223",
+          "jiraKey": "JA-223",
+          "level": "required",
+          "evidence": "Accounts payable Invoice capture and data extraction from PDFs and email, using AI where useful Vendor matching, coding suggestions, and 2-way/3-way PO matching Duplicate invoice detection and approval routing Payment..."
         }
       ],
       "sourceCount": 14,
-      "requiredCount": 11,
-      "preferredCount": 2,
-      "mentionedCount": 1
+      "requiredCount": 14,
+      "preferredCount": 0,
+      "mentionedCount": 0
     },
     {
       "id": "mobile_testing",
@@ -17960,96 +18206,6 @@
       "mentionedCount": 0
     },
     {
-      "id": "test_documentation",
-      "name": "Test Documentation",
-      "category": "testing",
-      "description": "",
-      "sources": [
-        {
-          "id": "hbsuk-ja167",
-          "jiraKey": "JA-167",
-          "level": "required",
-          "evidence": "Must maintain team documentation and sign off regression results."
-        },
-        {
-          "id": "dripify-ja96",
-          "jiraKey": "JA-96",
-          "level": "required",
-          "evidence": "Must maintain documentation from test planning to reporting."
-        },
-        {
-          "id": "dream-play-qa-engineer-859712",
-          "jiraKey": "JA-50",
-          "level": "required",
-          "evidence": "Listed in the posting as required: Test documentation."
-        },
-        {
-          "id": "8west-lead-quality-engineer-4490285748",
-          "jiraKey": "JA-45",
-          "level": "required",
-          "evidence": "Listed in the posting as required: Test documentation."
-        },
-        {
-          "id": "iconic21-manual-qa-380921",
-          "jiraKey": "JA-15",
-          "level": "required",
-          "evidence": "Listed in the posting as required: Test documentation."
-        },
-        {
-          "id": "vexcash-quality-assurance-manager-236265",
-          "jiraKey": "JA-8",
-          "level": "required",
-          "evidence": "Listed in the posting as required: Test documentation."
-        },
-        {
-          "id": "patrianna-ai-native-qa-381205",
-          "jiraKey": "JA-1",
-          "level": "required",
-          "evidence": "Listed in the posting as required: Test documentation."
-        },
-        {
-          "id": "zeely-senior-manual-qa-339880",
-          "jiraKey": "JA-92",
-          "level": "required",
-          "evidence": "Listed in the posting as required: Test documentation."
-        },
-        {
-          "id": "quest-ja47",
-          "jiraKey": "JA-47",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        },
-        {
-          "id": "dps-ja156",
-          "jiraKey": "JA-156",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        },
-        {
-          "id": "sdg-web-ja33",
-          "jiraKey": "JA-33",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        },
-        {
-          "id": "progress-ja31",
-          "jiraKey": "JA-31",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        },
-        {
-          "id": "jobgether-ja29",
-          "jiraKey": "JA-29",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        }
-      ],
-      "sourceCount": 13,
-      "requiredCount": 13,
-      "preferredCount": 0,
-      "mentionedCount": 0
-    },
-    {
       "id": "test_planning",
       "name": "Test Planning & Coverage",
       "category": "testing",
@@ -18140,6 +18296,96 @@
       "mentionedCount": 3
     },
     {
+      "id": "typescript",
+      "name": "TypeScript",
+      "category": "languages",
+      "description": "",
+      "sources": [
+        {
+          "id": "akvelon-middle-sdet-4492607808",
+          "jiraKey": "JA-105",
+          "level": "required",
+          "evidence": "Listed in the posting as required: TypeScript."
+        },
+        {
+          "id": "akvelon-middle-qa-automation-4492615366",
+          "jiraKey": "JA-103",
+          "level": "mentioned",
+          "evidence": "Mentioned in the posting: TypeScript."
+        },
+        {
+          "id": "covalen-test-automation-4477678958",
+          "jiraKey": "JA-151",
+          "level": "mentioned",
+          "evidence": "Mentioned in the posting: TypeScript."
+        },
+        {
+          "id": "sii-ukraine-test-automation-js-849024",
+          "jiraKey": "JA-42",
+          "level": "required",
+          "evidence": "Develop and maintain automated end-to-end tests using Playwright and JavaScript\\TypeScript"
+        },
+        {
+          "id": "llinformatics-qa-automation-justjoin",
+          "jiraKey": "JA-16",
+          "level": "preferred",
+          "evidence": "TypeScript"
+        },
+        {
+          "id": "forte-ja111",
+          "jiraKey": "JA-111",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "ihcs-ja123",
+          "jiraKey": "JA-123",
+          "level": "mentioned",
+          "evidence": "Skill or tool is mentioned in the description; requirement level is not specified."
+        },
+        {
+          "id": "vouched-ja81",
+          "jiraKey": "JA-81",
+          "level": "mentioned",
+          "evidence": "Skill or tool is mentioned in the description; requirement level is not specified."
+        },
+        {
+          "id": "hims-ja36",
+          "jiraKey": "JA-36",
+          "level": "mentioned",
+          "evidence": "Skill or tool is mentioned in the description; requirement level is not specified."
+        },
+        {
+          "id": "astek-ja116",
+          "jiraKey": "JA-116",
+          "level": "mentioned",
+          "evidence": "Skill or tool is mentioned in the description; requirement level is not specified."
+        },
+        {
+          "id": "8west-senior-ja44",
+          "jiraKey": "JA-102",
+          "level": "mentioned",
+          "evidence": "Skill or tool is mentioned in the description; requirement level is not specified."
+        },
+        {
+          "id": "sdg-web-ja33",
+          "jiraKey": "JA-33",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "ruby-labs-ja223",
+          "jiraKey": "JA-223",
+          "level": "preferred",
+          "evidence": "You will use Claude Code and agentic AI, plus Python or JavaScript/TypeScript, to automate accounts payable, accounts receivable, reconciliations, month-end close and the wider day-to-day accounting operation."
+        }
+      ],
+      "sourceCount": 13,
+      "requiredCount": 4,
+      "preferredCount": 2,
+      "mentionedCount": 7
+    },
+    {
       "id": "years_3_plus",
       "name": "3+ Years Experience",
       "category": "other",
@@ -18222,90 +18468,6 @@
       "requiredCount": 9,
       "preferredCount": 2,
       "mentionedCount": 1
-    },
-    {
-      "id": "typescript",
-      "name": "TypeScript",
-      "category": "languages",
-      "description": "",
-      "sources": [
-        {
-          "id": "akvelon-middle-sdet-4492607808",
-          "jiraKey": "JA-105",
-          "level": "required",
-          "evidence": "Listed in the posting as required: TypeScript."
-        },
-        {
-          "id": "akvelon-middle-qa-automation-4492615366",
-          "jiraKey": "JA-103",
-          "level": "mentioned",
-          "evidence": "Mentioned in the posting: TypeScript."
-        },
-        {
-          "id": "covalen-test-automation-4477678958",
-          "jiraKey": "JA-151",
-          "level": "mentioned",
-          "evidence": "Mentioned in the posting: TypeScript."
-        },
-        {
-          "id": "sii-ukraine-test-automation-js-849024",
-          "jiraKey": "JA-42",
-          "level": "required",
-          "evidence": "Develop and maintain automated end-to-end tests using Playwright and JavaScript\\TypeScript"
-        },
-        {
-          "id": "llinformatics-qa-automation-justjoin",
-          "jiraKey": "JA-16",
-          "level": "preferred",
-          "evidence": "TypeScript"
-        },
-        {
-          "id": "forte-ja111",
-          "jiraKey": "JA-111",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        },
-        {
-          "id": "ihcs-ja123",
-          "jiraKey": "JA-123",
-          "level": "mentioned",
-          "evidence": "Skill or tool is mentioned in the description; requirement level is not specified."
-        },
-        {
-          "id": "vouched-ja81",
-          "jiraKey": "JA-81",
-          "level": "mentioned",
-          "evidence": "Skill or tool is mentioned in the description; requirement level is not specified."
-        },
-        {
-          "id": "hims-ja36",
-          "jiraKey": "JA-36",
-          "level": "mentioned",
-          "evidence": "Skill or tool is mentioned in the description; requirement level is not specified."
-        },
-        {
-          "id": "astek-ja116",
-          "jiraKey": "JA-116",
-          "level": "mentioned",
-          "evidence": "Skill or tool is mentioned in the description; requirement level is not specified."
-        },
-        {
-          "id": "8west-senior-ja44",
-          "jiraKey": "JA-102",
-          "level": "mentioned",
-          "evidence": "Skill or tool is mentioned in the description; requirement level is not specified."
-        },
-        {
-          "id": "sdg-web-ja33",
-          "jiraKey": "JA-33",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        }
-      ],
-      "sourceCount": 12,
-      "requiredCount": 4,
-      "preferredCount": 1,
-      "mentionedCount": 7
     },
     {
       "id": "azure_devops",
@@ -18462,6 +18624,84 @@
       "requiredCount": 4,
       "preferredCount": 3,
       "mentionedCount": 4
+    },
+    {
+      "id": "http",
+      "name": "HTTP",
+      "category": "api_data",
+      "description": "",
+      "sources": [
+        {
+          "id": "dripify-ja96",
+          "jiraKey": "JA-96",
+          "level": "required",
+          "evidence": "HTTP is listed among web technologies and protocols."
+        },
+        {
+          "id": "dream-play-qa-engineer-859712",
+          "jiraKey": "JA-50",
+          "level": "required",
+          "evidence": "Listed in the posting as required: HTTP."
+        },
+        {
+          "id": "vexcash-quality-assurance-manager-236265",
+          "jiraKey": "JA-8",
+          "level": "required",
+          "evidence": "Listed in the posting as required: HTTP."
+        },
+        {
+          "id": "inscale-ja118",
+          "jiraKey": "JA-118",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "sdg-web-ja33",
+          "jiraKey": "JA-33",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "fruition-group-ireland-4489271098",
+          "jiraKey": "JA-139",
+          "level": "mentioned",
+          "evidence": ""
+        },
+        {
+          "id": "astek-4408860839",
+          "jiraKey": "JA-116",
+          "level": "mentioned",
+          "evidence": ""
+        },
+        {
+          "id": "v-group-inc-4492628052",
+          "jiraKey": "JA-62",
+          "level": "mentioned",
+          "evidence": ""
+        },
+        {
+          "id": "siriusxm-4279882930",
+          "jiraKey": "JA-195",
+          "level": "mentioned",
+          "evidence": ""
+        },
+        {
+          "id": "prudentia-sciences-4495466745",
+          "jiraKey": "JA-212",
+          "level": "mentioned",
+          "evidence": ""
+        },
+        {
+          "id": "ruby-labs-ja223",
+          "jiraKey": "JA-223",
+          "level": "mentioned",
+          "evidence": "Learn more about our story at: https://rubylabs.com/about-us/ About the role We are hiring an Accounting Automation Engineer to replace manual accounting work across a multi-entity, multi-country enterprise, using Cla..."
+        }
+      ],
+      "sourceCount": 11,
+      "requiredCount": 5,
+      "preferredCount": 0,
+      "mentionedCount": 6
     },
     {
       "id": "jenkins",
@@ -18848,76 +19088,76 @@
       "mentionedCount": 0
     },
     {
-      "id": "http",
-      "name": "HTTP",
-      "category": "api_data",
+      "id": "ai_agent_testing",
+      "name": "Тестирование AI-агентов",
+      "category": "testing",
       "description": "",
       "sources": [
         {
-          "id": "dripify-ja96",
-          "jiraKey": "JA-96",
+          "id": "llinformatics-qa-automation-justjoin",
+          "jiraKey": "JA-16",
           "level": "required",
-          "evidence": "HTTP is listed among web technologies and protocols."
+          "evidence": "Ability to write effective prompts, structure context for AI agents, and work with agent instruction files, custom commands, skills, and MCP integrations."
         },
         {
-          "id": "dream-play-qa-engineer-859712",
-          "jiraKey": "JA-50",
-          "level": "required",
-          "evidence": "Listed in the posting as required: HTTP."
-        },
-        {
-          "id": "vexcash-quality-assurance-manager-236265",
-          "jiraKey": "JA-8",
-          "level": "required",
-          "evidence": "Listed in the posting as required: HTTP."
-        },
-        {
-          "id": "inscale-ja118",
-          "jiraKey": "JA-118",
+          "id": "zyte-ja122",
+          "jiraKey": "JA-122",
           "level": "required",
           "evidence": "The posting includes this skill in required qualifications or core duties."
         },
         {
-          "id": "sdg-web-ja33",
-          "jiraKey": "JA-33",
+          "id": "innovecs-ja121",
+          "jiraKey": "JA-121",
           "level": "required",
           "evidence": "The posting includes this skill in required qualifications or core duties."
         },
         {
-          "id": "fruition-group-ireland-4489271098",
-          "jiraKey": "JA-139",
-          "level": "mentioned",
-          "evidence": ""
+          "id": "upgrade-ja120",
+          "jiraKey": "JA-120",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
         },
         {
-          "id": "astek-4408860839",
+          "id": "ihcs-ja123",
+          "jiraKey": "JA-123",
+          "level": "preferred",
+          "evidence": "Marked in the posting as preferred experience or an added advantage."
+        },
+        {
+          "id": "hims-ja36",
+          "jiraKey": "JA-36",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "astek-ja116",
           "jiraKey": "JA-116",
-          "level": "mentioned",
-          "evidence": ""
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
         },
         {
-          "id": "v-group-inc-4492628052",
-          "jiraKey": "JA-62",
-          "level": "mentioned",
-          "evidence": ""
+          "id": "micro1-ja7",
+          "jiraKey": "JA-7",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
         },
         {
-          "id": "siriusxm-4279882930",
-          "jiraKey": "JA-195",
-          "level": "mentioned",
-          "evidence": ""
+          "id": "sdg-ai-ja34",
+          "jiraKey": "JA-34",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
         },
         {
-          "id": "prudentia-sciences-4495466745",
-          "jiraKey": "JA-212",
-          "level": "mentioned",
-          "evidence": ""
+          "id": "ruby-labs-ja223",
+          "jiraKey": "JA-223",
+          "level": "preferred",
+          "evidence": "You will use Claude Code and agentic AI, plus Python or JavaScript/TypeScript, to automate accounts payable, accounts receivable, reconciliations, month-end close and the wider day-to-day accounting operation."
         }
       ],
       "sourceCount": 10,
-      "requiredCount": 5,
-      "preferredCount": 0,
-      "mentionedCount": 5
+      "requiredCount": 8,
+      "preferredCount": 2,
+      "mentionedCount": 0
     },
     {
       "id": "aws",
@@ -19116,72 +19356,6 @@
       "requiredCount": 6,
       "preferredCount": 0,
       "mentionedCount": 3
-    },
-    {
-      "id": "ai_agent_testing",
-      "name": "Тестирование AI-агентов",
-      "category": "testing",
-      "description": "",
-      "sources": [
-        {
-          "id": "llinformatics-qa-automation-justjoin",
-          "jiraKey": "JA-16",
-          "level": "required",
-          "evidence": "Ability to write effective prompts, structure context for AI agents, and work with agent instruction files, custom commands, skills, and MCP integrations."
-        },
-        {
-          "id": "zyte-ja122",
-          "jiraKey": "JA-122",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        },
-        {
-          "id": "innovecs-ja121",
-          "jiraKey": "JA-121",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        },
-        {
-          "id": "upgrade-ja120",
-          "jiraKey": "JA-120",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        },
-        {
-          "id": "ihcs-ja123",
-          "jiraKey": "JA-123",
-          "level": "preferred",
-          "evidence": "Marked in the posting as preferred experience or an added advantage."
-        },
-        {
-          "id": "hims-ja36",
-          "jiraKey": "JA-36",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        },
-        {
-          "id": "astek-ja116",
-          "jiraKey": "JA-116",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        },
-        {
-          "id": "micro1-ja7",
-          "jiraKey": "JA-7",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        },
-        {
-          "id": "sdg-ai-ja34",
-          "jiraKey": "JA-34",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        }
-      ],
-      "sourceCount": 9,
-      "requiredCount": 8,
-      "preferredCount": 1,
-      "mentionedCount": 0
     },
     {
       "id": "english_upper_intermediate",
@@ -20708,6 +20882,48 @@
       "mentionedCount": 2
     },
     {
+      "id": "mcp_integrations",
+      "name": "MCP и интеграции с агентами",
+      "category": "api_data",
+      "description": "",
+      "sources": [
+        {
+          "id": "llinformatics-qa-automation-justjoin",
+          "jiraKey": "JA-16",
+          "level": "required",
+          "evidence": "Ability to write effective prompts, structure context for AI agents, and work with agent instruction files, custom commands, skills, and MCP integrations."
+        },
+        {
+          "id": "innovecs-ja121",
+          "jiraKey": "JA-121",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "upgrade-ja120",
+          "jiraKey": "JA-120",
+          "level": "mentioned",
+          "evidence": "Skill or tool is mentioned in the description; requirement level is not specified."
+        },
+        {
+          "id": "astek-ja116",
+          "jiraKey": "JA-116",
+          "level": "preferred",
+          "evidence": "Marked in the posting as preferred experience or an added advantage."
+        },
+        {
+          "id": "ruby-labs-ja223",
+          "jiraKey": "JA-223",
+          "level": "preferred",
+          "evidence": "Hands-on experience building automations with Python or JavaScript/TypeScript (either is fine) Daily, hands-on use of AI coding tools, ideally Claude Code, with solid engineering basics, shipping working scripts and a..."
+        }
+      ],
+      "sourceCount": 5,
+      "requiredCount": 2,
+      "preferredCount": 2,
+      "mentionedCount": 1
+    },
+    {
       "id": "microservices",
       "name": "Microservices Architecture",
       "category": "api_data",
@@ -21276,42 +21492,6 @@
       "requiredCount": 4,
       "preferredCount": 0,
       "mentionedCount": 0
-    },
-    {
-      "id": "mcp_integrations",
-      "name": "MCP и интеграции с агентами",
-      "category": "api_data",
-      "description": "",
-      "sources": [
-        {
-          "id": "llinformatics-qa-automation-justjoin",
-          "jiraKey": "JA-16",
-          "level": "required",
-          "evidence": "Ability to write effective prompts, structure context for AI agents, and work with agent instruction files, custom commands, skills, and MCP integrations."
-        },
-        {
-          "id": "innovecs-ja121",
-          "jiraKey": "JA-121",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        },
-        {
-          "id": "upgrade-ja120",
-          "jiraKey": "JA-120",
-          "level": "mentioned",
-          "evidence": "Skill or tool is mentioned in the description; requirement level is not specified."
-        },
-        {
-          "id": "astek-ja116",
-          "jiraKey": "JA-116",
-          "level": "preferred",
-          "evidence": "Marked in the posting as preferred experience or an added advantage."
-        }
-      ],
-      "sourceCount": 4,
-      "requiredCount": 2,
-      "preferredCount": 1,
-      "mentionedCount": 1
     },
     {
       "id": "pharma_gxp",
