@@ -1,9 +1,9 @@
 {
   "meta": {
     "generatedAt": "2026-12-14",
-    "vacancyCount": 88,
+    "vacancyCount": 89,
     "requirementCount": 232,
-    "coverageNote": "Auto-sync on 2026-12-14: reviewed 198 cards in Jira project JA; QA candidates: 106; covered in graph: 88 of 106 QA cards (88 unique vacancies and 97 Jira cards total; with requirements: 84; unlinked: 18)."
+    "coverageNote": "Auto-sync on 2026-12-14: reviewed 201 cards in Jira project JA; QA candidates: 108; covered in graph: 89 of 108 QA cards (89 unique vacancies and 98 Jira cards total; with requirements: 84; unlinked: 19)."
   },
   "sources": [
     {
@@ -13467,6 +13467,31 @@
       "dedupeKey": "",
       "location": "Bengaluru, Karnataka, India",
       "roleType": "QA Automation",
+      "sourceType": "LinkedIn",
+      "requirements": []
+    },
+    {
+      "id": "io-4468601183",
+      "jiraKey": "JA-232",
+      "jiraUrl": "https://pegasovich.atlassian.net/browse/JA-232",
+      "jiraRefs": [
+        {
+          "key": "JA-232",
+          "url": "https://pegasovich.atlassian.net/browse/JA-232"
+        }
+      ],
+      "company": "iO",
+      "title": "Quality Assurance Engineer",
+      "url": "https://be.linkedin.com/jobs/view/quality-assurance-engineer-at-io-4468601183",
+      "sourceLinks": [
+        {
+          "url": "https://be.linkedin.com/jobs/view/quality-assurance-engineer-at-io-4468601183",
+          "label": "LinkedIn"
+        }
+      ],
+      "dedupeKey": "",
+      "location": "Antwerp, Flemish Region, Belgium",
+      "roleType": "QA Engineer",
       "sourceType": "LinkedIn",
       "requirements": []
     }
