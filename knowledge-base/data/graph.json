@@ -1,9 +1,9 @@
 {
   "meta": {
     "generatedAt": "2026-12-14",
-    "vacancyCount": 87,
+    "vacancyCount": 88,
     "requirementCount": 232,
-    "coverageNote": "Auto-sync on 2026-12-14: reviewed 197 cards in Jira project JA; QA candidates: 106; covered in graph: 87 of 106 QA cards (87 unique vacancies and 96 Jira cards total; with requirements: 84; unlinked: 19)."
+    "coverageNote": "Auto-sync on 2026-12-14: reviewed 198 cards in Jira project JA; QA candidates: 106; covered in graph: 88 of 106 QA cards (88 unique vacancies and 97 Jira cards total; with requirements: 84; unlinked: 18)."
   },
   "sources": [
     {
@@ -13444,6 +13444,31 @@
           "description": ""
         }
       ]
+    },
+    {
+      "id": "ul-solutions-4499995928",
+      "jiraKey": "JA-101",
+      "jiraUrl": "https://pegasovich.atlassian.net/browse/JA-101",
+      "jiraRefs": [
+        {
+          "key": "JA-101",
+          "url": "https://pegasovich.atlassian.net/browse/JA-101"
+        }
+      ],
+      "company": "UL Solutions",
+      "title": "Software QA Automation Engineer",
+      "url": "https://in.linkedin.com/jobs/view/software-qa-automation-engineer-at-ul-solutions-4499995928",
+      "sourceLinks": [
+        {
+          "url": "https://in.linkedin.com/jobs/view/software-qa-automation-engineer-at-ul-solutions-4499995928",
+          "label": "LinkedIn"
+        }
+      ],
+      "dedupeKey": "",
+      "location": "Bengaluru, Karnataka, India",
+      "roleType": "QA Automation",
+      "sourceType": "LinkedIn",
+      "requirements": []
     }
   ],
   "skills": [
