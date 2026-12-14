@@ -65,6 +65,7 @@ from workremotely_eu_scraper import WorkRemotelyEUScraper
 from techjobs_ie_scraper import TechJobsIEScraper
 from workingnomads_scraper import WorkingNomadsJobScraper
 from irish_agencies_scraper import ReperioJobScraper, RealTimeJobScraper, ArcherJobScraper
+from backtoworkconnect_scraper import BackToWorkConnectJobScraper
 from workable_scraper import WorkableJobScraper
 from smartrecruiters_scraper import SmartRecruitersJobScraper
 from database import JobDatabase
@@ -775,6 +776,18 @@ def run_tracker(dry_run: bool = False, test_mode: bool = False):
             collect_and_process("Working Nomads", jobs, require_confirmed_remote=True)
         else:
             logger.info("[Working Nomads] Пропуск опроса: источник опрашивался менее часа назад.")
+
+    # --- Back to Work Connect public Irish jobs board ---
+    if getattr(config, "ENABLE_BACKTOWORKCONNECT", True):
+        poll_interval = getattr(config, "BACKTOWORKCONNECT_POLL_INTERVAL_SECONDS", 3600)
+        if db.claim_source_poll("backtoworkconnect", min_interval_seconds=poll_interval):
+            logger.info("🇮🇪 Поиск remote QA/SDET вакансий Back to Work Connect...")
+            source = BackToWorkConnectJobScraper()
+            limit = getattr(config, "BACKTOWORKCONNECT_LIMIT", 30) if not test_mode else 10
+            jobs = source.search_jobs(limit=limit)
+            collect_and_process("Back to Work Connect", jobs, allow_nearby_hybrid=True)
+        else:
+            logger.info("[Back to Work Connect] Пропуск опроса: источник опрашивался менее часа назад.")
 
     # --- Irish IT recruitment agencies (Reperio, RealTime, Archer) ---
     irish_agency_specs = (

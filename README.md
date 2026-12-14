@@ -52,6 +52,7 @@ Searching for genuine international remote QA roles is fraught with friction:
 | 🟠 **Jobicy** | Public Remote Jobs API (`jobicy.com/api/jobs`) | Europe, Ireland & Worldwide | QA/SDET keyword feeds; requires explicit Ireland/Europe/worldwide eligibility; poll limited to once per hour; source link retained. | ✅ Enabled |
 | 🌍 **Remote OK** | Public JSON API (`remoteok.com/api`) | Worldwide & regional remote | QA/SDET tag feeds; rejects country-ineligible and explicit hybrid/office roles; links to original listing. | ✅ Enabled |
 | 🇮🇪 **TechJobs.ie** | Public Irish QA listings | Ireland | Only explicit remote roles with Ireland-compatible location scope; hourly polling; stores concise card metadata. | ✅ Enabled |
+| 🇮🇪 **Back to Work Connect** | Public Irish job board (`backtoworkconnect.ie/search/job`) | Ireland, Europe & Worldwide where explicitly stated | Public paginated listings; filters to QA/SDET roles with Ireland-compatible remote scope or Kerry-area hybrid; hourly polling. | ✅ Enabled |
 | 🚀 **Remotive** | Curated Remote API (`remotive.com/api/remote-jobs`) | Worldwide & Pan-European | Curated 100% remote positions with structured candidate location requirements validation; salary extraction. | ✅ Enabled |
 | 💼 **WeWorkRemotely** | Public Curated Remote RSS (`weworkremotely.com`) | Worldwide & Global Remote | RSS discovery is public; applying through WWR may require Pro. Broad scopes are checked against the listing and employer ATS; alerts link directly to a reachable employer ATS when available. | ✅ Enabled |
 | 🌍 **WorkRemotely.eu** | Public Ireland contractor/freelance results | Ireland, Europe & Worldwide where explicitly stated | QA/SDET roles only; hourly polling; requires visible Ireland-compatible scope and keeps a short source note instead of copying descriptions. | ✅ Enabled |
@@ -327,7 +328,7 @@ Located in [`chrome-extension/`](./chrome-extension/): A lightweight Manifest V3
 * **CI/CD:** GitHub Actions 24/7 Cloud Automation & Quality Gate
 * **Persistence:** SQLite3 (idempotent schemas, Git-backed sync via `merge_from`)
 * **Networking & Parsing:** Standard library (`urllib.request`, `html.parser`, `xml.etree.ElementTree`, `json`)
-* **Integrations:** Telegram Bot API, LinkedIn Guest API, Djinni Schema.org, DOU RSS, Arbeitnow API, Greenhouse/Lever/Ashby/Workable/SmartRecruiters ATS, Himalayas API, Remotive API, WeWorkRemotely RSS, Jobicy API, Remote OK JSON, Working Nomads JSON, TechJobs.ie, WorkRemotely.eu, Reperio/RealTime/Archer Irish agencies
+* **Integrations:** Telegram Bot API, LinkedIn Guest API, Djinni Schema.org, DOU RSS, Arbeitnow API, Greenhouse/Lever/Ashby/Workable/SmartRecruiters ATS, Himalayas API, Remotive API, WeWorkRemotely RSS, Jobicy API, Remote OK JSON, Working Nomads JSON, TechJobs.ie, Back to Work Connect, WorkRemotely.eu, Reperio/RealTime/Archer Irish agencies
 * **AI Extension:** Chrome Manifest V3, Google Gemini API, frame-aware form autofill, Froala & DOM parser
 
 ---

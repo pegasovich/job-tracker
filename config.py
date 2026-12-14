@@ -456,6 +456,11 @@ REPERIO_KEYWORDS = ["QA", "Test", "SDET", "Automation"]
 REALTIME_KEYWORDS = ["QA", "Test", "SDET", "Automation"]
 ARCHER_KEYWORDS = ["QA", "Test", "SDET", "Automation"]
 
+# Back to Work Connect public Irish jobs board.
+ENABLE_BACKTOWORKCONNECT = True
+BACKTOWORKCONNECT_POLL_INTERVAL_SECONDS = 3600
+BACKTOWORKCONNECT_LIMIT = 30
+
 # Language Filtering (пропускаем только вакансии с английским или без языковых требований)
 # Whitelist подход: если вакансия требует язык НЕ из этого списка — отсекаем
 ALLOWED_LANGUAGE_CODES = ["en", "english"]
