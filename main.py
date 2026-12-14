@@ -66,6 +66,7 @@ from techjobs_ie_scraper import TechJobsIEScraper
 from workingnomads_scraper import WorkingNomadsJobScraper
 from irish_agencies_scraper import ReperioJobScraper, RealTimeJobScraper, ArcherJobScraper
 from backtoworkconnect_scraper import BackToWorkConnectJobScraper
+from jobgether_scraper import JobgetherJobScraper
 from workable_scraper import WorkableJobScraper
 from smartrecruiters_scraper import SmartRecruitersJobScraper
 from database import JobDatabase
@@ -788,6 +789,19 @@ def run_tracker(dry_run: bool = False, test_mode: bool = False):
             collect_and_process("Back to Work Connect", jobs, allow_nearby_hybrid=True)
         else:
             logger.info("[Back to Work Connect] Пропуск опроса: источник опрашивался менее часа назад.")
+
+    # --- Jobgether public JSON API ---
+    if getattr(config, "ENABLE_JOBGETHER", True):
+        poll_interval = getattr(config, "JOBGETHER_POLL_INTERVAL_SECONDS", 3600)
+        if db.claim_source_poll("jobgether", min_interval_seconds=poll_interval):
+            logger.info("🌐 Поиск remote QA/SDET вакансий на Jobgether...")
+            source = JobgetherJobScraper()
+            limit = getattr(config, "JOBGETHER_LIMIT", 25) if not test_mode else 10
+            max_age_days = getattr(config, "JOBGETHER_MAX_AGE_DAYS", 14)
+            jobs = source.search_jobs(limit=limit, max_age_days=max_age_days)
+            collect_and_process("Jobgether", jobs, require_confirmed_remote=True)
+        else:
+            logger.info("[Jobgether] Пропуск опроса: источник опрашивался менее часа назад.")
 
     # --- Irish IT recruitment agencies (Reperio, RealTime, Archer) ---
     irish_agency_specs = (

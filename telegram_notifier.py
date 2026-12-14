@@ -36,6 +36,7 @@ _SOURCE_PRESENTATIONS = (
     ("working nomads", "🧳 <b>Источник:</b> Working Nomads", "Открыть вакансию на Working Nomads"),
     ("techjobs", "🇮🇪 <b>Источник:</b> TechJobs.ie", "Открыть вакансию на TechJobs.ie"),
     ("back to work connect", "🇮🇪 <b>Источник:</b> Back to Work Connect", "Открыть вакансию на Back to Work Connect"),
+    ("jobgether", "🌐 <b>Источник:</b> Jobgether (jobgether.com)", "Открыть вакансию на Jobgether"),
     ("reperio", "🇮🇪 <b>Источник:</b> Reperio Human Capital", "Открыть вакансию на Reperio"),
     ("realtime", "🇮🇪 <b>Источник:</b> RealTime Recruitment", "Открыть вакансию на RealTime"),
     ("archer", "🇮🇪 <b>Источник:</b> Archer Recruitment", "Открыть вакансию на Archer"),

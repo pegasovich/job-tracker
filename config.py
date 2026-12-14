@@ -461,6 +461,12 @@ ENABLE_BACKTOWORKCONNECT = True
 BACKTOWORKCONNECT_POLL_INTERVAL_SECONDS = 3600
 BACKTOWORKCONNECT_LIMIT = 30
 
+# Jobgether public JSON API (hourly polled, remote QA/SDET roles eligible for Ireland).
+ENABLE_JOBGETHER = True
+JOBGETHER_POLL_INTERVAL_SECONDS = 3600
+JOBGETHER_LIMIT = 25
+JOBGETHER_MAX_AGE_DAYS = 14
+
 # Language Filtering (пропускаем только вакансии с английским или без языковых требований)
 # Whitelist подход: если вакансия требует язык НЕ из этого списка — отсекаем
 ALLOWED_LANGUAGE_CODES = ["en", "english"]
