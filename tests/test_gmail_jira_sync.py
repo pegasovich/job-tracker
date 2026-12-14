@@ -1851,6 +1851,179 @@ def test_linkedin_marketing_trends_articles_and_hiring_digests_are_ignored():
     assert digest_data["is_linkedin_message"] is True
 
 
+def test_ukrainian_personal_rejection_assessment_withdrawn_and_board_receipts():
+    query = sync.date_query(datetime(2026, 12, 13, tzinfo=timezone.utc))
+    assert '"дякую за відгук"' in query
+    assert '"відгук на вакансію"' in query
+    assert '"application submitted"' in query
+    assert '"assessment submitted"' in query
+    assert '"has been withdrawn"' in query
+
+    # 1) Ukrainian individual recruiter rejection ("Дякую за відгук... На жаль, критично потрібен...")
+    ua_rejection = sync.email_match_data({
+        "id": "msg-ua-rej-1",
+        "threadId": "thr-ua-rej-1",
+        "labelIds": ["INBOX"],
+        "payload": {
+            "headers": [
+                {"name": "From", "value": "Recruiter <recruiter@binariks.example>"},
+                {"name": "Subject", "value": "Senior AQA Engineer (Playwright, RestAssured, TS&JS) at Binariks"},
+            ],
+            "mimeType": "text/plain",
+            "body": {
+                "data": _b64(
+                    "Вітаю, Олеже! Дякую за відгук на вакансію Senior Automation QA Engineer. "
+                    "На жаль, на цьому проєкті критично потрібен комерційний досвід саме з "
+                    "TypeScript (Playwright) та Java (RestAssured), тому не можемо рухатися далі."
+                )
+            },
+        },
+    })
+    assert ua_rejection["event"] is not None
+    assert ua_rejection["event"].target_status == "Rejected"
+    assert ua_rejection["company"] == "Binariks"
+    assert ua_rejection["role"] == "Senior Automation QA Engineer"
+
+    # Non-rejection Ukrainian email with "На жаль" + interview invitation must remain Interview
+    ua_reschedule = sync.classify_email(
+        "Співбесіда",
+        "На жаль, менеджер захворів, але ми запрошуємо на співбесіду у вівторок.",
+    )
+    assert ua_reschedule is not None
+    assert ua_reschedule.target_status == "Interview"
+
+    # 2) Assessment submission confirmation (Coderbyte for client employer)
+    assessment_done = sync.email_match_data({
+        "id": "msg-coderbyte-1",
+        "threadId": "thr-coderbyte-1",
+        "labelIds": ["INBOX"],
+        "payload": {
+            "headers": [
+                {"name": "From", "value": "Coderbyte <no-reply@coderbyte.com>"},
+                {"name": "Subject", "value": "Assessment submitted for Lemon.io"},
+            ],
+            "mimeType": "text/plain",
+            "body": {
+                "data": _b64(
+                    "Hi, This is your confirmation email letting you know that you have "
+                    "successfully submitted your answers for the Lemon.io assessment."
+                )
+            },
+        },
+    })
+    assert assessment_done["event"] is not None
+    assert assessment_done["event"].target_status == "Assessment"
+    assert assessment_done["company"] == "Lemon.io"
+    assert sync._extract_assessment_company("for the online assessment") == ""
+
+    # 3) Role withdrawn update must classify as Rejected and extract the role
+    withdrawn = sync.email_match_data({
+        "id": "msg-withdrawn-1",
+        "threadId": "thr-withdrawn-1",
+        "labelIds": ["INBOX"],
+        "payload": {
+            "headers": [
+                {"name": "From", "value": "James Jarvis from V... <jobs@vendor.example>"},
+                {"name": "Subject", "value": "Update on your application"},
+            ],
+            "mimeType": "text/plain",
+            "body": {
+                "data": _b64(
+                    "Hi OLEG, Thank you for your application. The QA/Test Engineer role has "
+                    "been withdrawn due to client project changes."
+                )
+            },
+        },
+    })
+    assert withdrawn["event"] is not None
+    assert withdrawn["event"].target_status == "Rejected"
+    assert withdrawn["role"] == "QA/Test Engineer"
+
+    # 4) "your application for <Role> has been sent" (IrishJobs)
+    irishjobs = sync.email_match_data({
+        "id": "msg-irishjobs-1",
+        "threadId": "thr-irishjobs-1",
+        "labelIds": ["INBOX"],
+        "payload": {
+            "headers": [
+                {"name": "From", "value": "IrishJobs <noreply@irishjobs.ie>"},
+                {"name": "Subject", "value": "Oleg, your application for QA Automation Engineer has been sent"},
+            ],
+            "mimeType": "text/plain",
+            "body": {"data": _b64("We're keeping our fingers crossed that you get through to the next round.")},
+        },
+    })
+    assert irishjobs["event"] is not None
+    assert irishjobs["event"].target_status == "Applied / Waiting"
+    assert irishjobs["role"] == "QA Automation Engineer"
+    assert irishjobs["company"] == ""
+
+    # 5) Pipe-delimited "KEYES | <Role> | Application Submitted" & Indeed Apply fallback
+    keyes = sync.email_match_data({
+        "id": "msg-keyes-1",
+        "threadId": "thr-keyes-1",
+        "labelIds": ["INBOX"],
+        "payload": {
+            "headers": [
+                {"name": "From", "value": "KEYES/QA Automation <noreply@indeedemail.com>"},
+                {"name": "Subject", "value": "KEYES | QA Automation Engineer (remote EU or Luxembourg) - financial sector | Application Submitted"},
+            ],
+            "mimeType": "text/plain",
+            "body": {
+                "data": _b64(
+                    "Dear OLEG Thank you for your recent inquiry regarding employment opportunities "
+                    "at our company, and for submitting your application for the position of QA Automation Engineer."
+                )
+            },
+        },
+    })
+    assert keyes["event"] is not None
+    assert keyes["event"].target_status == "Applied / Waiting"
+    assert keyes["company"] == "KEYES"
+    assert keyes["role"] == "QA Automation Engineer"
+    assert sync._extract_pipe_subject_company("Senior QA Engineer | Remote | Application Received") == ""
+
+    indeed_apply = sync.email_match_data({
+        "id": "msg-indeed-1",
+        "threadId": "thr-indeed-1",
+        "labelIds": ["INBOX"],
+        "payload": {
+            "headers": [
+                {"name": "From", "value": "Indeed Apply <indeedapply@indeed.com>"},
+                {"name": "Subject", "value": "Indeed Application: QA Automation Engineer (remote EU or Luxembourg) - financial sector"},
+            ],
+            "mimeType": "text/plain",
+            "body": {"data": _b64("Application submitted. The following items were sent to KEYES.")},
+        },
+    })
+    assert indeed_apply["event"] is not None
+    assert indeed_apply["event"].target_status == "Applied / Waiting"
+    assert indeed_apply["company"] == "KEYES"
+    assert "QA Automation Engineer" in indeed_apply["role"]
+
+    # 6) DOU English "Thank you for your application" in Promotions still passes
+    dou_thank = sync.email_match_data({
+        "id": "msg-dou-thank-1",
+        "threadId": "thr-dou-thank-1",
+        "labelIds": ["INBOX", "CATEGORY_PROMOTIONS"],
+        "payload": {
+            "headers": [
+                {"name": "From", "value": "DOU <no-reply@dou.ua>"},
+                {"name": "Subject", "value": "DOU — Thank you for your application for QA Engineer at Acme"},
+                {"name": "List-Id", "value": "<jobs.dou.ua>"},
+            ],
+            "mimeType": "text/plain",
+            "body": {"data": _b64("Thank you for your application for QA Engineer at Acme.")},
+        },
+    })
+    assert dou_thank["dou_kind"] == "application_receipt"
+    assert dou_thank["event"] is not None
+    assert dou_thank["event"].target_status == "Applied / Waiting"
+    assert dou_thank["company"] == "Acme"
+    assert dou_thank["role"] == "QA Engineer"
+
+
+
 
 
 

@@ -36,19 +36,23 @@ GMAIL_SEARCH_TERMS = (
     "{subject:application subject:interview subject:rejection subject:offer "
     "subject:assessment subject:screening subject:thank "
     "subject:відгук subject:вакансію subject:заявку "
-    '"application received" "your application was sent" "thank you for applying" "not moving forward" '
+    '"application received" "application submitted" "your application was sent" '
+    '"thank you for applying" "for submitting your application" "not moving forward" '
     '"unable to move forward" "regret to inform" "other candidates" "another candidate" '
-    '"thank you for your interest" "screening call" "initial call" '
-    '"technical assessment" "coding challenge" "take-home test" "take-home assignment" '
+    '"has been withdrawn" "has been filled" "thank you for your interest" '
+    '"screening call" "initial call" '
+    '"technical assessment" "assessment submitted" "coding challenge" "take-home test" "take-home assignment" '
     '"test task" "formal job offer" "pleased to offer you" "offer letter" '
-    '"дякуємо за відгук" "не підійшли" "не готові продовжити" '
+    '"дякуємо за відгук" "дякую за відгук" "відгук на вакансію" '
+    '"не підійшли" "не готові продовжити" "не можемо продовжити" "не зможемо" "змушені відмовити" "на жаль" '
     '"співбесіда" "відмовили" "тестове завдання" "тестовое задание" '
     '"запрошуємо на співбесіду" "приглашаем на собеседование" "пропонуємо вам роботу"}'
 )
 APPLICATION_RECEIPT_GMAIL_QUERY_TERMS = (
     '{"received your application" "application has been received" "application was received" '
+    '"application submitted" "application was submitted" "application has been submitted" '
     '"received your information" "added it to our database" '
-    '"thank you for submitting your application" "application received"}'
+    '"thank you for submitting your application" "for submitting your application" "application received"}'
 )
 LINKEDIN_GMAIL_QUERY_TERMS = (
     "(from:(messages-noreply@linkedin.com OR inmail-hit-reply@linkedin.com "
@@ -69,8 +73,8 @@ DJINNI_GMAIL_QUERY_TERMS = (
 )
 DOU_GMAIL_QUERY_TERMS = (
     '(from:dou.ua ("your application" OR "thank you for applying" '
-    'OR "received your application" OR "application was received" '
-    'OR "дякуємо за відгук" OR "отримали ваш відгук"))'
+    'OR "thank you for your application" OR "received your application" OR "application was received" '
+    'OR "дякуємо за відгук" OR "дякую за відгук" OR "отримали ваш відгук"))'
 )
 LINKEDIN_DIRECT_REPLY_SENDERS = {
     "inmail-hit-reply@linkedin.com",
@@ -87,11 +91,14 @@ LINKEDIN_APPLICATION_SENDERS = {
 }
 DJINNI_SENDERS = {"magic@djinni.co"}
 DOU_APPLICATION_PATTERNS = (
-    r"\byour application to\b",
+    r"\byour application (?:to|for)\b",
+    r"\byour application\b[^\n.!?]{0,120}\b(?:was|has been)\s+(?:successfully\s+)?(?:sent|submitted|received)\b",
     r"\bthank you for applying\b",
+    r"\bthank you for your application\b",
+    r"\bthanks for (?:applying|your application)\b",
     r"\bwe received your application\b",
-    r"\bapplication (?:has been|was) (?:successfully )?received\b",
-    r"\bдякуємо за (?:ваш|вашу)\s+(?:відгук|заявк\w*)\b",
+    r"\bapplication (?:has been|was) (?:successfully )?(?:received|sent|submitted)\b",
+    r"\bдяку(?:ємо|ю)\s+за\s+(?:ваш|вашу)?\s*(?:відгук|заявк\w*)\b",
     r"\bотримали ваш\s+(?:відгук|заявк\w*)\b",
 )
 LINKEDIN_SPAM_OR_NOISE_PATTERNS = (
@@ -132,32 +139,52 @@ REJECTION_PATTERNS = (
     r"decided\s+to\s+(?:proceed|go\s+forward)\s+with\s+(?:other\s+candidates?|another\s+candidate)",
     r"pursue other candidates", r"pursuing other candidates",
     r"chosen another candidate", r"selected another candidate",
-    r"(?:role|position) (?:has been|was) filled",
+    r"(?:role|position|vacancy|opening|requisition)\s+(?:has been|was|is)\s+(?:filled|withdrawn|closed|cancelled|canceled|put on hold|on hold|paused)",
+    r"\b(?:withdrawn|closed|cancelled|canceled)\s+(?:this|the)\s+(?:role|position|vacancy|opening)\b",
     r"not selected", r"application was unsuccessful", r"we regret to inform",
     r"not a fit", r"not the right fit", r"not a match", r"does not meet (?:the )?requirements", r"did not meet (?:the )?requirements",
     r"не підійшли", r"не підійшли один одному", r"не відповідає вимогам", r"не відповідає вимогам цієї ролі",
     r"(?:продовж\w*|руха\w*|зупинил\w*|переваг\w*|обрал\w*|вибрал\w*)(?:\s+\w+){0,3}\s+інш(?:им|их|ого)\s+кандидат\w*",
     r"не готові продовжити", r"не пройшли відбір",
+    r"\bна жаль\b[^.!?\n]{0,200}?(?:не\s+(?:можемо|зможемо|готові|маємо\s+змоги|підходите|розглядаємо)|змушені\s+(?:відмовити|рухат)|вимушені\s+відмовити|критично\s+потріб|потрібен\s+(?:комерційний\s+)?досвід|віддати\s+перевагу|зупинил\w*\s+на\s+інш)",
+    r"\bне\s+(?:можемо|зможемо|готові|маємо\s+змоги)\s+(?:продовж|рухат|запропонувати|запросити|розглядати)",
+    r"\bзмушені\s+відмовити\b",
     r"\bвідмов(?:или|лено|ляємо)\b", r"\bвідмова\s+(?:у|за|по|на)\b",
     r"не подош[её]л", r"не подходим друг другу", r"не соответству(?:ете|ет) требованиям",
     r"продолжить с другими кандидатами", r"не готовы продолжить",
+    r"\bк сожалению\b[^.!?\n]{0,200}?(?:не\s+(?:можем|сможем|готовы)|вынуждены\s+отказать|требуется\s+(?:коммерческий\s+)?опыт)",
 )
 OFFER_PATTERNS = (r"formal job offer", r"pleased to offer you", r"offer letter", r"пропонуємо вам роботу", r"пропозиція про роботу")
-ASSESSMENT_PATTERNS = (r"take[- ]home (?:test|assignment)", r"technical assessment", r"coding challenge", r"complete (?:the )?assessment", r"test task", r"тестове завдання", r"тестовое задание")
+ASSESSMENT_PATTERNS = (
+    r"take[- ]home (?:test|assignment)",
+    r"technical assessment",
+    r"\b(?:coding|online|skills?)\s+assessment\b",
+    r"\bassessment\s+(?:was\s+|has\s+been\s+)?submitted\b",
+    r"\bsubmitted\s+your\s+(?:answers|solutions?|code|test)\b.{0,80}?\bassessment\b",
+    r"\binvit(?:e|ed|ing)\s+you\s+to\s+(?:take|complete|start)\s+(?:an?\s+|the\s+)?assessment\b",
+    r"coding challenge",
+    r"complete (?:the )?assessment",
+    r"test task",
+    r"тестове завдання",
+    r"тестовое задание",
+)
 SCREENING_PATTERNS = (r"screening call", r"initial call", r"recruiter call", r"introductory call", r"первинн\w+ дзвін", r"коротк\w+ дзвін")
 INTERVIEW_PATTERNS = (r"invite you to (?:an? )?interview", r"invitation to interview", r"schedule an interview", r"interview availability", r"technical interview", r"запрошуємо на співбесіду", r"запросити на співбесіду", r"запросить на интервью", r"приглашаем на собеседование")
 APPLICATION_PATTERNS = (
     r"we received your application", r"application has been received", r"application received",
-    r"your application was sent", r"you applied (?:for|to)\b",
+    r"\bapplication\s+(?:was\s+|has\s+been\s+)?submitted\b",
+    r"\byour application\b[^\n.!?]{0,120}\b(?:was|has been)\s+(?:successfully\s+)?(?:sent|submitted|received)\b",
+    r"you applied (?:for|to)\b",
     r"thank you for applying", r"thank you for your application", r"thanks for applying", r"thanks for your application",
+    r"\bfor\s+(?:submitting|sending)\s+your\s+application\b",
     r"received your (?:application|cv|resume)", r"ми отримали твій відгук", r"отримали вашу заявку",
-    r"отримали ваш відгук", r"дякуємо за відгук", r"дякуємо за вашу заявку",
+    r"отримали ваш відгук", r"дяку(?:ємо|ю)\s+за\s+(?:ваш\s+)?відгук", r"дяку(?:ємо|ю)\s+за\s+(?:вашу\s+)?заявк\w*",
     r"получили вашу заявку", r"получили ваш отклик", r"спасибо за отклик", r"заявка получена",
 )
 EXPLICIT_APPLICATION_RECEIPT_PATTERNS = (
     r"\b(?:we\s+)?(?:have\s+)?(?:successfully\s+)?received\s+your\s+(?:application|information|cv|resume)\b",
-    r"\b(?:your\s+)?application\s+(?:has\s+been|was)\s+(?:successfully\s+)?received\b",
-    r"\bthank\s+you\s+for\s+(?:submitting|sending)\s+your\s+application\b",
+    r"\b(?:your\s+)?application\s+(?:has\s+been|was)\s+(?:successfully\s+)?(?:received|submitted|sent)\b",
+    r"\bthank\s+you\b.{0,120}\bfor\s+(?:submitting|sending)\s+your\s+application\b",
     r"\b(?:we|our\s+(?:recruitment|hiring)\s+team)\s+(?:have\s+)?added\s+(?:it|your\s+information)\s+to\s+(?:our|the)\s+database\b",
 )
 
@@ -559,7 +586,8 @@ IGNORED_COMPANY_CAPTURES = {
 IGNORED_EMAIL_DOMAINS = {
     "gmail", "googlemail", "yahoo", "outlook", "hotmail", "live", "icloud",
     "peopleforce", "greenhouse", "greenhouse-mail", "lever", "ashbyhq", "workday",
-    "myworkday", "smartrecruiters", "linkedin", "indeed", "djinni", "recruitee",
+    "myworkday", "smartrecruiters", "linkedin", "indeed", "indeedemail", "irishjobs", "djinni", "dou", "recruitee",
+    "coderbyte", "hackerrank", "codility", "codesignal", "testgorilla", "qualified",
     "bamboohr", "workable", "personio", "teamtailor", "icims", "taleo", "jazzhr",
     "pinpoint", "rippling", "sendgrid", "amazonses", "mailgun", "postmarkapp",
     "hubspotemail", "noreply", "no-reply", "reply", "mail", "email", "mailer",
@@ -689,6 +717,67 @@ def _matches_known_company_in_body(text: str, name: str) -> bool:
     return any(any(ch.isupper() for ch in match.group(0)) for match in re.finditer(pattern, text, flags=re.IGNORECASE))
 
 
+_NON_COMPANY_TOKENS = {
+    "qa", "aqa", "sdet", "engineer", "developer", "tester", "automation",
+    "quality", "manual", "lead", "manager", "analyst", "architect", "specialist",
+    "application", "interview", "assessment", "offer", "update", "thank",
+    "thanks", "re", "fwd", "fw", "indeed", "linkedin", "djinni", "dou",
+    "irishjobs", "coderbyte", "technical", "coding", "online", "skills",
+    "role", "position", "vacancy", "remote", "job", "jobs", "your", "the", "this",
+}
+
+
+def _clean_company_capture(raw: str) -> str:
+    """Trim sentence-ending punctuation while keeping embedded dots like Lemon.io."""
+    return re.split(r"(?:[!?\n,;]|(?:\.(?!\w)))", raw)[0].strip()
+
+
+def _extract_assessment_company(chunk: str) -> str:
+    """Extract client employer from assessment alerts like 'Assessment submitted for Lemon.io'."""
+    patterns = (
+        r"\b(?i:assessment\s+(?:(?:was|has\s+been)\s+)?(?:submitted|completed)\s+for)\s+([A-Z][\w&.'-]+(?:\s+[A-Z][\w&.'-]+){0,2})",
+        r"\b(?i:for\s+(?:the\s+)?)([A-Z][\w&.'-]+(?:\s+[A-Z][\w&.'-]+){0,2})\s+(?i:(?:technical\s+|coding\s+|online\s+|skills?\s+)?assessment)\b",
+    )
+    for pattern in patterns:
+        for match in re.finditer(pattern, chunk):
+            candidate = _clean_company_capture(match.group(1))
+            norm = normalize(candidate)
+            if not candidate or norm in IGNORED_COMPANY_CAPTURES:
+                continue
+            if set(norm.split()) & _NON_COMPANY_TOKENS:
+                continue
+            return candidate
+    return ""
+
+
+def _extract_pipe_subject_company(first_line: str) -> str:
+    """Extract employer prefix from subjects like 'KEYES | QA Automation Engineer | Application Submitted'."""
+    if re.match(r"^\s*(?:re|fwd?)\s*:", first_line, flags=re.IGNORECASE):
+        return ""
+    parts = [part.strip(" \t\r\n\"'.,;:") for part in first_line.split("|")]
+    if len(parts) < 2:
+        return ""
+    head, tail = parts[0], " ".join(parts[1:])
+    norm_head = normalize(head)
+    if (
+        not head
+        or not (2 <= len(head) <= 45)
+        or ":" in head
+        or not head[0].isalnum()
+        or not any(ch.isupper() for ch in head)
+        or norm_head in IGNORED_COMPANY_CAPTURES
+        or (set(norm_head.split()) & _NON_COMPANY_TOKENS)
+    ):
+        return ""
+    if not re.search(
+        r"\b(?:qa|aqa|sdet|engineer|developer|tester|automation|application|submitted|received|interview|assessment|offer)\b",
+        tail,
+        flags=re.IGNORECASE,
+    ):
+        return ""
+    return head
+
+
 def _extract_preposition_company(chunk: str, *, allow_with_person: bool = True) -> str:
     patterns = (
         r"\b(?i:application|applying|applied)\s+(?:to|at)\s+([A-Z][\w&.'-]+(?:\s+[A-Z][\w&.'-]+){0,2})",
@@ -702,7 +791,7 @@ def _extract_preposition_company(chunk: str, *, allow_with_person: bool = True) 
                 prefix = chunk[max(0, match.start() - 25):match.start()].lower()
                 if re.search(r"\b(?:call|chat|meeting|interview|speak|speaking|talking|connect)\s+$", prefix) and match.group(0).lower().startswith("with "):
                     continue
-            candidate = re.split(r"[.!?\n,;]", match.group(1))[0].strip()
+            candidate = _clean_company_capture(match.group(1))
             if candidate and normalize(candidate) not in IGNORED_COMPANY_CAPTURES:
                 return candidate
     return ""
@@ -783,7 +872,11 @@ def find_company(text: str, sender: str, issues: list[dict[str, Any]]) -> str:
     # than a coincidental match against a company name already in Jira. This
     # prevents generic body prose ("we will carefully review your profile")
     # from attaching a different employer's message to a misnamed issue.
-    subject_candidate = _extract_preposition_company(first_line, allow_with_person=True)
+    subject_candidate = (
+        _extract_preposition_company(first_line, allow_with_person=True)
+        or _extract_assessment_company(first_line)
+        or _extract_pipe_subject_company(first_line)
+    )
     if subject_candidate:
         return subject_candidate
 
@@ -791,7 +884,7 @@ def find_company(text: str, sender: str, issues: list[dict[str, Any]]) -> str:
     if body_matches:
         return max(body_matches, key=lambda value: len(normalize(value)))
 
-    body_candidate = _extract_preposition_company(text, allow_with_person=False)
+    body_candidate = _extract_preposition_company(text, allow_with_person=False) or _extract_assessment_company(text)
     if body_candidate:
         return body_candidate
 
@@ -813,10 +906,13 @@ def find_role(subject: str, body: str) -> str:
         r"\binterested in (?:the|our|a)\s+([^.;\n]{4,90}?)\s+role\b",
         r"(?:position|vacancy|job title)\s*(?:of|for|as|is|:|–|-)\s*[\"'“]?([^\n.;,]{4,90})",
         r"\brole\s+(?:of|for|as|:)\s*[\"'“]?([^\n.;,]{4,90})",
-        r"(?:application|applied|applying)\s+(?:for|to)\s+(?:(?:the|our|a)\s+)?(?:(?:role|position)\s+(?:of|as)\s+)?([A-Z][^\n.;,]{3,90}?)(?:\s+(?:at|with)\s+[A-Z]|$)",
+        r"(?:application|applied|applying)\s+for\s+(?:(?:the|our|a)\s+)?(?:(?:role|position)\s+(?:of|as)\s+)?([A-Z][^\n.;,]{3,90}?)(?=\s+(?:at|with)\s+[A-Z]|\s+(?:has\s+been|was)\s+(?:sent|submitted|received)\b|[.;,\n]|$)",
+        r"(?:application|applied|applying)\s+to\s+(?:(?:the|our|a)\s+)?(?:(?:role|position)\s+(?:of|as)\s+)?([A-Z][^\n.;,]{3,90}?)(?=\s+(?:at|with)\s+[A-Z]|$)",
         r"(?:відгук|заявк\w*)\s+(?:на\s+)?(?:ваканс\w*|посад\w*)\s*[:—-]?\s*([^\n.;,]{4,90})",
+        r"\b(?:the|our|this)\s+([A-Z][^.;,\n]{2,70}?)\s+(?:role|position|vacancy|opening)\s+(?:has\s+been|was|is)\s+(?:filled|withdrawn|closed|cancelled|canceled|put\s+on\s+hold|on\s+hold|paused)\b",
         r"your application was sent to [^\n]+\n+(?!your application was sent\b)([A-Z][^\n]{3,90})",
         r"(?:^|\n|\bInMail\s*[·|•:-]\s*)([A-Z][^\n@]{3,90}?)\s+@\s+[A-Z]",
+        r"^\s*Indeed\s+Application\s*:\s*([^\n]{4,90})",
     )
     for pattern in patterns:
         match = re.search(pattern, text, flags=re.IGNORECASE)

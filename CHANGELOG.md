@@ -38,6 +38,7 @@ Notable project changes are recorded here.
 
 ### Fixed
 
+- Expand `gmail_jira_sync.py` search queries, classifiers, and company/role extractors for Ukrainian individual-recruiter rejections (`"дякую за відгук"`, `"на жаль"` + experience/decision phrases), submitted assessments (`"Assessment submitted for <Company>"` / `"for the <Company> assessment"`), withdrawn/closed-role rejections (`"role has been withdrawn"`), `"your application for <Role> has been sent"` (IrishJobs), `"Application Submitted"` / `"submitting your application"` and pipe-delimited employer subjects (`KEYES | <Role> | Application Submitted`, Indeed Apply), and DOU `"Thank you for your application"` Promotions receipts (`tests/test_gmail_jira_sync.py`).
 - Capture DOU application confirmations from `dou.ua` even when Gmail marks them as Promotions or adds `List-Id` metadata, while keeping DOU Daily/newsletter messages ignored (`gmail_jira_sync.py`, `tests/test_gmail_jira_sync.py`).
 - Deduplicate requirements by `id` inside `normalize_source()` in `knowledge-base/build_graph.py` so duplicate entries within a single vacancy do not inflate `requiredCount` above `sourceCount`.
 - Correct prefilled Workday `Given Name(s)` and `Family Name` fields from the saved profile so stale name spellings are refreshed during contact autofill (`chrome-extension/universal-autofill.js`).
