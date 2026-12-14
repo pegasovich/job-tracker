@@ -5,27 +5,73 @@
   const PROCESSED_ATTR = "data-job-ai-attached";
 
   // Standard personal / contact fields that should NEVER receive AI generation buttons
-  const EXCLUDED_FIELD_KEYWORDS = [
+  const UNAMBIGUOUS_EXCLUDED_KEYWORDS = [
     "first name", "first_name", "firstname", "given name", "forename", "имя", "ім'я",
     "last name", "last_name", "lastname", "family name", "surname", "фамилия", "прізвище",
     "full name", "fullname", "полное имя", "фио",
     "email", "e-mail", "почта", "пошта",
     "phone", "mobile", "tel", "telephone", "телефон",
-    "resume", "cv", "резюме", "attach", "upload", "file",
-    "address", "city", "location", "country", "state", "postal", "zip", "город", "місто", "адрес",
-    "linkedin", "github", "portfolio", "website", "url", "link", "social",
+    "resume", "cv", "резюме", "attach", "upload",
+    "postal", "zip", "город", "місто", "адрес",
+    "linkedin", "github", "website", "social",
     "salary", "зарплата", "compensation",
-    "hear about", "how did you hear", "source", "referred", "referral"
+    "hear about", "how did you hear", "referred", "referral"
   ];
+
+  // Words like "address", "state", "location", "file", "source", or "link" are excluded
+  // for short personal/contact inputs, but allowed inside real screening questions.
+  const CONTEXTUAL_EXCLUDED_KEYWORDS = [
+    "address", "city", "location", "country", "state", "file", "portfolio", "url", "link", "source"
+  ];
+
+  const ESSAY_QUESTION_HINTS = /\b(?:describe|explain|experience|tell us|how\s+(?:do|did|have|would)|what\s+(?:tools?|frameworks?|experience|have)|which\s+(?:tools?|platforms?|automated)|why\s+(?:do|are|did|would)|please\s+(?:share|provide|detail|elaborate)|расскажите|опишите|какой\s+опыт|розкажіть|опишіть|який\s+досвід)\b/i;
+
+  function escapeRegex(value) {
+    return String(value || "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  }
+
+  function hasWholeKeyword(text, keyword) {
+    if (!text) return false;
+    const pattern = new RegExp(`(?<![\\p{L}\\p{N}_])${escapeRegex(keyword)}(?![\\p{L}\\p{N}_])`, "iu");
+    return pattern.test(text);
+  }
+
+  function isExcludedPersonalField(qContext, el) {
+    const qLower = (qContext || "").toLowerCase();
+    const idOrName = `${el?.name || ""} ${el?.id || ""}`.toLowerCase().replace(/[_-]+/g, " ");
+
+    if (
+      UNAMBIGUOUS_EXCLUDED_KEYWORDS.some(kw => hasWholeKeyword(qLower, kw) || hasWholeKeyword(idOrName, kw))
+    ) {
+      return true;
+    }
+
+    if (CONTEXTUAL_EXCLUDED_KEYWORDS.some(kw => hasWholeKeyword(idOrName, kw))) {
+      return true;
+    }
+
+    const qWords = qLower.trim().split(/\s+/).filter(Boolean).length;
+    if (
+      qWords <= 8 &&
+      !ESSAY_QUESTION_HINTS.test(qLower) &&
+      CONTEXTUAL_EXCLUDED_KEYWORDS.some(kw => hasWholeKeyword(qLower, kw))
+    ) {
+      return true;
+    }
+
+    return false;
+  }
 
   // Observe DOM for dynamic forms (SPA navigation, modal dialogs)
   let scanTimeout = null;
-  const observer = new MutationObserver(() => {
-    if (scanTimeout) clearTimeout(scanTimeout);
-    scanTimeout = setTimeout(scanAndInject, 300);
-  });
+  if (typeof MutationObserver !== "undefined" && typeof document !== "undefined" && (document.documentElement || document.body)) {
+    const observer = new MutationObserver(() => {
+      if (scanTimeout) clearTimeout(scanTimeout);
+      scanTimeout = setTimeout(scanAndInject, 300);
+    });
 
-  observer.observe(document.documentElement || document.body, { childList: true, subtree: true });
+    observer.observe(document.documentElement || document.body, { childList: true, subtree: true });
+  }
 
   // Djinni and ATS application forms can mount after the initial page load. Retry briefly
   // until fields are attached; the observer handles any later SPA or modal additions.
@@ -37,7 +83,9 @@
       setTimeout(scanUntilFieldsAreReady, 500);
     }
   }
-  scanUntilFieldsAreReady();
+  if (typeof document !== "undefined" && typeof window !== "undefined") {
+    scanUntilFieldsAreReady();
+  }
 
   function scanAndInject() {
     const fields = findApplicationFields();
@@ -160,6 +208,54 @@
     return results;
   }
 
+  function isExtensionUiNode(node) {
+    return Boolean(node?.classList?.contains("job-ai-container") || node?.classList?.contains("job-ai-form-banner"));
+  }
+
+  function isValidationErrorNode(node) {
+    if (!node) return false;
+    if (node.getAttribute?.("role") === "alert") return true;
+    const className = typeof node.className === "string" ? node.className : "";
+    return /(?:^|\s|[-_])error(?:$|[\s-_])/i.test(className);
+  }
+
+  function getCleanNodeText(node) {
+    if (!node) return "";
+    if (typeof node.cloneNode === "function" && node.querySelector?.(".job-ai-container, .job-ai-form-banner, [role='alert']")) {
+      const clone = node.cloneNode(true);
+      clone.querySelectorAll?.(".job-ai-container, .job-ai-form-banner, [role='alert'], .error, .field-error").forEach(n => n.remove());
+      return clone.innerText ?? clone.textContent ?? "";
+    }
+    return node.innerText ?? node.textContent ?? "";
+  }
+
+  function normalizeQuestionText(raw) {
+    return String(raw || "")
+      .replace(/\s+/g, " ")
+      .replace(/\s*\*+\s*$/g, "")
+      .trim();
+  }
+
+  function findSingleFieldWrapper(el) {
+    const wrapperSelector = ".field, .form-group, .form-field, .application-question, [class*='question'], [class*='field']";
+    let curr = el?.parentElement || null;
+    for (let depth = 0; depth < 4 && curr; depth++) {
+      const matchesWrapper = typeof curr.matches === "function" ? curr.matches(wrapperSelector) : false;
+      if (matchesWrapper) {
+        const controls = curr.querySelectorAll
+          ? curr.querySelectorAll('textarea, input:not([type="hidden"]):not([type="submit"]):not([type="button"]):not([type="reset"]), select, [contenteditable="true"]')
+          : [];
+        if (controls.length <= 1) {
+          return curr;
+        }
+        // Multi-field group wrapper reached; do not cross into sibling questions.
+        return null;
+      }
+      curr = curr.parentElement || null;
+    }
+    return null;
+  }
+
   /**
    * Extracts question or prompt text associated with an element
    */
@@ -168,40 +264,87 @@
 
     // 1. Native HTML labels
     if (el.labels && el.labels.length > 0) {
-      text = Array.from(el.labels).map(l => l.innerText).join(" ");
+      text = Array.from(el.labels).map(getCleanNodeText).filter(Boolean).join(" ");
     }
 
     // 2. Explicit label[for="id"]
-    if (!text && el.id) {
+    if (!text && el.id && typeof CSS !== "undefined" && CSS.escape) {
       const labelEl = document.querySelector(`label[for="${CSS.escape(el.id)}"]`);
-      if (labelEl) text = labelEl.innerText;
+      if (labelEl) text = getCleanNodeText(labelEl);
     }
 
-    // 3. Parent / wrapper label
+    // 3. aria-labelledby
     if (!text) {
-      const fieldWrapper = el.closest(".field, .form-group, .form-field, .application-question, [class*='question'], [class*='field']");
+      const labelledBy = el.getAttribute?.("aria-labelledby");
+      if (labelledBy) {
+        text = labelledBy
+          .split(/\s+/)
+          .map(id => getCleanNodeText(document.getElementById(id)))
+          .filter(Boolean)
+          .join(" ");
+      }
+    }
+
+    // 4. Single-field parent / wrapper label (ignoring multi-question containers & injected AI toolbars)
+    if (!text) {
+      const fieldWrapper = findSingleFieldWrapper(el);
       if (fieldWrapper) {
-        const labelEl = fieldWrapper.querySelector("label, .label, legend, h3, h4, strong");
-        if (labelEl && labelEl !== el) {
-          text = labelEl.innerText;
-        } else {
-          // Fallback to wrapper text before the input
-          text = fieldWrapper.innerText.substring(0, 300);
+        const labelCandidates = fieldWrapper.querySelectorAll("label, .label, legend, h3, h4, strong");
+        const validLabel = Array.from(labelCandidates).find(
+          candidate => candidate !== el && !candidate.closest?.(".job-ai-container, .job-ai-form-banner")
+        );
+        if (validLabel) {
+          text = getCleanNodeText(validLabel);
+          const descCandidates = fieldWrapper.querySelectorAll("p, .description, .field-description, [class*='description'], [class*='hint'], [class*='helper']");
+          const extraDesc = Array.from(descCandidates)
+            .filter(node => node !== validLabel && !node.closest?.(".job-ai-container, .job-ai-form-banner") && !isValidationErrorNode(node))
+            .map(getCleanNodeText)
+            .map(normalizeQuestionText)
+            .find(desc => desc && desc.length <= 350 && !text.includes(desc) && !/^this field is required/i.test(desc));
+          if (extraDesc) {
+            text = `${text} ${extraDesc}`;
+          }
+        } else if (typeof fieldWrapper.cloneNode === "function") {
+          const clone = fieldWrapper.cloneNode(true);
+          clone.querySelectorAll?.(
+            ".job-ai-container, .job-ai-form-banner, textarea, input, select, button, [role='alert'], .error, .field-error"
+          ).forEach(n => n.remove());
+          text = (clone.innerText ?? clone.textContent ?? "").substring(0, 400);
         }
       }
     }
 
-    // 4. Preceding sibling
-    if (!text && el.previousElementSibling) {
-      text = el.previousElementSibling.innerText || "";
-    }
-
-    // 5. Attributes (placeholder, aria-label)
+    // 5. Preceding sibling (skipping our injected AI container & error nodes)
     if (!text) {
-      text = el.getAttribute("aria-label") || el.getAttribute("placeholder") || el.name || "";
+      let sib = el.previousElementSibling;
+      while (sib && (isExtensionUiNode(sib) || isValidationErrorNode(sib))) {
+        sib = sib.previousElementSibling;
+      }
+      if (sib) {
+        text = getCleanNodeText(sib);
+      }
     }
 
-    return text.replace(/\s+/g, " ").trim();
+    // 6. aria-describedby (for helpful prompt text when no label was found)
+    if (!text) {
+      const describedBy = el.getAttribute?.("aria-describedby");
+      if (describedBy) {
+        text = describedBy
+          .split(/\s+/)
+          .map(id => document.getElementById(id))
+          .filter(node => node && !isValidationErrorNode(node))
+          .map(getCleanNodeText)
+          .filter(Boolean)
+          .join(" ");
+      }
+    }
+
+    // 7. Attributes (aria-label, placeholder, name)
+    if (!text) {
+      text = el.getAttribute?.("aria-label") || el.getAttribute?.("placeholder") || el.name || "";
+    }
+
+    return normalizeQuestionText(text);
   }
 
   /**
@@ -219,7 +362,7 @@
     }
 
     // Check blacklist first
-    if (EXCLUDED_FIELD_KEYWORDS.some(kw => combined.includes(kw))) {
+    if (isExcludedPersonalField(qContext, el)) {
       return "excluded_personal";
     }
 
@@ -271,6 +414,35 @@
     return null;
   }
 
+  function extractCleanContainerText(el) {
+    if (!el) return "";
+    if (typeof el.cloneNode !== "function") {
+      return (el.innerText ?? el.textContent ?? "").trim();
+    }
+    const clone = el.cloneNode(true);
+    clone.querySelectorAll?.(
+      "form, #application, #application_form, .application--form, .job-ai-container, .job-ai-form-banner, nav, header, footer, aside"
+    ).forEach(node => node.remove());
+    return (clone.innerText ?? clone.textContent ?? "").trim();
+  }
+
+  function extractGreenhouseCompany() {
+    const explicit = document.querySelector(".company-name, .job__company, [class*='company-name']")?.innerText?.trim();
+    if (explicit) return explicit;
+
+    const ogSite = document.querySelector('meta[property="og:site_name"]')?.getAttribute("content")?.trim();
+    if (ogSite && !/^greenhouse$/i.test(ogSite)) return ogSite;
+
+    const pageTitle = (document.title || "").replace(/\s*[|\-–—]\s*greenhouse\s*$/i, "").trim();
+    const atMatch = pageTitle.match(/\bat\s+([^|\-–—]+)$/i);
+    if (atMatch?.[1]) return atMatch[1].trim();
+
+    const pathMatch = (window.location?.pathname || "").match(/^\/([^/]+)\/jobs\//);
+    if (pathMatch?.[1]) return pathMatch[1].replace(/[-_]+/g, " ").trim();
+
+    return "";
+  }
+
   function extractJobDetails() {
     let title = "";
     let company = "";
@@ -279,10 +451,34 @@
     const hostname = window.location.hostname;
 
     if (hostname.includes("greenhouse.io")) {
-      title = document.querySelector(".app-title, h1.app-title, h1")?.innerText?.trim() || "";
-      company = document.querySelector(".company-name, [class*='company']")?.innerText?.trim() || "";
-      const descEl = document.querySelector("#content, .body, #job-post, [class*='description']");
-      description = descEl ? descEl.innerText.trim() : "";
+      title = document.querySelector(".job__title h1, .job__title, .app-title, h1.app-title, h1")?.innerText?.trim() || "";
+      company = extractGreenhouseCompany();
+      const candidateSelectors = [
+        ".job__description",
+        "#job-post .body",
+        "#content .body",
+        '[data-qa="job-description"]',
+        ".job-description",
+        "#job-post",
+        "#content"
+      ];
+      for (const selector of candidateSelectors) {
+        const text = extractCleanContainerText(document.querySelector(selector));
+        if (text.length >= 80) {
+          description = text;
+          break;
+        }
+        if (!description && text) description = text;
+      }
+      if (description.length < 80) {
+        const fallbackTexts = Array.from(document.querySelectorAll('[class*="description"], main, article'))
+          .map(extractCleanContainerText)
+          .filter(Boolean)
+          .sort((a, b) => b.length - a.length);
+        if (fallbackTexts[0] && fallbackTexts[0].length > description.length) {
+          description = fallbackTexts[0];
+        }
+      }
     } else if (hostname.includes("dou.ua")) {
       title = document.querySelector(".b-vacancy h1.g-h2, h1.g-h2, h1")?.innerText?.trim() || "";
       company = document.querySelector(".b-vacancy .info .l-n a, .company a")?.innerText?.trim() || "";
@@ -293,7 +489,7 @@
         const wrapperEl = document.querySelector(".b-vacancy");
         if (wrapperEl) {
           const clone = wrapperEl.cloneNode(true);
-          clone.querySelectorAll("form, .reply, #reply-form, #apply, .b-similar, .similar-vacancies").forEach(el => el.remove());
+          clone.querySelectorAll("form, .reply, #reply-form, #apply, .b-similar, .similar-vacancies, .job-ai-container, .job-ai-form-banner").forEach(el => el.remove());
           description = clone.innerText.trim();
         }
       }
@@ -309,13 +505,11 @@
       title = document.querySelector(".posting-headline h2, h1")?.innerText?.trim() || "";
       company = document.title.split("-")[0]?.trim() || "";
       const descEl = document.querySelector('[data-qa="job-description"], .posting-page .content, .section-wrapper');
-      description = descEl ? descEl.innerText.trim() : "";
+      description = descEl ? extractCleanContainerText(descEl) : "";
     } else {
       title = document.querySelector("h1")?.innerText?.trim() || document.title || "";
       const descEl = document.querySelector('[data-qa="job-description"], [class*="job-description"], [class*="vacancy"], main, article, #content') || document.body;
-      const clone = descEl.cloneNode(true);
-      clone.querySelectorAll("nav, header, footer, aside").forEach(el => el.remove());
-      description = clone.innerText.trim().substring(0, 6000);
+      description = extractCleanContainerText(descEl).substring(0, 6000);
     }
 
     return {
@@ -325,18 +519,39 @@
     };
   }
 
+  function setNativeControlValue(el, value) {
+    const prototype = el.tagName === "TEXTAREA"
+      ? (typeof HTMLTextAreaElement !== "undefined" ? HTMLTextAreaElement.prototype : null)
+      : (typeof HTMLInputElement !== "undefined" ? HTMLInputElement.prototype : null);
+    const setter = prototype ? Object.getOwnPropertyDescriptor(prototype, "value")?.set : null;
+    if (setter) setter.call(el, value);
+    else el.value = value;
+
+    const inputEvent = typeof InputEvent === "function"
+      ? new InputEvent("input", { bubbles: true, inputType: "insertText", data: value })
+      : new Event("input", { bubbles: true });
+    el.dispatchEvent(inputEvent);
+    el.dispatchEvent(new Event("change", { bubbles: true }));
+    el.dispatchEvent(new Event("blur", { bubbles: true }));
+  }
+
+  function readFieldText(field) {
+    if (field.inputEl) return field.inputEl.value || "";
+    if (field.editableEl) return field.editableEl.innerText || field.editableEl.textContent || "";
+    if (field.textarea) return field.textarea.value || "";
+    return "";
+  }
+
   function writeToField(field, text) {
     if (field.inputEl) {
-      field.inputEl.value = text;
-      field.inputEl.dispatchEvent(new Event("input", { bubbles: true }));
-      field.inputEl.dispatchEvent(new Event("change", { bubbles: true }));
+      setNativeControlValue(field.inputEl, text);
 
       // If it's a textarea, auto-expand
       if (field.inputEl.tagName === "TEXTAREA") {
         field.inputEl.dispatchEvent(new Event("autosize:update", { bubbles: true }));
-        field.inputEl.style.setProperty("min-height", "140px", "important");
-        const targetHeight = Math.min(Math.max(field.inputEl.scrollHeight + 20, 140), 500);
-        field.inputEl.style.setProperty("height", `${targetHeight}px`, "important");
+        field.inputEl.style?.setProperty("min-height", "140px", "important");
+        const targetHeight = Math.min(Math.max((field.inputEl.scrollHeight || 0) + 20, 140), 500);
+        field.inputEl.style?.setProperty("height", `${targetHeight}px`, "important");
       }
     }
 
@@ -353,9 +568,7 @@
       field.editableEl.dispatchEvent(new Event("focus", { bubbles: true }));
 
       if (field.textarea) {
-        field.textarea.value = text;
-        field.textarea.dispatchEvent(new Event("input", { bubbles: true }));
-        field.textarea.dispatchEvent(new Event("change", { bubbles: true }));
+        setNativeControlValue(field.textarea, text);
       }
     }
   }
@@ -446,9 +659,23 @@
       }
     });
 
+    let hasGenerated = false;
+
     btnGenerate.addEventListener("click", async () => {
       const details = extractJobDetails();
+      const latestQuestion = extractQuestionContext(field.anchor) || field.questionText;
+      if (latestQuestion) {
+        field.questionText = latestQuestion;
+        const pillEl = container.querySelector(".job-ai-question-pill");
+        if (pillEl) {
+          const shortQ = latestQuestion.length > 50 ? latestQuestion.substring(0, 47) + "..." : latestQuestion;
+          pillEl.title = latestQuestion;
+          pillEl.textContent = `❓ ${shortQ}`;
+        }
+      }
       const isPortfolioLinksQuestion = /\b(?:links?|repos?|repositories|repository|portfolio|work samples?)\b/i.test(field.questionText || "");
+      const isRegenerate = hasGenerated;
+      const previousAnswer = isRegenerate ? readFieldText(field).trim().slice(0, 1200) : "";
 
       btnGenerate.disabled = true;
       btnText.textContent = isCover ? "Генерирую отклик..." : isPortfolioLinksQuestion ? "Подбираю ссылки..." : "Генерирую ответ...";
@@ -466,7 +693,9 @@
             action: "generate_cover_letter",
             vacancyTitle: details.title,
             company: details.company,
-            vacancyText: details.description
+            vacancyText: details.description,
+            regenerate: isRegenerate,
+            previousAnswer
           });
         } else {
           response = await chrome.runtime.sendMessage({
@@ -474,12 +703,15 @@
             questionText: field.questionText,
             vacancyTitle: details.title,
             company: details.company,
-            vacancyText: details.description
+            vacancyText: details.description,
+            regenerate: isRegenerate,
+            previousAnswer
           });
         }
 
         if (response && response.success) {
           writeToField(field, response.text);
+          hasGenerated = true;
 
           statusEl.className = "job-ai-status success";
           statusEl.textContent = `✅ Готово! (${response.modelUsed || "Gemini"})`;
@@ -1035,5 +1267,15 @@
       .replace(/>/g, "&gt;")
       .replace(/"/g, "&quot;")
       .replace(/'/g, "&#39;");
+  }
+
+  if (typeof module !== "undefined" && module.exports) {
+    module.exports = {
+      isExcludedPersonalField,
+      extractQuestionContext,
+      classifyFieldType,
+      extractJobDetails,
+      writeToField
+    };
   }
 })();

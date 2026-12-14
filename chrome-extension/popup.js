@@ -188,10 +188,17 @@ document.addEventListener("DOMContentLoaded", async () => {
   if (stored.geminiApiKey) apiKeyInput.value = stored.geminiApiKey;
   userProfileArea.value = stored.userProfile || DEFAULT_PROFILE;
 
-  if (stored.geminiModel && ["gemini-2.0-flash", "gemini-2.0-flash-lite", "gemini-1.5-flash"].includes(stored.geminiModel)) {
+  const supportedModels = [
+    "gemini-2.5-flash",
+    "gemini-2.5-flash-lite",
+    "gemini-2.0-flash",
+    "gemini-2.0-flash-lite",
+    "gemini-1.5-flash"
+  ];
+  if (stored.geminiModel && supportedModels.includes(stored.geminiModel)) {
     geminiModelSelect.value = stored.geminiModel;
   } else {
-    geminiModelSelect.value = "gemini-2.0-flash";
+    geminiModelSelect.value = "gemini-2.5-flash";
   }
 
   if (stored.letterLanguage) letterLangSelect.value = stored.letterLanguage;

@@ -4,13 +4,16 @@ const assert = require("node:assert/strict");
 const {
   DEFAULT_RESUME_PROFILE,
   getAvailableModels,
+  getThinkingConfigForModel,
   callGeminiApi,
+  handleGenerateCoverLetter,
   handleAnswerScreeningQuestion,
   detectTextLanguage,
   buildCoverLetterPrompt,
   buildScreeningQuestionPrompt,
   asksForPersonalAutomationDetails,
   asksAboutTestingTools,
+  asksAboutEducation,
   isPortfolioLinksQuestion,
   extractCandidateLinks,
   buildPortfolioLinksAnswer,
@@ -215,5 +218,224 @@ test("Gemini API requests pass API key via x-goog-api-key header instead of URL 
     }
   } finally {
     global.fetch = originalFetch;
+  }
+});
+
+test("screening prompt enforces direct question answering, anti-hallucination, and regeneration variation", () => {
+  const prompt = buildScreeningQuestionPrompt({
+    questionText: "Which infrastructure-as-code tools and CI/CD platforms have you used? Please include your level of experience with Terraform.",
+    vacancyTitle: "Senior DevOps Engineer",
+    company: "Hoop Security",
+    vacancyText: "We run AWS, Terraform, Kubernetes, Docker, and GitHub Actions.",
+    userProfile: DEFAULT_RESUME_PROFILE,
+    language: "auto"
+  });
+
+  assert.equal(asksAboutEducation("Which infrastructure-as-code tools and CI/CD platforms have you used?"), false);
+  assert.equal(asksAboutEducation("What was your Bachelor's degree GPA?"), true);
+  assert.match(prompt, /QUESTION WRITTEN ABOVE THIS FIELD/);
+  assert.match(prompt, /NEVER begin with a generic career-timeline opener/);
+  assert.match(prompt, /NEVER copy tools or skills mentioned in <job> or <question>/);
+  assert.doesNotMatch(prompt, /ADDITIONAL CANDIDATE EDUCATION FACTS/);
+
+  const regenPrompt = buildScreeningQuestionPrompt({
+    questionText: "Please briefly describe your hands-on experience designing and operating AWS cloud infrastructure.",
+    vacancyTitle: "Senior DevOps Engineer",
+    company: "Hoop Security",
+    vacancyText: "AWS cloud infrastructure",
+    userProfile: DEFAULT_RESUME_PROFILE,
+    language: "auto",
+    regenerate: true,
+    previousAnswer: "Over my 10+ years in QA, I worked on cloud-hosted infrastructure."
+  });
+
+  assert.match(regenPrompt, /REGENERATION REQUEST/);
+  assert.match(regenPrompt, /<previous_draft>/);
+  assert.match(regenPrompt, /Over my 10\+ years in QA/);
+});
+
+test("getAvailableModels filters non-text models and prioritizes modern flash models", async () => {
+  const originalFetch = global.fetch;
+  global.fetch = async () => ({
+    ok: true,
+    json: async () => ({
+      models: [
+        { name: "models/gemini-2.0-flash-exp-image-generation", supportedGenerationMethods: ["generateContent"] },
+        { name: "models/gemini-2.5-flash-preview-tts", supportedGenerationMethods: ["generateContent"] },
+        { name: "models/gemma-3-27b-it", supportedGenerationMethods: ["generateContent"] },
+        { name: "models/gemini-flash-latest", supportedGenerationMethods: ["generateContent"] },
+        { name: "models/gemini-2.0-flash", supportedGenerationMethods: ["generateContent"] },
+        { name: "models/gemini-2.5-flash", supportedGenerationMethods: ["generateContent"] }
+      ]
+    })
+  });
+
+  try {
+    const models = await getAvailableModels("models-filter-key-99999");
+    assert.deepEqual(models, ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-flash-latest"]);
+    assert.deepEqual(getThinkingConfigForModel("gemini-2.5-flash"), { thinkingBudget: 0 });
+    assert.deepEqual(getThinkingConfigForModel("gemini-3-flash-preview"), { thinkingLevel: "minimal" });
+    assert.equal(getThinkingConfigForModel("gemini-flash-latest"), null);
+    assert.equal(getThinkingConfigForModel("gemini-2.0-flash"), null);
+  } finally {
+    global.fetch = originalFetch;
+  }
+});
+
+test("callGeminiApi uses generous output budget, higher regen temperature, and falls back on MAX_TOKENS", async () => {
+  const originalFetch = global.fetch;
+  const originalChrome = global.chrome;
+  const requests = [];
+
+  global.chrome = {
+    storage: {
+      sync: {
+        get: async () => ({
+          geminiApiKey: "fallback-test-key-12345",
+          userProfile: DEFAULT_RESUME_PROFILE,
+          geminiModel: "gemini-flash-latest"
+        })
+      }
+    }
+  };
+
+  global.fetch = async (url, options = {}) => {
+    const target = String(url);
+    if (target.includes("/models?")) {
+      return { ok: true, json: async () => ({ models: [] }) };
+    }
+    if (target.endsWith("/models")) {
+      return {
+        ok: true,
+        json: async () => ({
+          models: [
+            { name: "models/gemini-flash-latest", supportedGenerationMethods: ["generateContent"] },
+            { name: "models/gemini-2.5-flash", supportedGenerationMethods: ["generateContent"] }
+          ]
+        })
+      };
+    }
+
+    const body = JSON.parse(options.body);
+    requests.push({ url: target, body });
+
+    if (target.includes("gemini-flash-latest")) {
+      return {
+        ok: true,
+        json: async () => ({
+          candidates: [
+            {
+              finishReason: "MAX_TOKENS",
+              content: { parts: [{ text: "Throughout my career across enterprise environments," }] }
+            }
+          ]
+        })
+      };
+    }
+
+    return {
+      ok: true,
+      json: async () => ({
+        candidates: [
+          {
+            finishReason: "STOP",
+            content: { parts: [{ text: "I do not have direct production Terraform experience; my CI/CD work uses GitHub Actions and Azure DevOps." }] }
+          }
+        ]
+      })
+    };
+  };
+
+  try {
+    const result = await handleAnswerScreeningQuestion({
+      questionText: "Which infrastructure-as-code tools and CI/CD platforms have you used? Please include your level of experience with Terraform.",
+      vacancyTitle: "DevOps Engineer",
+      company: "Hoop Security",
+      vacancyText: "Terraform and AWS",
+      regenerate: true,
+      previousAnswer: "Old draft"
+    });
+
+    assert.equal(result.success, true);
+    assert.equal(result.modelUsed, "gemini-2.5-flash");
+    assert.match(result.text, /GitHub Actions and Azure DevOps/);
+    assert.equal(requests.length, 2);
+    assert.equal(requests[0].body.generationConfig.maxOutputTokens, 4096);
+    assert.equal(requests[0].body.generationConfig.temperature, 0.85);
+    assert.equal(requests[0].body.generationConfig.thinkingConfig, undefined);
+    assert.deepEqual(requests[1].body.generationConfig.thinkingConfig, { thinkingBudget: 0 });
+  } finally {
+    global.fetch = originalFetch;
+    if (originalChrome === undefined) delete global.chrome;
+    else global.chrome = originalChrome;
+  }
+});
+
+test("callGeminiApi retries without thinkingConfig on HTTP 400 and handleGenerateCoverLetter supports regeneration", async () => {
+  const originalFetch = global.fetch;
+  const originalChrome = global.chrome;
+  const bodies = [];
+
+  global.chrome = {
+    storage: {
+      sync: {
+        get: async () => ({
+          geminiApiKey: "retry-thinking-key-12345",
+          userProfile: DEFAULT_RESUME_PROFILE,
+          geminiModel: "gemini-2.5-flash"
+        })
+      }
+    }
+  };
+
+  global.fetch = async (url, options = {}) => {
+    if (String(url).endsWith("/models")) {
+      return {
+        ok: true,
+        json: async () => ({
+          models: [{ name: "models/gemini-2.5-flash", supportedGenerationMethods: ["generateContent"] }]
+        })
+      };
+    }
+
+    const body = JSON.parse(options.body);
+    bodies.push(body);
+    if (body.generationConfig.thinkingConfig) {
+      return {
+        ok: false,
+        status: 400,
+        statusText: "Bad Request",
+        json: async () => ({ error: { message: "Unknown name \"thinkingConfig\" at 'generation_config'" } })
+      };
+    }
+
+    return {
+      ok: true,
+      json: async () => ({
+        candidates: [{ finishReason: "STOP", content: { parts: [{ text: "Fresh cover letter variation." }] } }]
+      })
+    };
+  };
+
+  try {
+    const result = await handleGenerateCoverLetter({
+      vacancyTitle: "QA Automation Engineer",
+      company: "Hoop Security",
+      vacancyText: "Python, PyTest, CI/CD",
+      regenerate: true,
+      previousAnswer: "Previous cover letter draft"
+    });
+
+    assert.equal(result.success, true);
+    assert.equal(result.text, "Fresh cover letter variation.");
+    assert.equal(bodies.length, 2);
+    assert.deepEqual(bodies[0].generationConfig.thinkingConfig, { thinkingBudget: 0 });
+    assert.equal(bodies[1].generationConfig.thinkingConfig, undefined);
+    assert.equal(bodies[1].generationConfig.temperature, 0.85);
+    assert.match(bodies[1].contents[0].parts[0].text, /<previous_draft>\s*Previous cover letter draft/);
+  } finally {
+    global.fetch = originalFetch;
+    if (originalChrome === undefined) delete global.chrome;
+    else global.chrome = originalChrome;
   }
 });
