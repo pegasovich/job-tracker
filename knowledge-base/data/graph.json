@@ -1,9 +1,9 @@
 {
   "meta": {
-    "generatedAt": "2026-12-17",
-    "vacancyCount": 90,
+    "generatedAt": "2026-12-19",
+    "vacancyCount": 91,
     "requirementCount": 232,
-    "coverageNote": "Auto-sync on 2026-12-17: reviewed 211 cards in Jira project JA; QA candidates: 111; covered in graph: 89 of 111 QA cards (90 unique vacancies and 98 Jira cards total; with requirements: 85; unlinked: 22)."
+    "coverageNote": "Auto-sync on 2026-12-19: reviewed 215 cards in Jira project JA; QA candidates: 113; covered in graph: 90 of 113 QA cards (91 unique vacancies and 99 Jira cards total; with requirements: 86; unlinked: 23)."
   },
   "sources": [
     {
@@ -13696,6 +13696,88 @@
           "description": ""
         }
       ]
+    },
+    {
+      "id": "ideasoft-ja247",
+      "jiraKey": "JA-247",
+      "jiraUrl": "https://pegasovich.atlassian.net/browse/JA-247",
+      "jiraRefs": [
+        {
+          "key": "JA-247",
+          "url": "https://pegasovich.atlassian.net/browse/JA-247"
+        }
+      ],
+      "company": "Ideasoft",
+      "title": "QA Automation Engineer (Backend)",
+      "url": "https://www.arbeitnow.com/jobs/companies/ideasoft/remote-qa-automation-engineer-backend-330912",
+      "sourceLinks": [
+        {
+          "url": "https://www.arbeitnow.com/jobs/companies/ideasoft/remote-qa-automation-engineer-backend-330912",
+          "label": "Arbeitnow"
+        }
+      ],
+      "dedupeKey": "",
+      "location": "Remote (Remote)",
+      "roleType": "QA Automation",
+      "sourceType": "Arbeitnow",
+      "requirements": [
+        {
+          "id": "test_automation",
+          "name": "Test Automation",
+          "category": "automation",
+          "level": "mentioned",
+          "evidence": "What you’ll do Design, develop, and maintain automated tests for REST APIs and backend services.",
+          "description": ""
+        },
+        {
+          "id": "rest",
+          "name": "REST API",
+          "category": "api_data",
+          "level": "mentioned",
+          "evidence": "What you’ll do Design, develop, and maintain automated tests for REST APIs and backend services.",
+          "description": ""
+        },
+        {
+          "id": "test_design",
+          "name": "Test Design & Scenarios",
+          "category": "testing",
+          "level": "mentioned",
+          "evidence": "Translate tickets, API definitions, and test cases into reliable, maintainable automated scenarios.",
+          "description": ""
+        },
+        {
+          "id": "automation_frameworks",
+          "name": "Automation Frameworks",
+          "category": "automation",
+          "level": "mentioned",
+          "evidence": "Maintain and improve the test framework, including shared utilities, test data, environment-specific configuration, and test suites.",
+          "description": ""
+        },
+        {
+          "id": "test_data",
+          "name": "Test Data Management",
+          "category": "api_data",
+          "level": "mentioned",
+          "evidence": "Maintain and improve the test framework, including shared utilities, test data, environment-specific configuration, and test suites.",
+          "description": ""
+        },
+        {
+          "id": "ci_cd",
+          "name": "CI/CD",
+          "category": "delivery",
+          "level": "mentioned",
+          "evidence": "Integrate and run automated tests in CI/CD pipelines.",
+          "description": ""
+        },
+        {
+          "id": "defect_management",
+          "name": "Defect Management & Triage",
+          "category": "testing",
+          "level": "mentioned",
+          "evidence": "Report clear, reproducible bugs and follow them through",
+          "description": ""
+        }
+      ]
     }
   ],
   "skills": [
@@ -13974,12 +14056,18 @@
           "jiraKey": "JA-217",
           "level": "mentioned",
           "evidence": "Our service portfolio includes manual testing and test automation services for web, desktop, mobile, and cloud applications."
+        },
+        {
+          "id": "ideasoft-ja247",
+          "jiraKey": "JA-247",
+          "level": "mentioned",
+          "evidence": "What you’ll do Design, develop, and maintain automated tests for REST APIs and backend services."
         }
       ],
-      "sourceCount": 45,
+      "sourceCount": 46,
       "requiredCount": 40,
       "preferredCount": 1,
-      "mentionedCount": 4
+      "mentionedCount": 5
     },
     {
       "id": "api_testing",
@@ -14760,12 +14848,18 @@
           "jiraKey": "JA-217",
           "level": "mentioned",
           "evidence": "Have practical experience configuring and using CI/CD tools"
+        },
+        {
+          "id": "ideasoft-ja247",
+          "jiraKey": "JA-247",
+          "level": "mentioned",
+          "evidence": "Integrate and run automated tests in CI/CD pipelines."
         }
       ],
-      "sourceCount": 39,
+      "sourceCount": 40,
       "requiredCount": 33,
       "preferredCount": 3,
-      "mentionedCount": 4
+      "mentionedCount": 5
     },
     {
       "id": "regression_testing",
@@ -15590,6 +15684,348 @@
       "mentionedCount": 16
     },
     {
+      "id": "test_design",
+      "name": "Test Design & Scenarios",
+      "category": "testing",
+      "description": "",
+      "sources": [
+        {
+          "id": "gr8-tech-ja182",
+          "jiraKey": "JA-182",
+          "level": "required",
+          "evidence": "Must create and maintain detailed test cases and scenarios."
+        },
+        {
+          "id": "intec-ja110",
+          "jiraKey": "JA-110",
+          "level": "required",
+          "evidence": "Must convert existing manual regression cases into automation."
+        },
+        {
+          "id": "hbsuk-ja167",
+          "jiraKey": "JA-167",
+          "level": "required",
+          "evidence": "Scripts must cover acceptance criteria, edge cases, and preconditions."
+        },
+        {
+          "id": "dripify-ja96",
+          "jiraKey": "JA-96",
+          "level": "required",
+          "evidence": "Boundary values, equivalence classes, decision tables, and pairwise are specified."
+        },
+        {
+          "id": "dun-bradstreet-quality-assurance-4476196133",
+          "jiraKey": "JA-160",
+          "level": "required",
+          "evidence": "Listed in the posting as required: Test Design & Scenarios."
+        },
+        {
+          "id": "covalen-test-automation-4477678958",
+          "jiraKey": "JA-151",
+          "level": "required",
+          "evidence": "Listed in the posting as required: Test Design & Scenarios."
+        },
+        {
+          "id": "q1-technologies-ai-payments-4484695174",
+          "jiraKey": "JA-207",
+          "level": "required",
+          "evidence": "Listed in the posting as required: Test Design & Scenarios."
+        },
+        {
+          "id": "dream-play-qa-engineer-859712",
+          "jiraKey": "JA-50",
+          "level": "required",
+          "evidence": "Listed in the posting as required: Test Design & Scenarios."
+        },
+        {
+          "id": "aimprosoft-manual-qa-381082",
+          "jiraKey": "JA-46",
+          "level": "required",
+          "evidence": "Listed in the posting as required: Test Design & Scenarios."
+        },
+        {
+          "id": "patrianna-middle-automation-qa-380586",
+          "jiraKey": "JA-23",
+          "level": "mentioned",
+          "evidence": "Review requirements and manual test cases, and turn them into reliable automated tests;"
+        },
+        {
+          "id": "llinformatics-qa-automation-justjoin",
+          "jiraKey": "JA-16",
+          "level": "mentioned",
+          "evidence": "Use AI coding assistants (e.g., Claude Code, Cursor, GitHub Copilot) as a regular part of the workflow to generate and refactor test code, analyze failures, and derive test cases from requirements."
+        },
+        {
+          "id": "iconic21-manual-qa-380921",
+          "jiraKey": "JA-15",
+          "level": "required",
+          "evidence": "Listed in the posting as required: Test Design & Scenarios."
+        },
+        {
+          "id": "global-app-testing-4491602151",
+          "jiraKey": "JA-12",
+          "level": "mentioned",
+          "evidence": "Mentioned in the posting: Test Design & Scenarios."
+        },
+        {
+          "id": "patrianna-ai-native-qa-381205",
+          "jiraKey": "JA-1",
+          "level": "required",
+          "evidence": "Listed in the posting as required: Test Design & Scenarios."
+        },
+        {
+          "id": "zeely-senior-manual-qa-339880",
+          "jiraKey": "JA-92",
+          "level": "required",
+          "evidence": "Listed in the posting as required: Test Design & Scenarios."
+        },
+        {
+          "id": "treat-ja157",
+          "jiraKey": "JA-157",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "innovecs-ja121",
+          "jiraKey": "JA-121",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "engenious-ja114",
+          "jiraKey": "JA-114",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "technohana-salesforce-ja113",
+          "jiraKey": "JA-113",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "compustaff-ja63",
+          "jiraKey": "JA-63",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "glorium-ja49",
+          "jiraKey": "JA-49",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "sdg-mobile-ja35",
+          "jiraKey": "JA-35",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "sdg-web-ja33",
+          "jiraKey": "JA-33",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "progress-ja31",
+          "jiraKey": "JA-31",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "most-ja24",
+          "jiraKey": "JA-24",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "morgan-qa-ja3",
+          "jiraKey": "JA-3",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "ideasoft-ja247",
+          "jiraKey": "JA-247",
+          "level": "mentioned",
+          "evidence": "Translate tickets, API definitions, and test cases into reliable, maintainable automated scenarios."
+        }
+      ],
+      "sourceCount": 27,
+      "requiredCount": 23,
+      "preferredCount": 0,
+      "mentionedCount": 4
+    },
+    {
+      "id": "defect_management",
+      "name": "Defect Management & Triage",
+      "category": "testing",
+      "description": "",
+      "sources": [
+        {
+          "id": "gr8-tech-ja182",
+          "jiraKey": "JA-182",
+          "level": "required",
+          "evidence": "Must identify, document, prioritize, and track defects."
+        },
+        {
+          "id": "intec-ja110",
+          "jiraKey": "JA-110",
+          "level": "required",
+          "evidence": "Must identify and investigate defects alongside development teams."
+        },
+        {
+          "id": "hbsuk-ja167",
+          "jiraKey": "JA-167",
+          "level": "required",
+          "evidence": "Must log bugs with detailed reproduction steps."
+        },
+        {
+          "id": "dun-bradstreet-quality-assurance-4476196133",
+          "jiraKey": "JA-160",
+          "level": "required",
+          "evidence": "Listed in the posting as required: Defects & bug reproduction."
+        },
+        {
+          "id": "q1-technologies-ai-payments-4484695174",
+          "jiraKey": "JA-207",
+          "level": "required",
+          "evidence": "Listed in the posting as required: Defects & bug reproduction."
+        },
+        {
+          "id": "excelgens-axiomsl-qa-lead-4484644813",
+          "jiraKey": "JA-98",
+          "level": "required",
+          "evidence": "Listed in the posting as required: Defects & bug reproduction."
+        },
+        {
+          "id": "dream-play-qa-engineer-859712",
+          "jiraKey": "JA-50",
+          "level": "required",
+          "evidence": "Listed in the posting as required: Defects & bug reproduction."
+        },
+        {
+          "id": "aimprosoft-manual-qa-381082",
+          "jiraKey": "JA-46",
+          "level": "required",
+          "evidence": "Listed in the posting as required: Defects & bug reproduction."
+        },
+        {
+          "id": "turnitin-sqe1-4467226931",
+          "jiraKey": "JA-39",
+          "level": "required",
+          "evidence": "Listed in the posting as required: Defects & bug reproduction."
+        },
+        {
+          "id": "iconic21-manual-qa-380921",
+          "jiraKey": "JA-15",
+          "level": "required",
+          "evidence": "Listed in the posting as required: Defects & bug reproduction."
+        },
+        {
+          "id": "oxford-global-automation-tester-4493660186",
+          "jiraKey": "JA-13",
+          "level": "required",
+          "evidence": "Listed in the posting as required: Defects & bug reproduction."
+        },
+        {
+          "id": "global-app-testing-4491602151",
+          "jiraKey": "JA-12",
+          "level": "required",
+          "evidence": "Listed in the posting as required: Defects & bug reproduction."
+        },
+        {
+          "id": "vexcash-quality-assurance-manager-236265",
+          "jiraKey": "JA-8",
+          "level": "required",
+          "evidence": "Listed in the posting as required: Defects & bug reproduction."
+        },
+        {
+          "id": "zeely-senior-manual-qa-339880",
+          "jiraKey": "JA-92",
+          "level": "required",
+          "evidence": "Listed in the posting as required: Defects & bug reproduction."
+        },
+        {
+          "id": "treat-ja157",
+          "jiraKey": "JA-157",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "zyte-ja122",
+          "jiraKey": "JA-122",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "padsplit-ja141-ja32",
+          "jiraKey": "JA-141",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "technohana-salesforce-ja113",
+          "jiraKey": "JA-113",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "forte-ja111",
+          "jiraKey": "JA-111",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "quest-ja47",
+          "jiraKey": "JA-47",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "influ2-ja37",
+          "jiraKey": "JA-37",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "mckesson-ja18",
+          "jiraKey": "JA-18",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "intec-salesforce-ja119",
+          "jiraKey": "JA-119",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "progress-ja31",
+          "jiraKey": "JA-31",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "sii-ja19",
+          "jiraKey": "JA-19",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "ideasoft-ja247",
+          "jiraKey": "JA-247",
+          "level": "mentioned",
+          "evidence": "Report clear, reproducible bugs and follow them through"
+        }
+      ],
+      "sourceCount": 26,
+      "requiredCount": 25,
+      "preferredCount": 0,
+      "mentionedCount": 1
+    },
+    {
       "id": "sql",
       "name": "SQL",
       "category": "api_data",
@@ -15758,336 +16194,6 @@
       "mentionedCount": 2
     },
     {
-      "id": "test_design",
-      "name": "Test Design & Scenarios",
-      "category": "testing",
-      "description": "",
-      "sources": [
-        {
-          "id": "gr8-tech-ja182",
-          "jiraKey": "JA-182",
-          "level": "required",
-          "evidence": "Must create and maintain detailed test cases and scenarios."
-        },
-        {
-          "id": "intec-ja110",
-          "jiraKey": "JA-110",
-          "level": "required",
-          "evidence": "Must convert existing manual regression cases into automation."
-        },
-        {
-          "id": "hbsuk-ja167",
-          "jiraKey": "JA-167",
-          "level": "required",
-          "evidence": "Scripts must cover acceptance criteria, edge cases, and preconditions."
-        },
-        {
-          "id": "dripify-ja96",
-          "jiraKey": "JA-96",
-          "level": "required",
-          "evidence": "Boundary values, equivalence classes, decision tables, and pairwise are specified."
-        },
-        {
-          "id": "dun-bradstreet-quality-assurance-4476196133",
-          "jiraKey": "JA-160",
-          "level": "required",
-          "evidence": "Listed in the posting as required: Test Design & Scenarios."
-        },
-        {
-          "id": "covalen-test-automation-4477678958",
-          "jiraKey": "JA-151",
-          "level": "required",
-          "evidence": "Listed in the posting as required: Test Design & Scenarios."
-        },
-        {
-          "id": "q1-technologies-ai-payments-4484695174",
-          "jiraKey": "JA-207",
-          "level": "required",
-          "evidence": "Listed in the posting as required: Test Design & Scenarios."
-        },
-        {
-          "id": "dream-play-qa-engineer-859712",
-          "jiraKey": "JA-50",
-          "level": "required",
-          "evidence": "Listed in the posting as required: Test Design & Scenarios."
-        },
-        {
-          "id": "aimprosoft-manual-qa-381082",
-          "jiraKey": "JA-46",
-          "level": "required",
-          "evidence": "Listed in the posting as required: Test Design & Scenarios."
-        },
-        {
-          "id": "patrianna-middle-automation-qa-380586",
-          "jiraKey": "JA-23",
-          "level": "mentioned",
-          "evidence": "Review requirements and manual test cases, and turn them into reliable automated tests;"
-        },
-        {
-          "id": "llinformatics-qa-automation-justjoin",
-          "jiraKey": "JA-16",
-          "level": "mentioned",
-          "evidence": "Use AI coding assistants (e.g., Claude Code, Cursor, GitHub Copilot) as a regular part of the workflow to generate and refactor test code, analyze failures, and derive test cases from requirements."
-        },
-        {
-          "id": "iconic21-manual-qa-380921",
-          "jiraKey": "JA-15",
-          "level": "required",
-          "evidence": "Listed in the posting as required: Test Design & Scenarios."
-        },
-        {
-          "id": "global-app-testing-4491602151",
-          "jiraKey": "JA-12",
-          "level": "mentioned",
-          "evidence": "Mentioned in the posting: Test Design & Scenarios."
-        },
-        {
-          "id": "patrianna-ai-native-qa-381205",
-          "jiraKey": "JA-1",
-          "level": "required",
-          "evidence": "Listed in the posting as required: Test Design & Scenarios."
-        },
-        {
-          "id": "zeely-senior-manual-qa-339880",
-          "jiraKey": "JA-92",
-          "level": "required",
-          "evidence": "Listed in the posting as required: Test Design & Scenarios."
-        },
-        {
-          "id": "treat-ja157",
-          "jiraKey": "JA-157",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        },
-        {
-          "id": "innovecs-ja121",
-          "jiraKey": "JA-121",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        },
-        {
-          "id": "engenious-ja114",
-          "jiraKey": "JA-114",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        },
-        {
-          "id": "technohana-salesforce-ja113",
-          "jiraKey": "JA-113",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        },
-        {
-          "id": "compustaff-ja63",
-          "jiraKey": "JA-63",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        },
-        {
-          "id": "glorium-ja49",
-          "jiraKey": "JA-49",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        },
-        {
-          "id": "sdg-mobile-ja35",
-          "jiraKey": "JA-35",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        },
-        {
-          "id": "sdg-web-ja33",
-          "jiraKey": "JA-33",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        },
-        {
-          "id": "progress-ja31",
-          "jiraKey": "JA-31",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        },
-        {
-          "id": "most-ja24",
-          "jiraKey": "JA-24",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        },
-        {
-          "id": "morgan-qa-ja3",
-          "jiraKey": "JA-3",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        }
-      ],
-      "sourceCount": 26,
-      "requiredCount": 23,
-      "preferredCount": 0,
-      "mentionedCount": 3
-    },
-    {
-      "id": "defect_management",
-      "name": "Defect Management & Triage",
-      "category": "testing",
-      "description": "",
-      "sources": [
-        {
-          "id": "gr8-tech-ja182",
-          "jiraKey": "JA-182",
-          "level": "required",
-          "evidence": "Must identify, document, prioritize, and track defects."
-        },
-        {
-          "id": "intec-ja110",
-          "jiraKey": "JA-110",
-          "level": "required",
-          "evidence": "Must identify and investigate defects alongside development teams."
-        },
-        {
-          "id": "hbsuk-ja167",
-          "jiraKey": "JA-167",
-          "level": "required",
-          "evidence": "Must log bugs with detailed reproduction steps."
-        },
-        {
-          "id": "dun-bradstreet-quality-assurance-4476196133",
-          "jiraKey": "JA-160",
-          "level": "required",
-          "evidence": "Listed in the posting as required: Defects & bug reproduction."
-        },
-        {
-          "id": "q1-technologies-ai-payments-4484695174",
-          "jiraKey": "JA-207",
-          "level": "required",
-          "evidence": "Listed in the posting as required: Defects & bug reproduction."
-        },
-        {
-          "id": "excelgens-axiomsl-qa-lead-4484644813",
-          "jiraKey": "JA-98",
-          "level": "required",
-          "evidence": "Listed in the posting as required: Defects & bug reproduction."
-        },
-        {
-          "id": "dream-play-qa-engineer-859712",
-          "jiraKey": "JA-50",
-          "level": "required",
-          "evidence": "Listed in the posting as required: Defects & bug reproduction."
-        },
-        {
-          "id": "aimprosoft-manual-qa-381082",
-          "jiraKey": "JA-46",
-          "level": "required",
-          "evidence": "Listed in the posting as required: Defects & bug reproduction."
-        },
-        {
-          "id": "turnitin-sqe1-4467226931",
-          "jiraKey": "JA-39",
-          "level": "required",
-          "evidence": "Listed in the posting as required: Defects & bug reproduction."
-        },
-        {
-          "id": "iconic21-manual-qa-380921",
-          "jiraKey": "JA-15",
-          "level": "required",
-          "evidence": "Listed in the posting as required: Defects & bug reproduction."
-        },
-        {
-          "id": "oxford-global-automation-tester-4493660186",
-          "jiraKey": "JA-13",
-          "level": "required",
-          "evidence": "Listed in the posting as required: Defects & bug reproduction."
-        },
-        {
-          "id": "global-app-testing-4491602151",
-          "jiraKey": "JA-12",
-          "level": "required",
-          "evidence": "Listed in the posting as required: Defects & bug reproduction."
-        },
-        {
-          "id": "vexcash-quality-assurance-manager-236265",
-          "jiraKey": "JA-8",
-          "level": "required",
-          "evidence": "Listed in the posting as required: Defects & bug reproduction."
-        },
-        {
-          "id": "zeely-senior-manual-qa-339880",
-          "jiraKey": "JA-92",
-          "level": "required",
-          "evidence": "Listed in the posting as required: Defects & bug reproduction."
-        },
-        {
-          "id": "treat-ja157",
-          "jiraKey": "JA-157",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        },
-        {
-          "id": "zyte-ja122",
-          "jiraKey": "JA-122",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        },
-        {
-          "id": "padsplit-ja141-ja32",
-          "jiraKey": "JA-141",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        },
-        {
-          "id": "technohana-salesforce-ja113",
-          "jiraKey": "JA-113",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        },
-        {
-          "id": "forte-ja111",
-          "jiraKey": "JA-111",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        },
-        {
-          "id": "quest-ja47",
-          "jiraKey": "JA-47",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        },
-        {
-          "id": "influ2-ja37",
-          "jiraKey": "JA-37",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        },
-        {
-          "id": "mckesson-ja18",
-          "jiraKey": "JA-18",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        },
-        {
-          "id": "intec-salesforce-ja119",
-          "jiraKey": "JA-119",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        },
-        {
-          "id": "progress-ja31",
-          "jiraKey": "JA-31",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        },
-        {
-          "id": "sii-ja19",
-          "jiraKey": "JA-19",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        }
-      ],
-      "sourceCount": 25,
-      "requiredCount": 25,
-      "preferredCount": 0,
-      "mentionedCount": 0
-    },
-    {
       "id": "integration_testing",
       "name": "Integration Testing",
       "category": "testing",
@@ -16250,6 +16356,162 @@
       "mentionedCount": 0
     },
     {
+      "id": "automation_frameworks",
+      "name": "Automation Frameworks",
+      "category": "automation",
+      "description": "",
+      "sources": [
+        {
+          "id": "gr8-tech-ja182",
+          "jiraKey": "JA-182",
+          "level": "preferred",
+          "evidence": "Basic knowledge of automation and scripting is listed as an advantage."
+        },
+        {
+          "id": "intec-ja110",
+          "jiraKey": "JA-110",
+          "level": "required",
+          "evidence": "Requires experience designing and maintaining test frameworks."
+        },
+        {
+          "id": "twenty8-ja166",
+          "jiraKey": "JA-166",
+          "level": "required",
+          "evidence": "Requires hands-on experience with Selenium WebDriver, Cypress, RestAssured, or similar."
+        },
+        {
+          "id": "mphasis-ja163",
+          "jiraKey": "JA-163",
+          "level": "required",
+          "evidence": "Must design and implement standard automation approaches."
+        },
+        {
+          "id": "covalen-test-automation-4477678958",
+          "jiraKey": "JA-151",
+          "level": "required",
+          "evidence": "Listed in the posting as required: Automation frameworks."
+        },
+        {
+          "id": "druva-senior-staff-qa-4434133679",
+          "jiraKey": "JA-97",
+          "level": "required",
+          "evidence": "Listed in the posting as required: Automation frameworks."
+        },
+        {
+          "id": "sii-ukraine-test-automation-js-849024",
+          "jiraKey": "JA-42",
+          "level": "required",
+          "evidence": "Improve and extend the existing automation framework"
+        },
+        {
+          "id": "patrianna-middle-automation-qa-380586",
+          "jiraKey": "JA-23",
+          "level": "mentioned",
+          "evidence": "Maintain and extend automation frameworks, including mobile, while supporting backend test coverage;"
+        },
+        {
+          "id": "llinformatics-qa-automation-justjoin",
+          "jiraKey": "JA-16",
+          "level": "required",
+          "evidence": "Experience designing, developing, and maintaining automated test frameworks."
+        },
+        {
+          "id": "vexcash-quality-assurance-manager-236265",
+          "jiraKey": "JA-8",
+          "level": "required",
+          "evidence": "Listed in the posting as required: Automation frameworks."
+        },
+        {
+          "id": "adaptiq-networking-qa-automation-856181",
+          "jiraKey": "JA-6",
+          "level": "required",
+          "evidence": "Listed in the posting as required: Automation frameworks."
+        },
+        {
+          "id": "it-search-ja142",
+          "jiraKey": "JA-142",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "zyte-ja122",
+          "jiraKey": "JA-122",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "upgrade-ja120",
+          "jiraKey": "JA-120",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "fruition-ja139",
+          "jiraKey": "JA-139",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "technohana-uft-ja112",
+          "jiraKey": "JA-112",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "forte-ja111",
+          "jiraKey": "JA-111",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "inscale-ja118",
+          "jiraKey": "JA-118",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "intec-salesforce-ja119",
+          "jiraKey": "JA-119",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "morgan-sdet-ja4",
+          "jiraKey": "JA-4",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "ruegilt-ja2",
+          "jiraKey": "JA-2",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "siriusxm-4279882930",
+          "jiraKey": "JA-195",
+          "level": "required",
+          "evidence": "Software Engineer III - Test Framework"
+        },
+        {
+          "id": "qatestlab-ja217",
+          "jiraKey": "JA-217",
+          "level": "mentioned",
+          "evidence": "Have experience with test automation frameworks such as Selenium WebDriver, Selenide, and Playwright"
+        },
+        {
+          "id": "ideasoft-ja247",
+          "jiraKey": "JA-247",
+          "level": "mentioned",
+          "evidence": "Maintain and improve the test framework, including shared utilities, test data, environment-specific configuration, and test suites."
+        }
+      ],
+      "sourceCount": 24,
+      "requiredCount": 20,
+      "preferredCount": 1,
+      "mentionedCount": 3
+    },
+    {
       "id": "agile_scrum",
       "name": "Agile & Scrum",
       "category": "collaboration",
@@ -16397,156 +16659,6 @@
       "sourceCount": 23,
       "requiredCount": 19,
       "preferredCount": 2,
-      "mentionedCount": 2
-    },
-    {
-      "id": "automation_frameworks",
-      "name": "Automation Frameworks",
-      "category": "automation",
-      "description": "",
-      "sources": [
-        {
-          "id": "gr8-tech-ja182",
-          "jiraKey": "JA-182",
-          "level": "preferred",
-          "evidence": "Basic knowledge of automation and scripting is listed as an advantage."
-        },
-        {
-          "id": "intec-ja110",
-          "jiraKey": "JA-110",
-          "level": "required",
-          "evidence": "Requires experience designing and maintaining test frameworks."
-        },
-        {
-          "id": "twenty8-ja166",
-          "jiraKey": "JA-166",
-          "level": "required",
-          "evidence": "Requires hands-on experience with Selenium WebDriver, Cypress, RestAssured, or similar."
-        },
-        {
-          "id": "mphasis-ja163",
-          "jiraKey": "JA-163",
-          "level": "required",
-          "evidence": "Must design and implement standard automation approaches."
-        },
-        {
-          "id": "covalen-test-automation-4477678958",
-          "jiraKey": "JA-151",
-          "level": "required",
-          "evidence": "Listed in the posting as required: Automation frameworks."
-        },
-        {
-          "id": "druva-senior-staff-qa-4434133679",
-          "jiraKey": "JA-97",
-          "level": "required",
-          "evidence": "Listed in the posting as required: Automation frameworks."
-        },
-        {
-          "id": "sii-ukraine-test-automation-js-849024",
-          "jiraKey": "JA-42",
-          "level": "required",
-          "evidence": "Improve and extend the existing automation framework"
-        },
-        {
-          "id": "patrianna-middle-automation-qa-380586",
-          "jiraKey": "JA-23",
-          "level": "mentioned",
-          "evidence": "Maintain and extend automation frameworks, including mobile, while supporting backend test coverage;"
-        },
-        {
-          "id": "llinformatics-qa-automation-justjoin",
-          "jiraKey": "JA-16",
-          "level": "required",
-          "evidence": "Experience designing, developing, and maintaining automated test frameworks."
-        },
-        {
-          "id": "vexcash-quality-assurance-manager-236265",
-          "jiraKey": "JA-8",
-          "level": "required",
-          "evidence": "Listed in the posting as required: Automation frameworks."
-        },
-        {
-          "id": "adaptiq-networking-qa-automation-856181",
-          "jiraKey": "JA-6",
-          "level": "required",
-          "evidence": "Listed in the posting as required: Automation frameworks."
-        },
-        {
-          "id": "it-search-ja142",
-          "jiraKey": "JA-142",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        },
-        {
-          "id": "zyte-ja122",
-          "jiraKey": "JA-122",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        },
-        {
-          "id": "upgrade-ja120",
-          "jiraKey": "JA-120",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        },
-        {
-          "id": "fruition-ja139",
-          "jiraKey": "JA-139",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        },
-        {
-          "id": "technohana-uft-ja112",
-          "jiraKey": "JA-112",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        },
-        {
-          "id": "forte-ja111",
-          "jiraKey": "JA-111",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        },
-        {
-          "id": "inscale-ja118",
-          "jiraKey": "JA-118",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        },
-        {
-          "id": "intec-salesforce-ja119",
-          "jiraKey": "JA-119",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        },
-        {
-          "id": "morgan-sdet-ja4",
-          "jiraKey": "JA-4",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        },
-        {
-          "id": "ruegilt-ja2",
-          "jiraKey": "JA-2",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        },
-        {
-          "id": "siriusxm-4279882930",
-          "jiraKey": "JA-195",
-          "level": "required",
-          "evidence": "Software Engineer III - Test Framework"
-        },
-        {
-          "id": "qatestlab-ja217",
-          "jiraKey": "JA-217",
-          "level": "mentioned",
-          "evidence": "Have experience with test automation frameworks such as Selenium WebDriver, Selenide, and Playwright"
-        }
-      ],
-      "sourceCount": 23,
-      "requiredCount": 20,
-      "preferredCount": 1,
       "mentionedCount": 2
     },
     {
@@ -17240,6 +17352,126 @@
       "mentionedCount": 11
     },
     {
+      "id": "rest",
+      "name": "REST API",
+      "category": "api_data",
+      "description": "",
+      "sources": [
+        {
+          "id": "gr8-tech-ja182",
+          "jiraKey": "JA-182",
+          "level": "required",
+          "evidence": "Requires understanding of REST APIs."
+        },
+        {
+          "id": "mphasis-ja163",
+          "jiraKey": "JA-163",
+          "level": "required",
+          "evidence": "Requires understanding of REST services and data exchange formats."
+        },
+        {
+          "id": "treaty-ja161",
+          "jiraKey": "JA-161",
+          "level": "required",
+          "evidence": "Requires experience testing REST APIs and web services."
+        },
+        {
+          "id": "dripify-ja96",
+          "jiraKey": "JA-96",
+          "level": "required",
+          "evidence": "REST API is listed among web technologies and protocols."
+        },
+        {
+          "id": "akvelon-middle-sdet-4492607808",
+          "jiraKey": "JA-105",
+          "level": "required",
+          "evidence": "Listed in the posting as required: REST API."
+        },
+        {
+          "id": "dream-play-qa-engineer-859712",
+          "jiraKey": "JA-50",
+          "level": "required",
+          "evidence": "Listed in the posting as required: REST API."
+        },
+        {
+          "id": "llinformatics-qa-automation-justjoin",
+          "jiraKey": "JA-16",
+          "level": "required",
+          "evidence": "Experience with REST APIs, Git, and CI/CD processes."
+        },
+        {
+          "id": "vexcash-quality-assurance-manager-236265",
+          "jiraKey": "JA-8",
+          "level": "required",
+          "evidence": "Listed in the posting as required: REST API."
+        },
+        {
+          "id": "padsplit-ja141-ja32",
+          "jiraKey": "JA-141",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "fruition-ja139",
+          "jiraKey": "JA-139",
+          "level": "preferred",
+          "evidence": "Marked in the posting as preferred experience or an added advantage."
+        },
+        {
+          "id": "ihcs-ja123",
+          "jiraKey": "JA-123",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "inscale-ja118",
+          "jiraKey": "JA-118",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "astek-ja116",
+          "jiraKey": "JA-116",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "glorium-ja49",
+          "jiraKey": "JA-49",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "sdg-web-ja33",
+          "jiraKey": "JA-33",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "progress-ja31",
+          "jiraKey": "JA-31",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "sysdig-ja41",
+          "jiraKey": "JA-41",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "ideasoft-ja247",
+          "jiraKey": "JA-247",
+          "level": "mentioned",
+          "evidence": "What you’ll do Design, develop, and maintain automated tests for REST APIs and backend services."
+        }
+      ],
+      "sourceCount": 18,
+      "requiredCount": 16,
+      "preferredCount": 1,
+      "mentionedCount": 1
+    },
+    {
       "id": "test_strategy",
       "name": "Test Strategy",
       "category": "testing",
@@ -17586,120 +17818,6 @@
       "requiredCount": 7,
       "preferredCount": 4,
       "mentionedCount": 6
-    },
-    {
-      "id": "rest",
-      "name": "REST API",
-      "category": "api_data",
-      "description": "",
-      "sources": [
-        {
-          "id": "gr8-tech-ja182",
-          "jiraKey": "JA-182",
-          "level": "required",
-          "evidence": "Requires understanding of REST APIs."
-        },
-        {
-          "id": "mphasis-ja163",
-          "jiraKey": "JA-163",
-          "level": "required",
-          "evidence": "Requires understanding of REST services and data exchange formats."
-        },
-        {
-          "id": "treaty-ja161",
-          "jiraKey": "JA-161",
-          "level": "required",
-          "evidence": "Requires experience testing REST APIs and web services."
-        },
-        {
-          "id": "dripify-ja96",
-          "jiraKey": "JA-96",
-          "level": "required",
-          "evidence": "REST API is listed among web technologies and protocols."
-        },
-        {
-          "id": "akvelon-middle-sdet-4492607808",
-          "jiraKey": "JA-105",
-          "level": "required",
-          "evidence": "Listed in the posting as required: REST API."
-        },
-        {
-          "id": "dream-play-qa-engineer-859712",
-          "jiraKey": "JA-50",
-          "level": "required",
-          "evidence": "Listed in the posting as required: REST API."
-        },
-        {
-          "id": "llinformatics-qa-automation-justjoin",
-          "jiraKey": "JA-16",
-          "level": "required",
-          "evidence": "Experience with REST APIs, Git, and CI/CD processes."
-        },
-        {
-          "id": "vexcash-quality-assurance-manager-236265",
-          "jiraKey": "JA-8",
-          "level": "required",
-          "evidence": "Listed in the posting as required: REST API."
-        },
-        {
-          "id": "padsplit-ja141-ja32",
-          "jiraKey": "JA-141",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        },
-        {
-          "id": "fruition-ja139",
-          "jiraKey": "JA-139",
-          "level": "preferred",
-          "evidence": "Marked in the posting as preferred experience or an added advantage."
-        },
-        {
-          "id": "ihcs-ja123",
-          "jiraKey": "JA-123",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        },
-        {
-          "id": "inscale-ja118",
-          "jiraKey": "JA-118",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        },
-        {
-          "id": "astek-ja116",
-          "jiraKey": "JA-116",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        },
-        {
-          "id": "glorium-ja49",
-          "jiraKey": "JA-49",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        },
-        {
-          "id": "sdg-web-ja33",
-          "jiraKey": "JA-33",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        },
-        {
-          "id": "progress-ja31",
-          "jiraKey": "JA-31",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        },
-        {
-          "id": "sysdig-ja41",
-          "jiraKey": "JA-41",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        }
-      ],
-      "sourceCount": 17,
-      "requiredCount": 16,
-      "preferredCount": 1,
-      "mentionedCount": 0
     },
     {
       "id": "git",
@@ -19754,6 +19872,72 @@
       "mentionedCount": 3
     },
     {
+      "id": "test_data",
+      "name": "Test Data Management",
+      "category": "api_data",
+      "description": "",
+      "sources": [
+        {
+          "id": "twenty8-ja166",
+          "jiraKey": "JA-166",
+          "level": "required",
+          "evidence": "Must manage test data for automated checks."
+        },
+        {
+          "id": "dun-bradstreet-quality-assurance-4476196133",
+          "jiraKey": "JA-160",
+          "level": "required",
+          "evidence": "Listed in the posting as required: Test data."
+        },
+        {
+          "id": "excelgens-axiomsl-qa-lead-4484644813",
+          "jiraKey": "JA-98",
+          "level": "required",
+          "evidence": "Listed in the posting as required: Test data."
+        },
+        {
+          "id": "8west-lead-quality-engineer-4490285748",
+          "jiraKey": "JA-45",
+          "level": "required",
+          "evidence": "Listed in the posting as required: Test data."
+        },
+        {
+          "id": "turnitin-sqe1-4467226931",
+          "jiraKey": "JA-39",
+          "level": "required",
+          "evidence": "Listed in the posting as required: Test data."
+        },
+        {
+          "id": "padsplit-ja141-ja32",
+          "jiraKey": "JA-141",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "ihcs-ja123",
+          "jiraKey": "JA-123",
+          "level": "preferred",
+          "evidence": "Marked in the posting as preferred experience or an added advantage."
+        },
+        {
+          "id": "8west-senior-ja44",
+          "jiraKey": "JA-102",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "ideasoft-ja247",
+          "jiraKey": "JA-247",
+          "level": "mentioned",
+          "evidence": "Maintain and improve the test framework, including shared utilities, test data, environment-specific configuration, and test suites."
+        }
+      ],
+      "sourceCount": 9,
+      "requiredCount": 7,
+      "preferredCount": 1,
+      "mentionedCount": 1
+    },
+    {
       "id": "english_upper_intermediate",
       "name": "English B2+ / Upper-Intermediate",
       "category": "collaboration",
@@ -20058,66 +20242,6 @@
       "requiredCount": 2,
       "preferredCount": 5,
       "mentionedCount": 1
-    },
-    {
-      "id": "test_data",
-      "name": "Test Data Management",
-      "category": "api_data",
-      "description": "",
-      "sources": [
-        {
-          "id": "twenty8-ja166",
-          "jiraKey": "JA-166",
-          "level": "required",
-          "evidence": "Must manage test data for automated checks."
-        },
-        {
-          "id": "dun-bradstreet-quality-assurance-4476196133",
-          "jiraKey": "JA-160",
-          "level": "required",
-          "evidence": "Listed in the posting as required: Test data."
-        },
-        {
-          "id": "excelgens-axiomsl-qa-lead-4484644813",
-          "jiraKey": "JA-98",
-          "level": "required",
-          "evidence": "Listed in the posting as required: Test data."
-        },
-        {
-          "id": "8west-lead-quality-engineer-4490285748",
-          "jiraKey": "JA-45",
-          "level": "required",
-          "evidence": "Listed in the posting as required: Test data."
-        },
-        {
-          "id": "turnitin-sqe1-4467226931",
-          "jiraKey": "JA-39",
-          "level": "required",
-          "evidence": "Listed in the posting as required: Test data."
-        },
-        {
-          "id": "padsplit-ja141-ja32",
-          "jiraKey": "JA-141",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        },
-        {
-          "id": "ihcs-ja123",
-          "jiraKey": "JA-123",
-          "level": "preferred",
-          "evidence": "Marked in the posting as preferred experience or an added advantage."
-        },
-        {
-          "id": "8west-senior-ja44",
-          "jiraKey": "JA-102",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        }
-      ],
-      "sourceCount": 8,
-      "requiredCount": 7,
-      "preferredCount": 1,
-      "mentionedCount": 0
     },
     {
       "id": "banking_domain",
