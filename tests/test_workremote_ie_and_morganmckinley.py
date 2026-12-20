@@ -127,3 +127,69 @@ def test_source_badges_registered_for_new_irish_sources():
     assert "WorkRemote.ie" in link_wr
     assert "Morgan McKinley" in badge_mm
     assert "Morgan McKinley" in link_mm
+
+
+def test_morgan_mckinley_accepts_kerry_hybrid_and_rejects_cork_hybrid():
+    listing_html = """
+    <div class="job-card-item" data-page="/ie/jobs/kerry/application-support-engineer/4400001">
+      <div class="job-title-header"><h3>Application Support Engineer</h3></div>
+      <div class="job-card-info">
+        <span class="lj-location icon-location">Killorglin, Kerry</span>
+        <span class="jc-type icon-job-type">Permanent</span>
+        <span class="jc-salary icon-salary">€45,000</span>
+      </div>
+    </div>
+    <div class="job-card-item" data-page="/ie/jobs/cork/qa-engineer-hybrid/4400002">
+      <div class="job-title-header"><h3>QA Engineer</h3></div>
+      <div class="job-card-info">
+        <span class="lj-location icon-location">Cork</span>
+        <span class="jc-type icon-job-type">Permanent</span>
+        <span class="jc-salary icon-salary">€55,000</span>
+      </div>
+    </div>
+    """
+    kerry_detail = """
+    <script type="application/ld+json">
+    {"@type":"JobPosting","datePosted":"2026-12-20","jobLocation":{"address":{"addressLocality":"Killorglin","addressRegion":"Kerry"}},"description":"<p><strong>Working Model:</strong> Hybrid (2 days per week in Killorglin office)</p>"}
+    </script>
+    """
+    cork_detail = """
+    <script type="application/ld+json">
+    {"@type":"JobPosting","datePosted":"2026-12-20","jobLocation":{"address":{"addressLocality":"Cork","addressRegion":"Cork"}},"description":"<p><strong>Working Model:</strong> Hybrid</p>"}
+    </script>
+    """
+    scraper = MorganMcKinleyJobScraper()
+
+    def fake_fetch(url: str) -> str:
+        if "discipline/technology-jobs" in url:
+            return listing_html if "page=" not in url else ""
+        if url.endswith("/4400001"):
+            return kerry_detail
+        if url.endswith("/4400002"):
+            return cork_detail
+        return ""
+
+    with patch.object(scraper, "_fetch", side_effect=fake_fetch):
+        jobs = scraper.search_jobs(limit=10)
+
+    assert len(jobs) == 1
+    assert jobs[0]["id"] == "morganmckinley_4400001"
+    assert jobs[0]["workplace_type"] == "hybrid"
+    assert "Kerry" in jobs[0]["location"]
+
+
+def test_linkedin_workplace_types_override():
+    from unittest.mock import patch as mock_patch
+    from linkedin_scraper import LinkedInJobScraper
+
+    scraper = LinkedInJobScraper(
+        location="County Kerry, Ireland",
+        remote_only=False,
+        time_filter="r604800",
+        workplace_types="3,2",
+    )
+    with mock_patch.object(scraper, "_make_request", return_value="") as mock_req:
+        scraper.search_jobs("QA", limit=5, max_pages=1)
+    called_url = mock_req.call_args[0][0]
+    assert "f_WT=3%2C2" in called_url
+    assert "f_TPR=r604800" in called_url

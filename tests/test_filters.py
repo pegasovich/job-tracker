@@ -17,6 +17,8 @@ class TestHybridNearbyFilter:
             "Killarney, County Kerry",
             "Dingle, Co Kerry",
             "Killorglin, Kerry",
+            "Castleisland, Co. Kerry",
+            "Milltown, Kerry",
             "Kenmare, Ireland",
             "Listowel, Kerry",
         ],
@@ -316,6 +318,79 @@ class TestQATitleFilter:
     def test_valid_qa_titles_accepted(self, linkedin_scraper, title):
         """Legitimate QA, SDET, Tester, and Quality Engineering titles must be accepted."""
         assert linkedin_scraper.is_qa_title(title) is True
+
+    @pytest.mark.parametrize(
+        "title",
+        [
+            "Application Support Engineer",
+            "Production Support Analyst (FinTech)",
+            "Technical Support Engineer",
+            "L2 Technical Support Engineer",
+            "Software Support Analyst",
+            "API Support Engineer",
+            "Cloud Support Engineer",
+            "Systems Support Specialist",
+            "IT Support Specialist",
+            "UAT Analyst",
+            "UAT Lead",
+            "User Acceptance Testing Coordinator",
+            "Software Validation Engineer",
+            "Verification and Validation Engineer",
+            "API Integration Engineer",
+            "Build and Release Engineer",
+            "CI/CD Engineer",
+            "TestOps Engineer",
+            "Data Migration Analyst",
+            "Data Quality Analyst",
+            "Virtualization Engineer",
+            "Storage Support Engineer",
+            "Technical Systems Analyst",
+            "SaaS Implementation Specialist",
+            "SOC Analyst",
+            "L1 Security Operations Analyst",
+            "Junior Cybersecurity Analyst",
+            "Information Security Analyst",
+            "IAM Analyst",
+            "Application Security QA Engineer",
+            "Security Support Engineer",
+            "Network Security Analyst",
+            "Vulnerability Management Analyst",
+        ],
+    )
+    def test_adjacent_cv_aligned_titles_accepted_when_enabled(self, linkedin_scraper, monkeypatch, title):
+        """Adjacent technical roles matching the candidate's CV pass when ENABLE_ADJACENT_ROLES is True."""
+        monkeypatch.setattr(config, "ENABLE_ADJACENT_ROLES", True)
+        assert linkedin_scraper.is_qa_title(title) is True
+
+    @pytest.mark.parametrize(
+        "title",
+        [
+            "Customer Support Specialist",
+            "Sales Support Analyst",
+            "Manufacturing Production Support Engineer",
+            "Video Production Support Engineer",
+            "Release Manager",
+            "DevOps Engineer",
+            "Compliance Testing Analyst",
+            "Data Quality Rater",
+            "Clinical Application Support Specialist",
+            "Physical Security Officer",
+            "Security Guard",
+            "Network Security Architect",
+            "Compliance Security Auditor",
+        ],
+    )
+    def test_non_tech_or_unrelated_adjacent_titles_rejected(self, linkedin_scraper, monkeypatch, title):
+        """Non-technical, manufacturing, compliance, and excluded management roles must stay rejected."""
+        monkeypatch.setattr(config, "ENABLE_ADJACENT_ROLES", True)
+        assert linkedin_scraper.is_qa_title(title) is False
+
+    def test_adjacent_roles_can_be_disabled_by_flag(self, linkedin_scraper, monkeypatch):
+        """Setting ENABLE_ADJACENT_ROLES = False restores strict QA/SDET-only filtering."""
+        monkeypatch.setattr(config, "ENABLE_ADJACENT_ROLES", False)
+        assert linkedin_scraper.is_qa_title("Application Support Engineer") is False
+        assert linkedin_scraper.is_qa_title("UAT Analyst") is False
+        assert linkedin_scraper.is_qa_title("QA Engineer") is True
 
 
 class TestLinkedInRateLimitAndTuning:
@@ -743,6 +818,7 @@ class TestLinkedInRotationAndDetailGuards:
             "ENABLE_REPERIO",
             "ENABLE_REALTIME",
             "ENABLE_ARCHER",
+            "ENABLE_LINKEDIN_KERRY_HYBRID",
             "ENABLE_DESCRIPTION_ARCHIVE",
         ):
             monkeypatch.setattr(config, flag, False)

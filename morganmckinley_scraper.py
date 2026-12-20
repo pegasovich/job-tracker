@@ -202,6 +202,57 @@ class MorganMcKinleyJobScraper:
             )
         return results
 
+    @staticmethod
+    def _is_nearby_location(location: str) -> bool:
+        loc_lower = (location or "").lower()
+        return any(pattern in loc_lower for pattern in getattr(config, "HYBRID_ALLOWED_LOCATIONS", []))
+
+    @classmethod
+    def _structured_location_text(cls, card: Dict[str, str], ld_data: Dict[str, Any]) -> str:
+        parts = [card.get("location") or ""]
+        job_loc = ld_data.get("jobLocation")
+        loc_items = job_loc if isinstance(job_loc, list) else ([job_loc] if isinstance(job_loc, dict) else [])
+        for item in loc_items:
+            if not isinstance(item, dict):
+                continue
+            addr = item.get("address")
+            if isinstance(addr, dict):
+                for key in ("addressLocality", "addressRegion", "streetAddress"):
+                    val = str(addr.get(key) or "").strip()
+                    if val:
+                        parts.append(val)
+        return " ".join(p for p in parts if p)
+
+    @classmethod
+    def _resolve_workplace_type(
+        cls,
+        card: Dict[str, str],
+        ld_data: Dict[str, Any],
+        clean_desc: str,
+    ) -> str:
+        if cls._is_confirmed_remote(ld_data, clean_desc):
+            return "remote"
+        structured_loc = cls._structured_location_text(card, ld_data)
+        if not cls._is_nearby_location(structured_loc):
+            return ""
+        model_m = re.search(r"working\s+model\s*:\s*([^\n.|;]{1,80})", clean_desc, re.IGNORECASE)
+        if model_m:
+            model_val = model_m.group(1)
+            if re.search(r"\bhybrid\b", model_val, re.IGNORECASE) and not re.search(
+                r"\b(?:fully\s+on[\s-]*site|100%\s*on[\s-]*site|on[\s-]*site\s+only)\b",
+                model_val,
+                re.IGNORECASE,
+            ):
+                return "hybrid"
+            return ""
+        if re.search(r"\bhybrid\b", clean_desc, re.IGNORECASE) and not re.search(
+            r"\b(?:fully\s+on[\s-]*site|100%\s*on[\s-]*site|on[\s-]*site\s+only|5\s+days?\s+(?:a|per)\s+week\s+in\s+(?:the\s+)?office)\b",
+            clean_desc,
+            re.IGNORECASE,
+        ):
+            return "hybrid"
+        return ""
+
     def _build_remote_job(self, card: Dict[str, str]) -> Optional[Dict[str, Any]]:
         title = card["title"]
         if not LinkedInJobScraper.is_qa_title(title):
@@ -223,7 +274,8 @@ class MorganMcKinleyJobScraper:
             return None
 
         clean_desc = clean_html(str(ld_data.get("description") or ""))
-        if not self._is_confirmed_remote(ld_data, clean_desc):
+        workplace_type = self._resolve_workplace_type(card, ld_data, clean_desc)
+        if workplace_type not in ("remote", "hybrid"):
             return None
         if LinkedInJobScraper.is_description_blocked(clean_desc):
             return None
@@ -233,7 +285,10 @@ class MorganMcKinleyJobScraper:
         raw_salary = card["salary"]
         salary = "" if raw_salary.lower() == "competitive" else raw_salary
         posted_date = str(ld_data.get("datePosted") or "").strip()[:10]
-        location_label = f"Remote (Ireland — {card['location']})" if card["location"] else "Remote (Ireland)"
+        if workplace_type == "hybrid":
+            location_label = f"Hybrid ({card['location']}, Ireland)" if card["location"] else "Hybrid (Co. Kerry, Ireland)"
+        else:
+            location_label = f"Remote (Ireland — {card['location']})" if card["location"] else "Remote (Ireland)"
 
         return {
             "id": f"morganmckinley_{card['job_id']}",
@@ -246,7 +301,7 @@ class MorganMcKinleyJobScraper:
             "salary": salary,
             "employment_type": card["contract_type"],
             "source": "Morgan McKinley",
-            "workplace_type": "remote",
+            "workplace_type": workplace_type,
         }
 
     def search_jobs(self, limit: int = 30) -> List[Dict[str, Any]]:

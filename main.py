@@ -819,15 +819,15 @@ def run_tracker(dry_run: bool = False, test_mode: bool = False):
         else:
             logger.info("[WorkRemote.ie] Пропуск опроса: источник опрашивался менее часа назад.")
 
-    # --- Morgan McKinley Ireland (strictly remote-only via detail JSON-LD check) ---
+    # --- Morgan McKinley Ireland (remote + Co. Kerry hybrid via detail JSON-LD check) ---
     if getattr(config, "ENABLE_MORGAN_MCKINLEY", True):
         poll_interval = getattr(config, "MORGAN_MCKINLEY_POLL_INTERVAL_SECONDS", 3600)
         if db.claim_source_poll("morgan_mckinley", min_interval_seconds=poll_interval):
-            logger.info("🇮🇪 Поиск remote QA/SDET вакансий Morgan McKinley...")
+            logger.info("🇮🇪 Поиск remote / Kerry hybrid вакансий Morgan McKinley...")
             source = MorganMcKinleyJobScraper()
             limit = getattr(config, "MORGAN_MCKINLEY_LIMIT", 30) if not test_mode else 10
             jobs = source.search_jobs(limit=limit)
-            collect_and_process("Morgan McKinley", jobs, require_confirmed_remote=True)
+            collect_and_process("Morgan McKinley", jobs, allow_nearby_hybrid=True)
         else:
             logger.info("[Morgan McKinley] Пропуск опроса: источник опрашивался менее часа назад.")
 
@@ -876,6 +876,7 @@ def run_tracker(dry_run: bool = False, test_mode: bool = False):
         linkedin_keywords = []
 
     # --- LinkedIn searches run last so a 429 cannot delay other sources ---
+    main_linkedin_rate_limited = False
     for loc in linkedin_locations:
         scraper = LinkedInJobScraper(
             location=loc,
@@ -907,11 +908,55 @@ def run_tracker(dry_run: bool = False, test_mode: bool = False):
             total_filtered += filtered_cnt
             source_stats.append((f"LinkedIn ({loc})", len(jobs), seen_cnt, filtered_cnt, new_cnt))
 
+            if scraper.last_hit_rate_limit:
+                main_linkedin_rate_limited = True
             if scraper.last_hit_rate_limit and not jobs:
                 logger.warning(
                     "⚠️ LinkedIn не отдал результаты после повтора 429; "
                     "текущий слот ротации пропущен до следующего цикла."
                 )
+
+    # --- Optional hourly LinkedIn pass for Co. Kerry hybrid roles (f_WT=3,2) ---
+    if not test_mode and getattr(config, "ENABLE_LINKEDIN_KERRY_HYBRID", False):
+        if main_linkedin_rate_limited:
+            logger.info("[LinkedIn Kerry Hybrid] Пропуск: основной LinkedIn-запрос получил 429.")
+        else:
+            kerry_interval = getattr(config, "LINKEDIN_KERRY_POLL_INTERVAL_SECONDS", 3600)
+            if db.claim_source_poll("linkedin_kerry", min_interval_seconds=kerry_interval):
+                kerry_loc = getattr(config, "LINKEDIN_KERRY_LOCATION", "County Kerry, Ireland")
+                kerry_scraper = LinkedInJobScraper(
+                    location=kerry_loc,
+                    remote_only=False,
+                    time_filter=getattr(config, "LINKEDIN_KERRY_TIME_FILTER", "r604800"),
+                    sort_by=getattr(config, "LINKEDIN_SORT_BY", "DD"),
+                    workplace_types="3,2",
+                )
+                kerry_limit = getattr(config, "LINKEDIN_KERRY_LIMIT", 15)
+                kerry_pages = getattr(config, "LINKEDIN_KERRY_MAX_PAGES", 1)
+                kerry_detail_cap = getattr(config, "LINKEDIN_KERRY_MAX_DETAIL_FETCHES", 5)
+                for kerry_kw in getattr(config, "LINKEDIN_KERRY_KEYWORDS", []):
+                    logger.info(f"🚗 Поиск гибридных/удалённых ролей в '{kerry_loc}' по запросу: '{kerry_kw}'...")
+                    kerry_jobs = kerry_scraper.search_jobs(keyword=kerry_kw, limit=kerry_limit, max_pages=kerry_pages)
+                    seen_cnt, _ = log_and_track_batch(f"Kerry / {kerry_kw}", kerry_jobs, db)
+                    total_scanned += len(kerry_jobs)
+                    total_already_seen += seen_cnt
+                    new_cnt, filtered_cnt = process_linkedin_jobs(
+                        jobs=kerry_jobs,
+                        location=kerry_loc,
+                        scraper=kerry_scraper,
+                        db=db,
+                        notifier=notifier,
+                        dry_run=dry_run,
+                        max_detail_fetches=kerry_detail_cap,
+                        archive=archive,
+                    )
+                    total_new += new_cnt
+                    total_filtered += filtered_cnt
+                    source_stats.append(("LinkedIn (Kerry Hybrid)", len(kerry_jobs), seen_cnt, filtered_cnt, new_cnt))
+                    if kerry_scraper.last_hit_rate_limit:
+                        break
+            else:
+                logger.info("[LinkedIn Kerry Hybrid] Пропуск опроса: источник опрашивался менее часа назад.")
 
     logger.info("=" * 80)
     logger.info("🏁 Проверка всех источников завершена успешно!")

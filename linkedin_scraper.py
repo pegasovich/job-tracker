@@ -62,11 +62,13 @@ class LinkedInJobScraper:
         remote_only: bool = True,
         time_filter: Optional[str] = None,
         sort_by: Optional[str] = None,
+        workplace_types: Optional[str] = None,
     ):
         self.location = location
         self.remote_only = remote_only
         self.time_filter = time_filter
         self.sort_by = sort_by
+        self.workplace_types = workplace_types
         self.last_hit_rate_limit = False
 
     def _make_request(
@@ -153,7 +155,9 @@ class LinkedInJobScraper:
                 "location": self.location,
                 "start": start,
             }
-            if self.remote_only:
+            if self.workplace_types:
+                params["f_WT"] = self.workplace_types
+            elif self.remote_only:
                 params["f_WT"] = "2"  # 2 = Remote in LinkedIn filter
             if self.time_filter:
                 params["f_TPR"] = self.time_filter
@@ -281,6 +285,13 @@ class LinkedInJobScraper:
         if not has_qa and re.search(r'\bautomation\s+engineers?\b', t, re.IGNORECASE):
             if not re.search(r'\b(?:plc|hardware|industrial|marketing|sales|network|gtm|revenue|business|crm|hubspot|salesforce)\b', t, re.IGNORECASE):
                 has_qa = True
+
+        # 4. Allow CV-aligned adjacent technical roles when enabled
+        if not has_qa and getattr(config, "ENABLE_ADJACENT_ROLES", False):
+            non_tech = getattr(config, "ADJACENT_NON_TECH_PATTERNS", [])
+            if not any(re.search(p, t, re.IGNORECASE) for p in non_tech):
+                adjacent_patterns = getattr(config, "ADJACENT_TITLE_PATTERNS", [])
+                has_qa = any(re.search(p, t, re.IGNORECASE) for p in adjacent_patterns)
 
         return has_qa
 

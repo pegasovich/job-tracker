@@ -55,9 +55,24 @@ HYBRID_ALLOWED_LOCATIONS = [
     "killorglin",
     "dingle",
     "listowel",
+    "castleisland",
+    "milltown",
     "iveragh",
     "ring of kerry",
 ]
+
+# Dedicated hourly LinkedIn pass for Co. Kerry hybrid roles (f_WT=3,2).
+# Runs after the main 6-slot remote rotation and skips if the main pass hit 429.
+ENABLE_LINKEDIN_KERRY_HYBRID = True
+LINKEDIN_KERRY_LOCATION = "County Kerry, Ireland"
+LINKEDIN_KERRY_KEYWORDS = [
+    '("QA" OR "Test" OR "Support" OR "UAT" OR "Security")',
+]
+LINKEDIN_KERRY_TIME_FILTER = "r604800"  # Past 7 days (low local posting volume)
+LINKEDIN_KERRY_POLL_INTERVAL_SECONDS = 3600
+LINKEDIN_KERRY_LIMIT = 15
+LINKEDIN_KERRY_MAX_PAGES = 1
+LINKEDIN_KERRY_MAX_DETAIL_FETCHES = 5
 
 # Geo & Region Filters for LinkedIn (кандидат в Ирландии / ЕС)
 ENABLE_LINKEDIN_GEO_FILTER = True
@@ -158,6 +173,53 @@ QA_TITLE_PATTERNS = [
     r'\bquality\s+lead\b',
     r'\bquality\s+manager\b',
     r'\bquality\s+control\b',
+]
+
+# Adjacent technical roles matched against the candidate's CV (Python/C#/SQL/APIs,
+# FinTech/trading & app support, CI/CD/Release, UAT/migrations, VMware/storage).
+# Set ENABLE_ADJACENT_ROLES = False to narrow back to pure QA/SDET roles.
+ENABLE_ADJACENT_ROLES = True
+
+ADJACENT_TITLE_PATTERNS = [
+    # Technical / Application / Production / API / Cloud / Systems / IT Support
+    r'\b(?:application|app|production|technical|tech|software|platform|api|developer|cloud|systems?|infrastructure|it)\s+support\s+(?:engineer|analyst|specialist|lead|consultant|architect|administrator)\b',
+    r'\b(?:tier|level|l)\s*[123]\s+(?:technical|application|software|it|systems?)\s+support\b',
+    r'\b(?:technical|application|software|it)\s+support\s+(?:tier|level|l)\s*[123]\b',
+    # UAT, Validation & Verification, Software/API Integration
+    r'\buat\b(?:\s+(?:analyst|engineer|specialist|lead|coordinator|tester))?\b',
+    r'\buser\s+acceptance\s+test(?:ing|er)?\b',
+    r'\b(?:software|system|systems|product|platform)\s+(?:validation|verification)\s+(?:engineer|analyst|specialist|lead)\b',
+    r'\bverification\s+(?:and|&)\s+validation\b',
+    r'\bv\s*&\s*v\s+(?:engineer|analyst|specialist|lead)\b',
+    r'\b(?:software|api|system|systems|technical)\s+integration\s+(?:engineer|analyst|specialist)\b',
+    # Build / Release / CI-CD / TestOps (Release Manager, DevOps, SRE stay blocked)
+    r'\b(?:build|release)\s+(?:and\s+release\s+)?engineer\b',
+    r'\bci\s*/?\s*cd\s+engineer\b',
+    r'\b(?:test|qa)\s*ops\b',
+    # Migrations & Data Quality (data quality raters/evaluators stay blocked)
+    r'\b(?:data|database|application|software|system|systems|cloud|platform)\s+migration\s+(?:engineer|analyst|specialist|lead|consultant)\b',
+    r'\bdata\s+quality\s+(?:engineer|analyst|specialist|lead)\b',
+    # Virtualization / Storage / Technical Systems Analyst / Software Implementation
+    r'\bvirtuali[sz]ation\s+(?:engineer|specialist|analyst|administrator)\b',
+    r'\bstorage\s+(?:engineer|support\s+engineer|validation\s+engineer|analyst)\b',
+    r'\b(?:technical|software|it|application)\s+systems?\s+analyst\b',
+    r'\b(?:software|technical|saas)\s+implementation\s+(?:engineer|specialist|analyst)\b',
+    # Cybersecurity-aligned roles (Skillnet ITS Network Security + CompTIA Security+ pathway;
+    # penetration testing, compliance/audit, and physical security remain blocked).
+    r'\b(?:soc|security\s+operations)\s+(?:analyst|engineer|specialist)\b',
+    r'\b(?:cyber\s*security|information\s+security|infosec)\s+(?:analyst|specialist|support\s+(?:engineer|analyst|specialist)|operations\s+analyst)\b',
+    r'\b(?:jr\.?|junior|associate|l1|tier\s*1|entry[\s-]level)\s+(?:security|cyber\s*security|infosec|soc)\s+(?:analyst|engineer|specialist)\b',
+    r'\b(?:iam|identity\s+(?:and|&)\s+access\s+management)\s+(?:analyst|engineer|specialist|administrator)\b',
+    r'\b(?:application\s+security|appsec)\s+(?:qa|tester|test\s+engineer|analyst|engineer)\b',
+    r'\bsecurity\s+(?:support|testing)\s+(?:engineer|analyst|specialist)\b',
+    r'\bnetwork\s+security\s+(?:analyst|specialist|support\s+(?:engineer|analyst))\b',
+    r'\bvulnerability\s+(?:management|assessment)\s+(?:analyst|specialist|engineer)\b',
+]
+
+# Non-software / non-IT domains that could collide with adjacent patterns like
+# "Production Support Engineer" (manufacturing, AV/events, warehouse, etc.).
+ADJACENT_NON_TECH_PATTERNS = [
+    r'\b(?:manufacturing|factory|plant|warehouse|logistics|packaging|facility|facilities|construction|electrical|mechanical|field\s+service|broadcast|live\s+event|stage|audio[\s-]*visual|video\s+production|film)\b',
 ]
 
 # Explicit non-QA overrides (чистые dev/ops роли, даже если в тексте заголовка случайно попалось слово вроде "testing")
@@ -372,7 +434,7 @@ ENABLE_SMARTRECRUITERS = True
 SMARTRECRUITERS_REMOTE_ONLY = True
 SMARTRECRUITERS_LIMIT_PER_COMPANY = 20
 SMARTRECRUITERS_POLL_INTERVAL_SECONDS = 3600
-SMARTRECRUITERS_QUERIES = ["QA", "SDET", "Test"]
+SMARTRECRUITERS_QUERIES = ["QA", "SDET", "Test", "Support", "UAT", "Release", "Security"]
 SMARTRECRUITERS_COMPANIES = [
     "Mirantis",               # Cloud / Kubernetes (EU remote)
     "InvisibleTechnologies",  # Global AI Operations / Remote
@@ -443,12 +505,12 @@ HIMALAYAS_LIMIT = 50
 
 # Additional remote job APIs. Jobicy is rate-limited to one poll per hour.
 ENABLE_JOBICY = True
-JOBICY_TAGS = ["QA", "SDET", "test automation"]
+JOBICY_TAGS = ["QA", "SDET", "test automation", "technical support", "application support"]
 JOBICY_LIMIT = 100
 
 # Remote OK public API (remote listings; eligibility is checked against the job's location).
 ENABLE_REMOTEOK = True
-REMOTEOK_TAGS = ["qa", "sdet", "test-automation"]
+REMOTEOK_TAGS = ["qa", "sdet", "test-automation", "technical-support"]
 REMOTEOK_LIMIT = 50
 
 # Working Nomads public JSON feed (remote listings; hourly polled).
@@ -462,9 +524,9 @@ ENABLE_REALTIME = True
 ENABLE_ARCHER = True
 IRISH_AGENCIES_POLL_INTERVAL_SECONDS = 3600
 IRISH_AGENCIES_LIMIT = 30
-REPERIO_KEYWORDS = ["QA", "Test", "SDET", "Automation"]
-REALTIME_KEYWORDS = ["QA", "Test", "SDET", "Automation"]
-ARCHER_KEYWORDS = ["QA", "Test", "SDET", "Automation"]
+REPERIO_KEYWORDS = ["QA", "Test", "SDET", "Automation", "Application Support", "Technical Support", "UAT", "Release", "SOC", "Security Analyst"]
+REALTIME_KEYWORDS = ["QA", "Test", "SDET", "Automation", "Application Support", "Technical Support", "UAT", "Release", "SOC", "Security Analyst"]
+ARCHER_KEYWORDS = ["QA", "Test", "SDET", "Automation", "Application Support", "Technical Support", "UAT", "Release", "SOC", "Security Analyst"]
 
 # Back to Work Connect public Irish jobs board.
 ENABLE_BACKTOWORKCONNECT = True
