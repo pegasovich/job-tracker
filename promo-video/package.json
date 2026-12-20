@@ -16,7 +16,7 @@
     "still": "remotion still src/index.ts JobTrackerShowcase out/preview.png --frame=90"
   },
   "dependencies": {
-    "@remotion/cli": "^4.0.0",
+    "@remotion/cli": "^4.0.550",
     "@remotion/transitions": "^4.0.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
