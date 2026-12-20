@@ -67,6 +67,8 @@ from workingnomads_scraper import WorkingNomadsJobScraper
 from irish_agencies_scraper import ReperioJobScraper, RealTimeJobScraper, ArcherJobScraper
 from backtoworkconnect_scraper import BackToWorkConnectJobScraper
 from jobgether_scraper import JobgetherJobScraper
+from workremote_ie_scraper import WorkRemoteIEScraper
+from morganmckinley_scraper import MorganMcKinleyJobScraper
 from workable_scraper import WorkableJobScraper
 from smartrecruiters_scraper import SmartRecruitersJobScraper
 from database import JobDatabase
@@ -804,6 +806,30 @@ def run_tracker(dry_run: bool = False, test_mode: bool = False):
             collect_and_process("Jobgether", jobs, require_confirmed_remote=True)
         else:
             logger.info("[Jobgether] Пропуск опроса: источник опрашивался менее часа назад.")
+
+    # --- WorkRemote.ie (strictly remote-only, Stamp 4 / Ireland eligible) ---
+    if getattr(config, "ENABLE_WORKREMOTE_IE", True):
+        poll_interval = getattr(config, "WORKREMOTE_IE_POLL_INTERVAL_SECONDS", 3600)
+        if db.claim_source_poll("workremote_ie", min_interval_seconds=poll_interval):
+            logger.info("🇮🇪 Поиск remote QA/SDET вакансий WorkRemote.ie...")
+            source = WorkRemoteIEScraper()
+            limit = getattr(config, "WORKREMOTE_IE_LIMIT", 30) if not test_mode else 10
+            jobs = source.search_jobs(limit=limit)
+            collect_and_process("WorkRemote.ie", jobs, require_confirmed_remote=True)
+        else:
+            logger.info("[WorkRemote.ie] Пропуск опроса: источник опрашивался менее часа назад.")
+
+    # --- Morgan McKinley Ireland (strictly remote-only via detail JSON-LD check) ---
+    if getattr(config, "ENABLE_MORGAN_MCKINLEY", True):
+        poll_interval = getattr(config, "MORGAN_MCKINLEY_POLL_INTERVAL_SECONDS", 3600)
+        if db.claim_source_poll("morgan_mckinley", min_interval_seconds=poll_interval):
+            logger.info("🇮🇪 Поиск remote QA/SDET вакансий Morgan McKinley...")
+            source = MorganMcKinleyJobScraper()
+            limit = getattr(config, "MORGAN_MCKINLEY_LIMIT", 30) if not test_mode else 10
+            jobs = source.search_jobs(limit=limit)
+            collect_and_process("Morgan McKinley", jobs, require_confirmed_remote=True)
+        else:
+            logger.info("[Morgan McKinley] Пропуск опроса: источник опрашивался менее часа назад.")
 
     # --- Irish IT recruitment agencies (Reperio, RealTime, Archer) ---
     irish_agency_specs = (

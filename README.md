@@ -54,6 +54,8 @@ Searching for genuine international remote QA roles is fraught with friction:
 | 🇮🇪 **TechJobs.ie** | Public Irish QA listings | Ireland | Only explicit remote roles with Ireland-compatible location scope; hourly polling; stores concise card metadata. | ✅ Enabled |
 | 🇮🇪 **Back to Work Connect** | Public Irish job board (`backtoworkconnect.ie/search/job`) | Ireland, Europe & Worldwide where explicitly stated | Public paginated listings; filters to QA/SDET roles with Ireland-compatible remote scope or Kerry-area hybrid; hourly polling. | ✅ Enabled |
 | 🌐 **Jobgether** | Public JSON Search API (`jobgether.com/astroapi/ai/jobs.json`) | Ireland, Europe & Anywhere | Hourly polled full-remote QA/SDET feed (`locations=ireland`), 14-day freshness cutoff, non-English title & location filtering (card metadata only; `/offer/` pages are not fetched). | ✅ Enabled |
+| 🇮🇪 **WorkRemote.ie** | Public category pages (`workremote.ie/remote-software-jobs-ireland/`, `remote-ai-jobs-ireland/`) | Ireland (Stamp 4 / eligible remote) | Hourly polled, `robots.txt`-compliant HTML parser; keeps strictly `eligible` fully remote QA/SDET roles. | ✅ Enabled |
+| 🇮🇪 **Morgan McKinley** | Public Ireland technology listings (`morganmckinley.com/ie/jobs/discipline/technology-jobs`) | Ireland (confirmed remote only) | Hourly polled across pages 1–4; fetches detail Schema.org JSON-LD only for QA/SDET titles and rejects hybrid/on-site roles. | ✅ Enabled |
 | 🚀 **Remotive** | Curated Remote API (`remotive.com/api/remote-jobs`) | Worldwide & Pan-European | Curated 100% remote positions with structured candidate location requirements validation; salary extraction. | ✅ Enabled |
 | 💼 **WeWorkRemotely** | Public Curated Remote RSS (`weworkremotely.com`) | Worldwide & Global Remote | RSS discovery is public; applying through WWR may require Pro. Broad scopes are checked against the listing and employer ATS; alerts link directly to a reachable employer ATS when available. | ✅ Enabled |
 | 🌍 **WorkRemotely.eu** | Public Ireland contractor/freelance results | Ireland, Europe & Worldwide where explicitly stated | QA/SDET roles only; hourly polling; requires visible Ireland-compatible scope and keeps a short source note instead of copying descriptions. | ✅ Enabled |
@@ -330,7 +332,7 @@ Located in [`chrome-extension/`](./chrome-extension/): A lightweight Manifest V3
 * **CI/CD:** GitHub Actions 24/7 Cloud Automation & Quality Gate
 * **Persistence:** SQLite3 (idempotent schemas, Git-backed sync via `merge_from`)
 * **Networking & Parsing:** Standard library (`urllib.request`, `html.parser`, `xml.etree.ElementTree`, `json`)
-* **Integrations:** Telegram Bot API, LinkedIn Guest API, Djinni Schema.org, DOU RSS, Arbeitnow API, Greenhouse/Lever/Ashby/Workable/SmartRecruiters ATS, Himalayas API, Remotive API, WeWorkRemotely RSS, Jobicy API, Remote OK JSON, Working Nomads JSON, TechJobs.ie, Back to Work Connect, Jobgether JSON API, WorkRemotely.eu, Reperio/RealTime/Archer Irish agencies
+* **Integrations:** Telegram Bot API, LinkedIn Guest API, Djinni Schema.org, DOU RSS, Arbeitnow API, Greenhouse/Lever/Ashby/Workable/SmartRecruiters ATS, Himalayas API, Remotive API, WeWorkRemotely RSS, Jobicy API, Remote OK JSON, Working Nomads JSON, TechJobs.ie, Back to Work Connect, Jobgether JSON API, WorkRemote.ie, Morgan McKinley IE, WorkRemotely.eu, Reperio/RealTime/Archer Irish agencies
 * **AI Extension:** Chrome Manifest V3, Google Gemini API, frame-aware form autofill, Froala & DOM parser
 
 ---

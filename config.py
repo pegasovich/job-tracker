@@ -311,6 +311,9 @@ GREENHOUSE_COMPANIES = [
     "wise",         # Европейский финтех / remote EMEA
     "n26",          # Европейский digital bank
     "contentful",   # EMEA remote / Берлин / Дублин
+    "tines",        # Dublin cybersecurity automation scale-up (remote-friendly)
+    "flipdish",     # Dublin SaaS platform
+    "block",        # Square/Block Dublin hub & remote
     "celonis",      # EMEA tech лидер
     "brex",         # Global remote tech
     "gusto",        # Remote tech
@@ -379,6 +382,7 @@ SMARTRECRUITERS_COMPANIES = [
     "Experian",               # Global Data & FinTech
     "WesternDigital",         # Storage / Firmware & Systems
     "BoschGroup",             # Enterprise Engineering
+    "Version1",               # Major Irish IT consultancy (Dublin/Cork/remote IE QA)
 ]
 
 # Remotive Settings (https://remotive.com/api/remote-jobs)
@@ -424,6 +428,7 @@ ASHBY_COMPANIES = [
     "replit",
     "openai",
     "perplexity",
+    "wayflyer",     # Irish fintech (Dublin / remote-friendly)
     "cognition",
     "modal",
 ]
@@ -471,6 +476,16 @@ ENABLE_JOBGETHER = True
 JOBGETHER_POLL_INTERVAL_SECONDS = 3600
 JOBGETHER_LIMIT = 25
 JOBGETHER_MAX_AGE_DAYS = 14
+
+# WorkRemote.ie public category pages (strictly remote-only, Stamp 4 / Ireland eligible).
+ENABLE_WORKREMOTE_IE = True
+WORKREMOTE_IE_POLL_INTERVAL_SECONDS = 3600
+WORKREMOTE_IE_LIMIT = 30
+
+# Morgan McKinley Ireland technology listings (strictly remote-only via detail JSON-LD check).
+ENABLE_MORGAN_MCKINLEY = True
+MORGAN_MCKINLEY_POLL_INTERVAL_SECONDS = 3600
+MORGAN_MCKINLEY_LIMIT = 30
 
 # Language Filtering (пропускаем только вакансии с английским или без языковых требований)
 # Whitelist подход: если вакансия требует язык НЕ из этого списка — отсекаем
