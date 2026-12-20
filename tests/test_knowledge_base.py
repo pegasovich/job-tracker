@@ -601,3 +601,48 @@ def test_coverage_note_counts_inherited_and_new_qa_cards_and_backfills_linkedin(
     assert "unlinked: 1" in updated["meta"]["coverageNote"]
     li_src = [s for s in updated["sources"] if s["jiraKey"] == "JA-2"][0]
     assert {"playwright", "python", "docker", "github_actions"}.issubset({r["id"] for r in li_src["requirements"]})
+
+
+def test_skill_guides_cover_taxonomy_and_graph_skills():
+    import subprocess
+
+    guides_path = KB_DIR / "skill_guides.js"
+    app_path = KB_DIR / "app.js"
+    assert guides_path.exists()
+    assert app_path.exists()
+
+    # Syntax-check both JS files via Node
+    for js_file in (guides_path, app_path):
+        check = subprocess.run(["node", "--check", str(js_file)], capture_output=True, text=True, check=False)
+        assert check.returncode == 0, f"JS syntax error in {js_file.name}: {check.stderr}"
+
+    # Evaluate skill_guides.js inside a minimal vm sandbox and export as JSON
+    script = (
+        "const fs=require('fs'), vm=require('vm');"
+        "const ctx={window:{}};"
+        f"vm.runInNewContext(fs.readFileSync({json.dumps(str(guides_path))},'utf8'), ctx);"
+        "process.stdout.write(JSON.stringify(ctx.window.QA_SKILL_GUIDES));"
+    )
+    res = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True)
+    guides = json.loads(res.stdout)
+
+    serialized = res.stdout.casefold()
+    assert "mail.google.com" not in serialized
+    assert "gmail message id:" not in serialized
+
+    spec_ids = {spec.id for spec in skill_taxonomy.SKILL_SPECS}
+    missing_specs = sorted(spec_ids - set(guides.keys()))
+    assert not missing_specs, f"Missing guides for taxonomy skills: {missing_specs}"
+
+    graph = json.loads((KB_DIR / "data" / "graph.json").read_text(encoding="utf-8"))
+    graph_ids = {skill["id"] for skill in graph["skills"]}
+    missing_graph = sorted(graph_ids - set(guides.keys()))
+    assert not missing_graph, f"Missing guides for graph skills: {missing_graph}"
+
+    for skill_id, guide in guides.items():
+        assert isinstance(guide.get("summary"), str) and guide["summary"].strip(), f"Empty summary for {skill_id}"
+        assert isinstance(guide.get("mustKnow"), list) and guide["mustKnow"], f"Empty mustKnow for {skill_id}"
+        assert isinstance(guide.get("nextLevel"), list) and guide["nextLevel"], f"Empty nextLevel for {skill_id}"
+        assert isinstance(guide.get("practice"), list) and guide["practice"], f"Empty practice for {skill_id}"
+        for resource in guide.get("resources", []):
+            assert resource["url"].startswith("https://"), f"Unsafe resource URL in {skill_id}: {resource['url']}"

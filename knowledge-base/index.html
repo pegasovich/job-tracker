@@ -16,8 +16,15 @@
       </a>
       <div class="topbar-meta"><span class="local-dot"></span><span>Local database</span><span class="meta-separator">·</span><span id="updated-at">No data loaded</span></div>
       <div class="topbar-actions">
-        <button id="import-button" class="quiet-button" type="button" title="Load local JSON">
-          <span aria-hidden="true">↥</span><span>Load database</span>
+        <button id="export-progress-button" class="quiet-button" type="button" title="Export learning progress JSON">
+          <span aria-hidden="true">↧</span><span>Export progress</span>
+        </button>
+        <button id="import-progress-button" class="quiet-button" type="button" title="Import learning progress JSON">
+          <span aria-hidden="true">↥</span><span>Import progress</span>
+        </button>
+        <input id="import-progress-file" type="file" accept="application/json,.json" hidden>
+        <button id="import-button" class="quiet-button" type="button" title="Load local graph JSON">
+          <span aria-hidden="true">◎</span><span>Load database</span>
         </button>
         <input id="import-file" type="file" accept="application/json,.json" hidden>
       </div>
@@ -34,6 +41,7 @@
         <div class="stat"><strong id="stat-skills">—</strong><span>requirements</span></div>
         <div class="stat"><strong id="stat-required">—</strong><span>required</span></div>
         <div class="stat"><strong id="stat-sources">—</strong><span>sources</span></div>
+        <div class="stat stat-progress"><strong id="stat-ready">0</strong><span id="stat-ready-label">confident</span></div>
       </div>
     </section>
 
@@ -62,7 +70,22 @@
           <label class="check-row"><input type="checkbox" value="mentioned" checked><span class="check-mark"></span><span>Mentioned</span><i class="level-dot mentioned-dot"></i></label>
         </div>
 
-        <div class="sidebar-footer"><span class="source-icon">↗</span><span>Every item links back to the source vacancy.</span></div>
+        <div class="filter-block importance-block">
+          <span class="filter-label">LEARNING STATUS</span>
+          <div id="status-filters" class="status-filters"></div>
+        </div>
+
+        <div class="filter-block importance-block">
+          <label class="filter-label" for="sort-select">SORT SKILLS BY</label>
+          <select id="sort-select" class="sort-select" aria-label="Sort skills">
+            <option value="frequency">Most frequent</option>
+            <option value="priority">Priority gap (Required &amp; unfinished)</option>
+            <option value="lowest">Lowest progress first</option>
+            <option value="name">Name A–Z</option>
+          </select>
+        </div>
+
+        <div class="sidebar-footer"><span class="source-icon">↗</span><span>Progress stays private in your browser (localStorage).</span></div>
       </aside>
 
       <section class="graph-panel panel" aria-label="3D skills map">
@@ -70,6 +93,10 @@
           <div class="view-tabs" role="tablist" aria-label="View">
             <button class="view-tab active" id="graph-tab" role="tab" aria-selected="true">Map <span>3D</span></button>
             <button class="view-tab" id="list-tab" role="tab" aria-selected="false">List</button>
+          </div>
+          <div class="color-toggle" role="group" aria-label="Map color mode">
+            <button class="color-mode-btn active" id="color-domain" type="button" data-mode="domain">Domain</button>
+            <button class="color-mode-btn" id="color-progress" type="button" data-mode="progress">Progress</button>
           </div>
           <div class="graph-actions">
             <span class="hint"><span class="mouse-icon">✥</span> wheel — zoom · drag — rotate</span>
@@ -88,7 +115,7 @@
         <div class="graph-stage" id="graph-stage">
           <canvas id="graph-canvas" aria-label="Interactive 3D skills map"></canvas>
           <div class="graph-center-label"><span class="center-star">✳</span><span>CANDIDATE<br>REQUIREMENTS</span></div>
-          <div class="graph-legend"><span><i class="legend-swatch must"></i>Required</span><span><i class="legend-swatch nice"></i>Preferred</span><span><i class="legend-swatch source"></i>Vacancy</span></div>
+          <div id="graph-legend" class="graph-legend"><span><i class="legend-swatch must"></i>Required</span><span><i class="legend-swatch nice"></i>Preferred</span><span><i class="legend-swatch source"></i>Vacancy</span></div>
           <div id="graph-empty" class="empty-state" hidden>
             <span class="empty-orbit" aria-hidden="true">✳</span>
             <h3>Add sources to build the map</h3>
@@ -102,20 +129,21 @@
       </section>
 
       <aside class="detail-panel panel" id="detail-panel">
-        <div class="detail-topline"><span class="section-kicker">02 / EVIDENCE</span><span class="detail-index" id="detail-index">—</span></div>
+        <div class="detail-topline"><span class="section-kicker">02 / SKILL GUIDE</span><span class="detail-index" id="detail-index">—</span></div>
         <div id="detail-content" class="detail-content">
           <div class="detail-placeholder">
             <div class="placeholder-orbit"><span>✳</span></div>
             <span class="section-kicker">SELECT A NODE</span>
             <h2>Find your<br><em>next skill</em></h2>
-            <p>Select a point on the map or a skill in the list to see how many vacancies mention it and in what context.</p>
+            <p>Select a point on the map or a skill in the list to open its study scope, check off topics, inspect vacancy evidence, and save notes.</p>
           </div>
         </div>
-        <div class="detail-footer"><span>↗</span> Based on vacancy descriptions</div>
+        <div class="detail-footer"><span>↗</span> Study scopes + local progress tracking</div>
       </aside>
     </main>
-    <footer class="app-footer"><span>QA SKILLS ATLAS <b>·</b> PRIVATE BY DEFAULT</span><span>Data is never sent to a server</span></footer>
+    <footer class="app-footer"><span>QA SKILLS ATLAS <b>·</b> PRIVATE BY DEFAULT</span><span>Progress &amp; notes stay in localStorage</span></footer>
   </div>
+  <script src="./skill_guides.js" defer></script>
   <script src="./app.js" defer></script>
 </body>
 </html>
