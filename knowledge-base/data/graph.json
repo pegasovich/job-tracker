@@ -1,9 +1,9 @@
 {
   "meta": {
     "generatedAt": "2026-12-20",
-    "vacancyCount": 92,
+    "vacancyCount": 93,
     "requirementCount": 232,
-    "coverageNote": "Auto-sync on 2026-12-20: reviewed 218 cards in Jira project JA; QA candidates: 115; covered in graph: 90 of 115 QA cards (92 unique vacancies and 99 Jira cards total; with requirements: 86; unlinked: 25)."
+    "coverageNote": "Auto-sync on 2026-12-20: reviewed 219 cards in Jira project JA; QA candidates: 116; covered in graph: 91 of 116 QA cards (93 unique vacancies and 100 Jira cards total; with requirements: 86; unlinked: 25)."
   },
   "sources": [
     {
@@ -13801,6 +13801,31 @@
       "dedupeKey": "",
       "location": "Atlanta, GA",
       "roleType": "SDET",
+      "sourceType": "LinkedIn",
+      "requirements": []
+    },
+    {
+      "id": "aurora-networks-4503961851",
+      "jiraKey": "JA-251",
+      "jiraUrl": "https://pegasovich.atlassian.net/browse/JA-251",
+      "jiraRefs": [
+        {
+          "key": "JA-251",
+          "url": "https://pegasovich.atlassian.net/browse/JA-251"
+        }
+      ],
+      "company": "Aurora Networks",
+      "title": "Staff SQA Engineer (Telecommunications Systems)",
+      "url": "https://ie.linkedin.com/jobs/view/staff-sqa-engineer-telecommunications-systems-at-aurora-networks-4503961851",
+      "sourceLinks": [
+        {
+          "url": "https://ie.linkedin.com/jobs/view/staff-sqa-engineer-telecommunications-systems-at-aurora-networks-4503961851",
+          "label": "LinkedIn"
+        }
+      ],
+      "dedupeKey": "",
+      "location": "Cork, County Cork, Ireland",
+      "roleType": "QA Engineer",
       "sourceType": "LinkedIn",
       "requirements": []
     }
