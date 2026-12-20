@@ -77,6 +77,12 @@ LINKEDIN_BLOCKED_LOCATIONS = [
     r"\bus\s+only\b",
     r"\bdomestic\s+u\.?s\.?\b",
     "california", "texas", "new york", "florida", "washington", "colorado", "massachusetts", "illinois",
+    "alabama", "alaska", "arizona", "arkansas", "connecticut", "delaware", "georgia", "hawaii",
+    "idaho", "indiana", "iowa", "kansas", "kentucky", "louisiana", "maine", "maryland",
+    "michigan", "minnesota", "mississippi", "missouri", "montana", "nebraska", "nevada",
+    "new hampshire", "new jersey", "new mexico", "north carolina", "north dakota", "ohio",
+    "oklahoma", "oregon", "pennsylvania", "rhode island", "south carolina", "south dakota",
+    "tennessee", "utah", "vermont", "virginia", "west virginia", "wisconsin", "wyoming",
     # Asia & Pacific
     "india", "pakistan", "bangladesh", "philippines", "vietnam", "indonesia",
     "malaysia", "singapore", "thailand", "china", "japan", "korea", "taiwan",
@@ -418,7 +424,6 @@ ASHBY_COMPANIES = [
     "replit",
     "openai",
     "perplexity",
-    "cursor",
     "cognition",
     "modal",
 ]
@@ -472,8 +477,12 @@ JOBGETHER_MAX_AGE_DAYS = 14
 ALLOWED_LANGUAGE_CODES = ["en", "english"]
 
 NON_ALLOWED_LANGUAGE_NAMES = [
-    "french", "german", "deutsch", "italian", "spanish", "polish", "dutch",
-    "swedish", "danish", "norwegian", "finnish", "japanese", "mandarin", "hebrew",
+    "french", "german", "deutsch", "italian", "spanish", "polish", "dutch", "portuguese",
+    "swedish", "danish", "norwegian", "finnish", "japanese", "mandarin", "chinese", "korean",
+    "hebrew", "kazakh", "czech", "slovak", "hungarian", "romanian", "bulgarian", "croatian",
+    "serbian", "slovenian", "greek", "turkish", "arabic", "hindi", "thai", "vietnamese",
+    "indonesian", "malay", "estonian", "latvian", "lithuanian", "catalan", "welsh", "irish",
+    "gaelic", "icelandic",
 ]
 
 
@@ -481,6 +490,14 @@ def has_non_allowed_language_requirement(text: str) -> bool:
     """Return True when a non-English language is explicitly part of the role."""
     if not text:
         return False
+    # Catch non-English localization QA roles even if the language name isn't listed below.
+    if re.search(
+        r"\b(?!english\b|ukrainian\b|russian\b|software\b|game\b|web\b|mobile\b|product\b|global\b|digital\b)"
+        r"[a-z]+\s+locali[sz]ation\s+(?:qa|qe|tester|testing|engineer|specialist)\b",
+        text,
+        re.IGNORECASE,
+    ):
+        return True
     requirement = r"speakers?|speaking|fluent|native|linguistic|language|locali[sz]ation|proficiency|fluency|proficient"
     for language in NON_ALLOWED_LANGUAGE_NAMES:
         language_pattern = re.escape(language)

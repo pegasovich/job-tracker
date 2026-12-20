@@ -1268,4 +1268,33 @@ class TestLinkedInRotationAndDetailGuards:
         assert memory_db.is_seen("503") is True
         notifier.send_job_alert.assert_not_called()
 
+    @pytest.mark.parametrize(
+        "location,expected",
+        [
+            ("Seffner, FL", True),
+            ("Princeton, NJ", True),
+            ("Quantico, VA", True),
+            ("Atlanta, GA", True),
+            ("Austin, TX", True),
+            ("Cork, County Cork, Ireland", False),
+            ("Dublin, IE", False),
+            ("Berlin, DE", False),
+        ],
+    )
+    def test_us_state_postal_codes_blocked_without_hitting_eu_codes(self, linkedin_scraper, location, expected):
+        assert linkedin_scraper.is_location_blocked(location) is expected
+
+    @pytest.mark.parametrize(
+        "title,expected",
+        [
+            ("Kazakh Localization QA Tester / Proofreader", True),
+            ("Uzbek Localization QA Engineer", True),
+            ("English Localization QA Tester", False),
+            ("Software Localization QA Engineer", False),
+            ("Senior QA Automation Engineer", False),
+        ],
+    )
+    def test_non_english_localization_qa_blocked(self, title, expected):
+        assert config.has_non_allowed_language_requirement(title) is expected
+
 

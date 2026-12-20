@@ -83,8 +83,10 @@ jobs:
       - name: Install PDF support and Unicode fonts
         if: steps.credentials.outputs.ready == 'true'
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends fonts-dejavu-core
+          if ! dpkg -s fonts-dejavu-core >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends fonts-dejavu-core
+          fi
           python -m pip install --require-hashes --no-deps -r requirements-gmail-sync.txt
 
       - name: Sync Gmail updates into Jira

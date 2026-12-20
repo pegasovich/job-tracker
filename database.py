@@ -12,20 +12,73 @@ from contextlib import contextmanager
 from typing import Dict, Any
 
 
+_COMPANY_SUFFIX_RE = re.compile(
+    r"\b(?:inc|llc|ltd|limited|plc|gmbh|corp|corporation|co|group|holdings|"
+    r"ukraine|ireland|poland|germany|france|spain|portugal|uk|usa|us|eu|emea|remote|global)\b\.?",
+    re.IGNORECASE,
+)
+_AGENCY_COMPANY_RE = re.compile(
+    r"\b(?:recruitment|recruiting|staffing|human\s+capital|talent|headhunt\w*|"
+    r"employment|agency|search\s+partners|executive\s+search)\b",
+    re.IGNORECASE,
+)
+_AGGREGATOR_COMPANIES = {"jobgether", "proxify", "bairesdev", "crossover", "toptal"}
+_GENERIC_COMPANIES = {"", "unknown", "unknown company", "confidential", "stealth"}
+
+
+def _norm_text(value: Any) -> str:
+    return re.sub(r"\s+", " ", str(value or "")).strip().lower()
+
+
+def normalize_company_name(company: Any) -> str:
+    """Normalize a company name by removing punctuation and trailing legal/country suffixes."""
+    text = _norm_text(company)
+    text = re.sub(r"[,.;:()\[\]]+", " ", text)
+    text = _COMPANY_SUFFIX_RE.sub(" ", text)
+    return re.sub(r"\s+", " ", text).strip()
+
+
+def _is_agency_company(company: Any) -> bool:
+    return bool(_AGENCY_COMPANY_RE.search(str(company or "")))
+
+
 def compute_job_fingerprint(job: Dict[str, Any], description: str = "") -> str:
     """Compute a deterministic content hash to prevent duplicate repost/cross-source alerts."""
-    def _norm(value: Any) -> str:
-        return re.sub(r"\s+", " ", str(value or "")).strip().lower()
-
-    title = _norm(job.get("title", ""))
-    company = _norm(job.get("company", ""))
-    desc_text = _norm(description or job.get("description", ""))
+    title = _norm_text(job.get("title", ""))
+    company = _norm_text(job.get("company", ""))
+    desc_text = _norm_text(description or job.get("description", ""))
     if len(desc_text) >= 60:
         payload = f"{title}\n{company}\n{desc_text}"
     else:
-        location = _norm(job.get("location", ""))
+        location = _norm_text(job.get("location", ""))
         payload = f"{title}\n{company}\n{location}\n{desc_text}"
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()
+
+
+def compute_title_company_fingerprint(job: Dict[str, Any]) -> str:
+    """Secondary cross-source fingerprint for specific direct-employer roles.
+
+    Returns an empty string for agencies, generic titles, or missing/unknown companies
+    so distinct agency roles with identical generic titles are never suppressed.
+    """
+    raw_company = str(job.get("company", "") or "")
+    if _is_agency_company(raw_company):
+        return ""
+    norm_title = _norm_text(job.get("title", ""))
+    norm_company = normalize_company_name(raw_company)
+    if not norm_title or norm_company in _GENERIC_COMPANIES:
+        return ""
+    if len(norm_title.split()) < 3:
+        return ""
+    return "tc:" + hashlib.sha256(f"{norm_title}\n{norm_company}".encode("utf-8")).hexdigest()[:40]
+
+
+def compute_aggregator_title_fingerprint(job: Dict[str, Any]) -> str:
+    """Fingerprint very specific titles so aggregator reposts (e.g. Jobgether on LinkedIn) match."""
+    norm_title = _norm_text(job.get("title", ""))
+    if len(norm_title.split()) < 5:
+        return ""
+    return "at:" + hashlib.sha256(norm_title.encode("utf-8")).hexdigest()[:40]
 
 
 class JobDatabase:
@@ -142,34 +195,60 @@ class JobDatabase:
             cursor.execute("SELECT 1 FROM seen_jobs WHERE job_id = ?", (job_id,))
             return cursor.fetchone() is not None
 
+    def _delivered_fingerprints_for_check(self, job: Dict[str, Any], description: str = "") -> list[str]:
+        keys = [compute_job_fingerprint(job, description)]
+        tc_key = compute_title_company_fingerprint(job)
+        if tc_key:
+            keys.append(tc_key)
+        norm_company = normalize_company_name(job.get("company", ""))
+        if norm_company in _AGGREGATOR_COMPANIES or str(job.get("id", "")).startswith("jobgether_"):
+            at_key = compute_aggregator_title_fingerprint(job)
+            if at_key:
+                keys.append(at_key)
+        return keys
+
+    def _delivered_fingerprints_for_store(self, job: Dict[str, Any], description: str = "") -> list[str]:
+        keys = [compute_job_fingerprint(job, description)]
+        tc_key = compute_title_company_fingerprint(job)
+        if tc_key:
+            keys.append(tc_key)
+        at_key = compute_aggregator_title_fingerprint(job)
+        if at_key:
+            keys.append(at_key)
+        return keys
+
     def is_duplicate_delivered(self, job: Dict[str, Any], description: str = "") -> bool:
-        """Return True if an alert with the same title, company, and description was already delivered."""
-        fingerprint = compute_job_fingerprint(job, description)
+        """Return True if an equivalent alert was already delivered (exact or cross-source match)."""
+        keys = self._delivered_fingerprints_for_check(job, description)
+        placeholders = ",".join("?" for _ in keys)
         with self._session() as conn:
             row = conn.execute(
-                "SELECT 1 FROM delivered_fingerprints WHERE fingerprint = ?",
-                (fingerprint,),
+                f"SELECT 1 FROM delivered_fingerprints WHERE fingerprint IN ({placeholders}) LIMIT 1",
+                tuple(keys),
             ).fetchone()
             return row is not None
 
     def mark_delivered(self, job: Dict[str, Any], description: str = "") -> None:
-        """Persist the content fingerprint of a successfully delivered job alert."""
-        fingerprint = compute_job_fingerprint(job, description)
+        """Persist the content and cross-source fingerprints of a delivered job alert."""
+        keys = self._delivered_fingerprints_for_store(job, description)
         now = datetime.datetime.now(datetime.timezone.utc).isoformat()
         with self._session() as conn:
-            conn.execute(
+            conn.executemany(
                 """
                 INSERT OR IGNORE INTO delivered_fingerprints (
                     fingerprint, job_id, title, company, first_seen_at
                 ) VALUES (?, ?, ?, ?, ?)
                 """,
-                (
-                    fingerprint,
-                    job.get("id", ""),
-                    job.get("title", ""),
-                    job.get("company", ""),
-                    now,
-                ),
+                [
+                    (
+                        fp,
+                        job.get("id", ""),
+                        job.get("title", ""),
+                        job.get("company", ""),
+                        now,
+                    )
+                    for fp in keys
+                ],
             )
             conn.commit()
 

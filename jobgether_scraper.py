@@ -138,6 +138,7 @@ class JobgetherJobScraper:
             "company": company,
             "location": location,
             "url": url,
+            "posted_date": posted_at.strftime("%Y-%m-%d") if posted_at is not None else "",
             "description": "",
             "salary": salary,
             "employment_type": employment_type,

@@ -156,3 +156,39 @@ class TestJobDatabase:
         db2.merge_from(db1.db_path)
         assert db2.is_duplicate_delivered(job_repost) is True
         assert db2.is_duplicate_delivered(job_distinct) is False
+
+    def test_cross_source_title_company_and_aggregator_dedupe(self, memory_db):
+        original = {
+            "id": "dou_382650",
+            "title": "Junior Java SDET",
+            "company": "Akvelon Ukraine",
+            "location": "Remote",
+            "description": "DOU posting text mentioning Java, Selenium, REST API, and CI/CD pipelines.",
+        }
+        cross_post = {
+            "id": "djinni_862656",
+            "title": "Junior Java SDET",
+            "company": "Akvelon",
+            "location": "Remote (Europe)",
+            "description": "Djinni posting with completely different wording and formatting.",
+        }
+        memory_db.mark_delivered(original)
+        assert memory_db.is_duplicate_delivered(cross_post) is True
+
+        # Specific 5+ word title posted by a direct employer should also catch aggregator reposts.
+        welo = {
+            "id": "jobgether_6b241c8429a150d7357ab8be",
+            "title": "Kazakh Localization QA Tester / Proofreader",
+            "company": "Welo Global",
+            "location": "Remote",
+            "description": "",
+        }
+        linkedin_agg = {
+            "id": "4502463195",
+            "title": "Kazakh Localization QA Tester / Proofreader",
+            "company": "Jobgether",
+            "location": "Ireland",
+            "description": "Full LinkedIn copy of the same role with lots of extra boilerplate text.",
+        }
+        memory_db.mark_delivered(welo)
+        assert memory_db.is_duplicate_delivered(linkedin_agg) is True

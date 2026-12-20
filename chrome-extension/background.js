@@ -401,14 +401,27 @@ async function callGeminiApi(apiKey, model, prompt, systemInstruction = "", opti
   });
 
   const sendRequest = async includeThinking => {
-    const response = await fetch(url, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-goog-api-key": apiKey
-      },
-      body: JSON.stringify(buildPayload(includeThinking))
-    });
+    const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+    const timeoutId = controller ? setTimeout(() => controller.abort(), options.timeoutMs || 30000) : null;
+    let response;
+    try {
+      response = await fetch(url, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": apiKey
+        },
+        body: JSON.stringify(buildPayload(includeThinking)),
+        ...(controller ? { signal: controller.signal } : {})
+      });
+    } catch (err) {
+      if (err && err.name === "AbortError") {
+        throw new Error("Превышено время ожидания ответа Gemini API (30 сек). Попробуйте ещё раз.");
+      }
+      throw err;
+    } finally {
+      if (timeoutId !== null) clearTimeout(timeoutId);
+    }
 
     if (!response.ok) {
       const errorJson = await response.json().catch(() => ({}));
@@ -543,7 +556,7 @@ function stripCodeFences(text) {
 
 function cleanCoverLetterResponse(text) {
   let cleanText = stripCodeFences(text);
-  const draftHeading = /(?:^|\n)\s*(?:[-*•]\s*)?(?:\*{0,2})?(?:draft(?:\s+\d+)?|final(?:\s+answer)?|готов(?:ый|ий)\s+вариант|текст\s+отклика)\s*:?\s*(?:\*{0,2})\s*/i;
+  const draftHeading = /^\s*(?:[-*•]\s*)?(?:\*{0,2})?(?:draft(?:\s+\d+)?|final(?:\s+answer)?|готов(?:ый|ий)\s+вариант|текст\s+отклика)\s*:?\s*(?:\*{0,2})\s*/i;
   const draftMatch = draftHeading.exec(cleanText);
   if (draftMatch) {
     cleanText = cleanText.slice(draftMatch.index + draftMatch[0].length);
@@ -555,7 +568,11 @@ function cleanCoverLetterResponse(text) {
 }
 
 function isPortfolioLinksQuestion(questionText) {
-  return /\b(?:links?|repos?|repositories|repository|portfolio|work samples?)\b/i.test(questionText || "");
+  const q = String(questionText || "");
+  if (/\b(?:repos?|repositories|repository|portfolio|work samples?)\b/i.test(q)) {
+    return true;
+  }
+  return /\blinks?\b/i.test(q) && /\b(?:share|send|provide|paste|attach|add|your|github|gitlab|code|project|sample|profile|website|blog)\b/i.test(q);
 }
 
 function asksForPersonalAutomationDetails(questionText) {
@@ -672,7 +689,7 @@ function buildScreeningQuestionPrompt({
   const testingToolInstructions = asksAboutTestingTools(questionText)
     ? `QUESTION-SPECIFIC REQUIREMENTS:\n- Use only scripts, tools, or workflows actually described in the candidate profile. Explain what the tool/workflow does and why it was set up.\n- If the profile describes AI-assisted test-data creation, API test generation, log triage/RCA, or self-healing locators, describe those as workflows; do not invent a standalone app, bot, implementation, or performance result.\n- Finish the explanation with complete sentences; do not stop after an unfinished phrase such as "I built a lightweight".\n\n`
     : "";
-  const questionInstructions = testingExperienceInstructions || testingToolInstructions;
+  const questionInstructions = [testingExperienceInstructions, testingToolInstructions].filter(Boolean).join("");
   const educationFactsSection = asksAboutEducation(questionText)
     ? `\nADDITIONAL CANDIDATE EDUCATION FACTS:\n- Education / Degree: ${degreeResult || "Bachelor of Engineering in Computer Science, NTUU KPI"}\n- High School Rationale: ${schoolRationale || "High school Gold Medal (Honours), top 5% in mathematics and native language"}\n`
     : "";

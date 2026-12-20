@@ -402,3 +402,28 @@ class TestNonEnglishTextDetection:
             "created_at": 1732200000,
         }
         assert scraper._parse_single_item(item, remote_only=True) is None
+
+    @pytest.mark.parametrize(
+        "url,allowed",
+        [
+            ("https://www.arbeitnow.com/jobs/companies/acme/qa-1", True),
+            ("https://www.arbeitnow.fr/jobs/companies/acme/qa-2", True),
+            ("https://www.arbeitnow.de/jobs/companies/acme/qa-3", True),
+            ("https://www.arbeitnow.nl/jobs/companies/acme/qa-4", True),
+            ("https://evil.example.com/jobs/qa-5", False),
+        ],
+    )
+    def test_regional_arbeitnow_hosts_allowed(self, url, allowed):
+        scraper = ArbeitnowJobScraper()
+        mock_resp = MagicMock()
+        mock_resp.status = 200
+        mock_resp.read.return_value = b"<html><body>ok</body></html>"
+        mock_resp.__enter__.return_value = mock_resp
+        with patch("urllib.request.urlopen", return_value=mock_resp) as mock_open:
+            result = scraper._fetch_job_page(url)
+        if allowed:
+            assert result == "<html><body>ok</body></html>"
+            mock_open.assert_called_once()
+        else:
+            assert result is None
+            mock_open.assert_not_called()

@@ -342,6 +342,15 @@ class LinkedInJobScraper:
         americas_only = re.search(r'\bamericas\b', loc, re.IGNORECASE)
         if americas_only and not LinkedInJobScraper.has_eligible_remote_scope(loc):
             return True
+        # Case-sensitive US 2-letter postal state codes (e.g. "Seffner, FL", "Princeton, NJ",
+        # "Quantico, VA", "Atlanta, GA"). Excludes "DE" to avoid colliding with Germany in EU feeds.
+        us_state_code = re.search(
+            r',\s*(?:AL|AK|AZ|AR|CA|CO|CT|FL|GA|HI|ID|IL|IN|IA|KS|KY|LA|ME|MD|MA|MI|MN|MS|MO|'
+            r'MT|NE|NV|NH|NJ|NM|NY|NC|ND|OH|OK|OR|PA|RI|SC|SD|TN|TX|UT|VT|VA|WA|WV|WI|WY|DC)\b',
+            loc,
+        )
+        if us_state_code and not LinkedInJobScraper.has_eligible_remote_scope(loc):
+            return True
         blocked_list = getattr(config, "LINKEDIN_BLOCKED_LOCATIONS", [])
         for pattern in blocked_list:
             regex = pattern if pattern.startswith(r"\b") else r"\b" + re.escape(pattern) + r"\b"

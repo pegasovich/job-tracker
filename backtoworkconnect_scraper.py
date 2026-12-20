@@ -99,7 +99,11 @@ class BackToWorkConnectJobScraper:
         return location
 
     @classmethod
-    def _parse_job(cls, raw_job: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    def _parse_job(
+        cls,
+        raw_job: Dict[str, Any],
+        classifier: Optional[LinkedInJobScraper] = None,
+    ) -> Optional[Dict[str, Any]]:
         title = clean_html(str(raw_job.get("title") or ""))
         job_id = str(raw_job.get("id") or "").strip()
         alias = str(raw_job.get("alias") or "").strip().strip("/")
@@ -135,7 +139,8 @@ class BackToWorkConnectJobScraper:
         else:
             return None
 
-        workplace_type = LinkedInJobScraper(location="Ireland").detect_workplace_type(
+        active_classifier = classifier if classifier is not None else LinkedInJobScraper(location="Ireland")
+        workplace_type = active_classifier.detect_workplace_type(
             title,
             location,
             f"{workplace_hint}{description}",
@@ -164,12 +169,21 @@ class BackToWorkConnectJobScraper:
             salary_range = "–".join(part for part in salary_parts if part)
             salary = f"{salary_range} {salary_type}".strip()
 
+        raw_posted = (
+            raw_job.get("published_at")
+            or raw_job.get("posted_at")
+            or raw_job.get("created_at")
+            or ""
+        )
+        posted_date = str(raw_posted).strip()[:10] if raw_posted else ""
+
         return {
             "id": f"backtoworkconnect_{job_id}",
             "title": title,
             "company": company,
             "location": location,
             "url": url,
+            "posted_date": posted_date,
             "description": description,
             "salary": salary,
             "employment_type": str(raw_job.get("contract_type") or "Not specified").strip(),
@@ -183,10 +197,11 @@ class BackToWorkConnectJobScraper:
             return []
 
         found: Dict[str, Dict[str, Any]] = {}
+        classifier = LinkedInJobScraper(location="Ireland")
         for raw_job in raw_jobs:
             if not isinstance(raw_job, dict):
                 continue
-            job = cls._parse_job(raw_job)
+            job = cls._parse_job(raw_job, classifier=classifier)
             if job and job["id"] not in found:
                 found[job["id"]] = job
                 if len(found) >= limit:
@@ -199,6 +214,8 @@ class BackToWorkConnectJobScraper:
 
         found: Dict[str, Dict[str, Any]] = {}
         page = self._fetch_page(1)
+        if not page:
+            return []
         last_page = page.get("last_page", 1)
         try:
             last_page = min(max(int(last_page), 1), self.MAX_PAGES)
@@ -207,7 +224,10 @@ class BackToWorkConnectJobScraper:
 
         for page_number in range(1, last_page + 1):
             page_data = page if page_number == 1 else self._fetch_page(page_number)
-            for job in self.parse_jobs(page_data.get("data", []), limit=limit - len(found)):
+            raw_jobs = page_data.get("data") if isinstance(page_data, dict) else None
+            if not isinstance(raw_jobs, list) or not raw_jobs:
+                break
+            for job in self.parse_jobs(raw_jobs, limit=limit - len(found)):
                 found.setdefault(job["id"], job)
                 if len(found) >= limit:
                     return list(found.values())

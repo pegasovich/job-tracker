@@ -77,7 +77,10 @@ def is_non_english_text(title: str, description: str = "") -> bool:
 
 class ArbeitnowJobScraper:
     BASE_URL = "https://www.arbeitnow.com/api/job-board-api"
-    JOB_PAGE_HOSTS = {"arbeitnow.com", "www.arbeitnow.com", "arbeitnow.co.uk", "www.arbeitnow.co.uk"}
+    JOB_PAGE_HOST_RE = re.compile(
+        r"^(?:www\.)?arbeitnow\.(?:com|co\.uk|fr|de|nl|es|it|at|ch|be|pl|pt|ie)$",
+        re.IGNORECASE,
+    )
 
     def __init__(self):
         self._job_page_cache: Dict[str, Optional[str]] = {}
@@ -106,16 +109,20 @@ class ArbeitnowJobScraper:
             logger.warning("Skipping unsafe Arbeitnow job URL")
             return None
         host = (urllib.parse.urlsplit(url).hostname or "").lower().rstrip(".")
-        if host not in self.JOB_PAGE_HOSTS:
-            logger.warning("Skipping non-Arbeitnow job URL")
+        if not self.JOB_PAGE_HOST_RE.fullmatch(host):
+            logger.warning("Skipping non-Arbeitnow job URL (host=%s)", host or "<empty>")
             return None
         if url in self._job_page_cache:
             return self._job_page_cache[url]
 
         headers = {
             "User-Agent": random.choice(USER_AGENTS),
-            "Accept": "text/html,application/xhtml+xml",
+            "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
             "Accept-Language": "en-US,en;q=0.9",
+            "Sec-Fetch-Dest": "document",
+            "Sec-Fetch-Mode": "navigate",
+            "Sec-Fetch-Site": "none",
+            "Upgrade-Insecure-Requests": "1",
         }
         req = urllib.request.Request(url, headers=headers)
         page_html: Optional[str] = None

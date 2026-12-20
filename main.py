@@ -498,6 +498,7 @@ def run_tracker(dry_run: bool = False, test_mode: bool = False):
     total_already_seen = 0
     total_filtered = 0
     total_new = 0
+    source_stats: List[tuple[str, int, int, int, int]] = []
     keywords = config.SEARCH_KEYWORDS if not test_mode else [config.SEARCH_KEYWORDS[0]]
 
     def collect_and_process(source_name: str, jobs: List[Dict], **process_kwargs):
@@ -510,6 +511,7 @@ def run_tracker(dry_run: bool = False, test_mode: bool = False):
         )
         total_new += new_count
         total_filtered += filtered_count
+        source_stats.append((source_name, len(jobs), seen_cnt, filtered_count, new_count))
 
     # --- Djinni.co ---
     if config.ENABLE_DJINNI:
@@ -827,11 +829,12 @@ def run_tracker(dry_run: bool = False, test_mode: bool = False):
     # --- One LinkedIn query per scheduled run; rotate across keyword groups and regions ---
     linkedin_queries = build_linkedin_rotation_queries(locations, keywords)
     if linkedin_queries:
-        query_index = (
-            0
-            if test_mode
-            else db.claim_next_rotation_index("linkedin_search", len(linkedin_queries))
-        )
+        if test_mode:
+            query_index = 0
+        elif os.getenv("LINKEDIN_CLOCK_ROTATION", "").strip() in ("1", "true", "yes"):
+            query_index = (int(time.time()) // 1800) % len(linkedin_queries)
+        else:
+            query_index = db.claim_next_rotation_index("linkedin_search", len(linkedin_queries))
         selected_location, selected_keyword = linkedin_queries[query_index]
         logger.info(
             "🔄 LinkedIn-ротация: запрос %s/%s (регион '%s', слово '%s')",
@@ -876,6 +879,7 @@ def run_tracker(dry_run: bool = False, test_mode: bool = False):
             )
             total_new += new_cnt
             total_filtered += filtered_cnt
+            source_stats.append((f"LinkedIn ({loc})", len(jobs), seen_cnt, filtered_cnt, new_cnt))
 
             if scraper.last_hit_rate_limit and not jobs:
                 logger.warning(
@@ -891,6 +895,16 @@ def run_tracker(dry_run: bool = False, test_mode: bool = False):
     logger.info(f"   • Отклонено фильтрами (не QA / Onsite / гео-ограничения): {total_filtered}")
     logger.info(f"   • Новых вакансий отправлено в Telegram: {total_new}")
     logger.info(f"   • Всего записей в базе данных jobs_seen.db: {db.count_seen()}")
+    active_stats = [
+        f"{name}: scan={sc}, seen={se}, filt={fi}, sent={ne}"
+        for name, sc, se, fi, ne in source_stats
+        if sc > 0 or fi > 0 or ne > 0
+    ]
+    if active_stats:
+        logger.info("   • По источникам: " + " | ".join(active_stats))
+    zero_sources = [name for name, sc, _se, _fi, _ne in source_stats if sc == 0]
+    if zero_sources:
+        logger.info("   • Источники с 0 карточек: " + ", ".join(zero_sources))
     logger.info("=" * 80)
     return total_new
 

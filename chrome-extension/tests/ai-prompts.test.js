@@ -119,6 +119,7 @@ test("testing tool questions require a grounded workflow and a complete explanat
 
 test("portfolio link answers use only profile links and resolve the saved GitHub handle", () => {
   assert.equal(isPortfolioLinksQuestion("Links to your work: a repo with your autotests."), true);
+  assert.equal(isPortfolioLinksQuestion("How do you link test cases to defects in Jira?"), false);
   assert.deepEqual(extractCandidateLinks(DEFAULT_RESUME_PROFILE), [
     "https://github.com/pegasovich",
     "https://github.com/pegasovich/job-tracker"
