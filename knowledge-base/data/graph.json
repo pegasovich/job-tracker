@@ -1,9 +1,9 @@
 {
   "meta": {
-    "generatedAt": "2026-12-19",
-    "vacancyCount": 91,
+    "generatedAt": "2026-12-20",
+    "vacancyCount": 92,
     "requirementCount": 232,
-    "coverageNote": "Auto-sync on 2026-12-19: reviewed 215 cards in Jira project JA; QA candidates: 113; covered in graph: 90 of 113 QA cards (91 unique vacancies and 99 Jira cards total; with requirements: 86; unlinked: 23)."
+    "coverageNote": "Auto-sync on 2026-12-20: reviewed 218 cards in Jira project JA; QA candidates: 115; covered in graph: 90 of 115 QA cards (92 unique vacancies and 99 Jira cards total; with requirements: 86; unlinked: 25)."
   },
   "sources": [
     {
@@ -13778,6 +13778,31 @@
           "description": ""
         }
       ]
+    },
+    {
+      "id": "ice-4488403869",
+      "jiraKey": "JA-123",
+      "jiraUrl": "https://pegasovich.atlassian.net/browse/JA-123",
+      "jiraRefs": [
+        {
+          "key": "JA-123",
+          "url": "https://pegasovich.atlassian.net/browse/JA-123"
+        }
+      ],
+      "company": "ICE",
+      "title": "Software Development Engineer in Test",
+      "url": "https://www.linkedin.com/jobs/view/software-development-engineer-in-test-at-ice-4488403869",
+      "sourceLinks": [
+        {
+          "url": "https://www.linkedin.com/jobs/view/software-development-engineer-in-test-at-ice-4488403869",
+          "label": "LinkedIn"
+        }
+      ],
+      "dedupeKey": "",
+      "location": "Atlanta, GA",
+      "roleType": "SDET",
+      "sourceType": "LinkedIn",
+      "requirements": []
     }
   ],
   "skills": [
