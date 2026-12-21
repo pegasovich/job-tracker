@@ -6,7 +6,11 @@ const {
   extractQuestionContext,
   classifyFieldType,
   extractJobDetails,
-  writeToField
+  writeToField,
+  formatLocationCity,
+  isLocationCityCombobox,
+  getStandardSelectMatchKeywords,
+  findBestOptionMatch
 } = require("../content.js");
 
 test("isExcludedPersonalField avoids false positives on screening questions while blocking personal fields", () => {
@@ -157,5 +161,82 @@ test("extractJobDetails reads Greenhouse page metadata cleanly without leaking f
   } finally {
     global.document = originalDocument;
     global.window = originalWindow;
+  }
+});
+
+test("formatLocationCity and isLocationCityCombobox normalize Cahersiveen, Ireland", () => {
+  assert.equal(formatLocationCity("Cahersiveen, Co. Kerry, Ireland", "Ireland"), "Cahersiveen, Ireland");
+  assert.equal(formatLocationCity("", "Ireland"), "Cahersiveen, Ireland");
+  assert.equal(isLocationCityCombobox("location (city)", "candidate-location"), true);
+  assert.equal(isLocationCityCombobox("current city", "city"), false);
+});
+
+test("getStandardSelectMatchKeywords and findBestOptionMatch map Greenhouse/Canonical fields accurately", () => {
+  const cases = [
+    {
+      q: "country",
+      id: "country",
+      options: ["Vietnam +84", "United Kingdom +44", "Ireland +353"],
+      expected: "Ireland +353"
+    },
+    {
+      q: "please confirm that you have read and agree to canonical's recruitment privacy notice and privacy policy.",
+      id: "question_1",
+      options: ["Decline", "Acknowledge/Confirm"],
+      expected: "Acknowledge/Confirm"
+    },
+    {
+      q: "which gender do you identify as?",
+      id: "question_2",
+      options: ["Female", "Male", "Prefer not to say"],
+      expected: "Male"
+    },
+    {
+      q: "please indicate your nationality:",
+      id: "question_3",
+      options: ["Irish", "Ukrainian", "British"],
+      expected: "Ukrainian"
+    },
+    {
+      q: "please indicate your race or ethnicity:",
+      id: "question_4",
+      options: ["White", "White / European", "Asian"],
+      expected: "White / European"
+    },
+    {
+      q: "are you hispanic/latino?",
+      id: "hispanic_ethnicity",
+      options: ["Yes", "No", "Decline To Self Identify"],
+      expected: "No"
+    },
+    {
+      q: "please identify your race",
+      id: "race",
+      options: ["Asian", "White", "Black or African American"],
+      expected: "White"
+    },
+    {
+      q: "veteran status",
+      id: "veteran_status",
+      options: ["I identify as one or more of the classifications of a protected veteran", "I am not a protected veteran", "I don't wish to answer"],
+      expected: "I am not a protected veteran"
+    },
+    {
+      q: "disability status",
+      id: "disability_status",
+      options: [
+        "Yes, I have a disability, or have had one in the past",
+        "No, I do not have a disability and have not had one in the past",
+        "I do not want to answer"
+      ],
+      expected: "No, I do not have a disability and have not had one in the past"
+    }
+  ];
+
+  for (const tc of cases) {
+    const keywords = getStandardSelectMatchKeywords(tc.q, tc.id, "Ireland");
+    assert.ok(keywords, `expected keywords for "${tc.q}"`);
+    const match = findBestOptionMatch(tc.options, keywords, opt => opt);
+    assert.equal(match, tc.expected, `mismatch for "${tc.q}"`);
   }
 });

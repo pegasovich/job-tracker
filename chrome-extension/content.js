@@ -847,26 +847,27 @@
     const email = stored.candidateEmail || "pegasovich@gmail.com";
     const phone = stored.candidatePhone || "+353 83 395 9693";
     const country = stored.candidateCountry || "Ireland";
+    const locationCity = formatLocationCity(stored.candidateLocation, country);
 
     let filledCount = 0;
 
-    // 1. Textareas and inputs
+    // 1. Textareas and inputs (skip React-Select combobox inputs; handled in step 3)
     const allInputs = document.querySelectorAll("input, textarea");
     for (const el of allInputs) {
+      if (isExcludedAutofillInput(el)) continue;
       const qContext = extractQuestionContext(el).toLowerCase();
       const idOrName = ((el.name || "") + " " + (el.id || "")).toLowerCase();
 
-      // First Name
+      // First Name / Preferred First Name
       if (
         qContext.includes("first name") ||
         qContext.includes("given name") ||
         idOrName.includes("first_name") ||
         idOrName.includes("firstname")
       ) {
-        el.value = firstName;
-        el.dispatchEvent(new Event("input", { bubbles: true }));
-        el.dispatchEvent(new Event("change", { bubbles: true }));
+        setNativeControlValue(el, firstName);
         filledCount++;
+        continue;
       }
 
       // Last Name
@@ -877,10 +878,9 @@
         idOrName.includes("last_name") ||
         idOrName.includes("lastname")
       ) {
-        el.value = lastName;
-        el.dispatchEvent(new Event("input", { bubbles: true }));
-        el.dispatchEvent(new Event("change", { bubbles: true }));
+        setNativeControlValue(el, lastName);
         filledCount++;
+        continue;
       }
 
       // Email
@@ -888,56 +888,53 @@
         qContext.includes("email") ||
         idOrName.includes("email")
       ) {
-        el.value = email;
-        el.dispatchEvent(new Event("input", { bubbles: true }));
-        el.dispatchEvent(new Event("change", { bubbles: true }));
+        setNativeControlValue(el, email);
         filledCount++;
+        continue;
       }
 
-      // Phone
+      // Phone (keep full international format, e.g. +353 83 395 9693)
       if (
-        qContext.includes("phone") ||
-        qContext.includes("mobile") ||
-        qContext.includes("telephone") ||
-        idOrName.includes("phone") ||
-        idOrName.includes("mobile")
+        (qContext.includes("phone") ||
+          qContext.includes("mobile") ||
+          qContext.includes("telephone") ||
+          idOrName.includes("phone") ||
+          idOrName.includes("mobile")) &&
+        !qContext.includes("country") &&
+        !qContext.includes("dial code") &&
+        !qContext.includes("phone code")
       ) {
-        el.value = phone;
-        el.dispatchEvent(new Event("input", { bubbles: true }));
-        el.dispatchEvent(new Event("change", { bubbles: true }));
+        setNativeControlValue(el, phone);
         filledCount++;
+        continue;
       }
 
       // Degree result
       if (qContext.includes("degree result") || qContext.includes("bachelor's university degree") || qContext.includes("expected result")) {
-        el.value = stored.degreeResult || defaultDegree;
-        el.dispatchEvent(new Event("input", { bubbles: true }));
-        el.dispatchEvent(new Event("change", { bubbles: true }));
+        setNativeControlValue(el, stored.degreeResult || defaultDegree);
         filledCount++;
+        continue;
       }
 
       // School rationale
       if (qContext.includes("rationale or evidence") || qContext.includes("high school performance selections") || qContext.includes("high school performance")) {
-        el.value = stored.schoolRationale || defaultSchool;
-        el.dispatchEvent(new Event("input", { bubbles: true }));
-        el.dispatchEvent(new Event("change", { bubbles: true }));
+        setNativeControlValue(el, stored.schoolRationale || defaultSchool);
         filledCount++;
+        continue;
       }
 
       // Website / GitHub
       if (qContext === "website" || qContext.includes("website") || qContext.includes("portfolio") || idOrName.includes("website")) {
-        el.value = defaultGithub;
-        el.dispatchEvent(new Event("input", { bubbles: true }));
-        el.dispatchEvent(new Event("change", { bubbles: true }));
+        setNativeControlValue(el, defaultGithub);
         filledCount++;
+        continue;
       }
 
       // LinkedIn Profile
       if (qContext.includes("linkedin") || idOrName.includes("linkedin")) {
-        el.value = defaultLinkedin;
-        el.dispatchEvent(new Event("input", { bubbles: true }));
-        el.dispatchEvent(new Event("change", { bubbles: true }));
+        setNativeControlValue(el, defaultLinkedin);
         filledCount++;
+        continue;
       }
 
       // School / University input
@@ -946,11 +943,10 @@
         !qContext.includes("high school")
       ) {
         if (!el.value) {
-          el.value = "National Technical University of Ukraine 'Kyiv Polytechnic Institute'";
-          el.dispatchEvent(new Event("input", { bubbles: true }));
-          el.dispatchEvent(new Event("change", { bubbles: true }));
+          setNativeControlValue(el, "National Technical University of Ukraine 'Kyiv Polytechnic Institute'");
           filledCount++;
         }
+        continue;
       }
 
       // Degree input
@@ -960,11 +956,10 @@
         !qContext.includes("expected result")
       ) {
         if (!el.value) {
-          el.value = "Bachelor's Degree";
-          el.dispatchEvent(new Event("input", { bubbles: true }));
-          el.dispatchEvent(new Event("change", { bubbles: true }));
+          setNativeControlValue(el, "Bachelor's Degree");
           filledCount++;
         }
+        continue;
       }
 
       // Discipline / Major input
@@ -976,204 +971,52 @@
         idOrName.includes("major")
       ) {
         if (!el.value) {
-          el.value = "Computer Science";
-          el.dispatchEvent(new Event("input", { bubbles: true }));
-          el.dispatchEvent(new Event("change", { bubbles: true }));
+          setNativeControlValue(el, "Computer Science");
           filledCount++;
         }
       }
     }
 
-    // 2. Select dropdowns
+    // 2. Native <select> dropdowns
     const allSelects = document.querySelectorAll("select");
     for (const sel of allSelects) {
       const qContext = extractQuestionContext(sel).toLowerCase();
       const idOrName = ((sel.name || "") + " " + (sel.id || "")).toLowerCase();
-
-      // School / University dropdown
-      if (
-        (qContext === "school" || qContext.includes("school") || idOrName.includes("school") || qContext.includes("university")) &&
-        !qContext.includes("high school")
-      ) {
-        if (selectDropdownValue(sel, [
-          "national technical university of ukraine",
-          "kyiv polytechnic institute",
-          "kpi",
-          "ntuu kpi"
-        ])) {
-          filledCount++;
-        }
-      }
-
-      // Degree dropdown
-      if (
-        (qContext === "degree" || idOrName.includes("degree")) &&
-        !qContext.includes("degree result") &&
-        !qContext.includes("expected result")
-      ) {
-        if (selectDropdownValue(sel, [
-          "bachelor's degree",
-          "bachelor",
-          "bachelor of science",
-          "bachelor of engineering",
-          "b.s.",
-          "b.e."
-        ])) {
-          filledCount++;
-        }
-      }
-
-      // Discipline / Major dropdown
-      if (
-        qContext === "discipline" ||
-        qContext.includes("discipline") ||
-        qContext.includes("major") ||
-        idOrName.includes("discipline") ||
-        idOrName.includes("major")
-      ) {
-        if (selectDropdownValue(sel, [
-          "computer science",
-          "software engineering",
-          "computer engineering",
-          "information technology"
-        ])) {
-          filledCount++;
-        }
-      }
-
-      // Country
-      if (
-        qContext === "country" ||
-        qContext.includes("country") ||
-        idOrName.includes("country")
-      ) {
-        if (selectDropdownValue(sel, ["ireland", "ie", "irl", "+353"])) {
-          filledCount++;
-        }
-      }
-
-      // In which country do you currently work?
-      if (
-        qContext.includes("currently work") ||
-        qContext.includes("current location")
-      ) {
-        if (selectDropdownValue(sel, ["ireland", "ie", "irl"])) {
-          filledCount++;
-        }
-      }
-
-      // Recruitment Privacy Notice & Policy
-      if (
-        qContext.includes("privacy notice") ||
-        qContext.includes("privacy policy") ||
-        qContext.includes("agree to canonical's recruitment")
-      ) {
-        if (selectDropdownValue(sel, ["acknowledge/confirm", "acknowledge", "confirm", "agree", "yes"])) {
-          filledCount++;
-        }
-      }
-
-      // Gender / Which gender do you identify as?
-      if (
-        qContext.includes("gender do you identify as") ||
-        qContext === "gender" ||
-        idOrName.includes("gender")
-      ) {
-        if (selectDropdownValue(sel, ["male", "man"])) {
-          filledCount++;
-        }
-      }
-
-      // Nationality / Please indicate your nationality
-      if (
-        qContext.includes("nationality") ||
-        idOrName.includes("nationality")
-      ) {
-        if (selectDropdownValue(sel, ["ukrainian", "ukraine"])) {
-          filledCount++;
-        }
-      }
-
-      // Race or ethnicity / Please indicate your race or ethnicity / Please identify your race
-      if (
-        qContext.includes("race or ethnicity") ||
-        qContext.includes("identify your race") ||
-        qContext.includes("race") ||
-        idOrName.includes("race") ||
-        idOrName.includes("ethnicity")
-      ) {
-        if (selectDropdownValue(sel, ["white / european", "white (not hispanic or latino)", "white", "european"])) {
-          filledCount++;
-        }
-      }
-
-      // Are you Hispanic/Latino?
-      if (
-        qContext.includes("hispanic/latino") ||
-        qContext.includes("hispanic or latino") ||
-        qContext.includes("hispanic")
-      ) {
-        if (selectDropdownValue(sel, ["no"])) {
-          filledCount++;
-        }
-      }
-
-      // Veteran Status
-      if (
-        qContext.includes("veteran status") ||
-        qContext.includes("protected veteran") ||
-        qContext.includes("veteran")
-      ) {
-        if (selectDropdownValue(sel, ["i am not a protected veteran", "not a protected veteran", "not a veteran", "no"])) {
-          filledCount++;
-        }
-      }
-
-      // Disability Status
-      if (
-        qContext.includes("disability status") ||
-        qContext.includes("disability")
-      ) {
-        if (selectDropdownValue(sel, [
-          "no, i do not have a disability and have not had one in the past",
-          "no, i don't have a disability",
-          "no, i do not have a disability",
-          "no"
-        ])) {
-          filledCount++;
-        }
-      }
-
-      // "During this application process I agree to use only my own words..."
-      if (qContext.includes("use only my own words") || qContext.includes("disqualify my application") || qContext.includes("plagiarism")) {
-        if (selectDropdownValue(sel, ["yes", "да", "agree", "true"])) {
-          filledCount++;
-        }
-      }
-
-      // Travel commitment (2-4 times a year, 1-2 weeks)
-      if (qContext.includes("meet in person 2-4 times") || qContext.includes("international travel") || qContext.includes("commit to this")) {
-        if (selectDropdownValue(sel, ["yes", "да", "agree", "true"])) {
-          filledCount++;
-        }
-      }
-
-      // High school mathematics performance (чуть выше среднего -> Top 25% / Above average)
-      if (qContext.includes("mathematics at high school") || qContext.includes("math at high school")) {
-        if (selectDropdownValue(sel, ["top 25%", "above average (top 20-25%)", "above average (top 25%)", "above average", "top 20%", "top 10%", "top 5%"])) {
-          filledCount++;
-        }
-      }
-
-      // High school native language performance (чуть выше среднего -> Top 25% / Above average)
-      if (qContext.includes("native language at high school") || qContext.includes("language at high school")) {
-        if (selectDropdownValue(sel, ["top 25%", "above average (top 20-25%)", "above average (top 25%)", "above average", "top 20%", "top 10%", "top 5%"])) {
-          filledCount++;
-        }
+      const matchKeywords = getStandardSelectMatchKeywords(qContext, idOrName, country);
+      if (matchKeywords && selectDropdownValue(sel, matchKeywords)) {
+        filledCount++;
       }
     }
 
-    // 3. Radio inputs (in case Voluntary Self-Identification uses radios)
+    // 3. React-Select comboboxes (used by job-boards.greenhouse.io)
+    const comboboxInputs = document.querySelectorAll('input[role="combobox"]');
+    for (const combo of comboboxInputs) {
+      if (combo.disabled || combo.readOnly) continue;
+      if (combo.offsetParent === null && combo.offsetHeight === 0) continue;
+
+      const qContext = extractQuestionContext(combo).toLowerCase();
+      const idOrName = ((combo.name || "") + " " + (combo.id || "")).toLowerCase();
+
+      if (isLocationCityCombobox(qContext, idOrName)) {
+        const selected = await selectReactComboboxOption(combo, [
+          locationCity.toLowerCase(),
+          "cahersiveen, ireland",
+          "cahersiveen, county kerry, ireland",
+          "cahersiveen, co. kerry, ireland",
+          "cahersiveen"
+        ], { searchQuery: locationCity, waitMs: 1500 });
+        if (selected) filledCount++;
+        continue;
+      }
+
+      const matchKeywords = getStandardSelectMatchKeywords(qContext, idOrName, country);
+      if (matchKeywords) {
+        const selected = await selectReactComboboxOption(combo, matchKeywords);
+        if (selected) filledCount++;
+      }
+    }
+
+    // 4. Radio inputs (in case Voluntary Self-Identification uses radios)
     const allRadios = document.querySelectorAll("input[type='radio']");
     for (const radio of allRadios) {
       const qContext = extractQuestionContext(radio).toLowerCase();
@@ -1225,39 +1068,317 @@
     return filledCount;
   }
 
-  function selectDropdownValue(selectEl, matchKeywords) {
-    let matched = false;
-    for (const opt of selectEl.options) {
-      const optText = (opt.text || "").toLowerCase().trim();
-      const optVal = (opt.value || "").toLowerCase().trim();
-      if (matchKeywords.some(kw => optText === kw || optText.includes(kw) || optVal === kw)) {
-        if (selectEl.multiple) {
-          opt.selected = true;
-        } else {
-          selectEl.value = opt.value;
-        }
-        matched = true;
+  function isExcludedAutofillInput(el) {
+    if (!el || el.disabled || el.readOnly) return true;
+    const type = (el.type || "").toLowerCase();
+    if (["hidden", "file", "checkbox", "radio", "submit", "button", "reset", "password"].includes(type)) return true;
+    if (el.getAttribute?.("role") === "combobox" || el.classList?.contains("select__input")) return true;
+    return false;
+  }
 
-        // Visual update for Select2 (used by Greenhouse)
-        const wrapper = selectEl.closest(".field, .form-group, div");
-        const rendered = wrapper?.querySelector(".select2-selection__rendered, .select2-chosen");
-        if (rendered) {
-          rendered.textContent = opt.text;
+  function formatLocationCity(rawLocation, country) {
+    const raw = String(rawLocation || "").trim();
+    if (!raw) return `Cahersiveen, ${country || "Ireland"}`;
+    const parts = raw.split(",").map(part => part.trim()).filter(Boolean);
+    if (parts.length >= 2) {
+      return `${parts[0]}, ${parts[parts.length - 1]}`;
+    }
+    return raw;
+  }
+
+  function isLocationCityCombobox(qContext, idOrName) {
+    return (
+      qContext.includes("location (city)") ||
+      qContext === "location" ||
+      idOrName.includes("candidate-location") ||
+      idOrName.includes("candidate_location")
+    );
+  }
+
+  function getStandardSelectMatchKeywords(qContext, idOrName, country = "Ireland") {
+    const q = String(qContext || "").toLowerCase();
+    const id = String(idOrName || "").toLowerCase();
+    const countryLower = String(country || "Ireland").toLowerCase();
+
+    // School / University dropdown
+    if (
+      (q === "school" || q.includes("school") || id.includes("school") || q.includes("university")) &&
+      !q.includes("high school")
+    ) {
+      return [
+        "national technical university of ukraine",
+        "kyiv polytechnic institute",
+        "ntuu kpi",
+        "kpi"
+      ];
+    }
+
+    // Degree dropdown
+    if (
+      (q === "degree" || id.includes("degree")) &&
+      !q.includes("degree result") &&
+      !q.includes("expected result")
+    ) {
+      return [
+        "bachelor's degree",
+        "bachelor of science",
+        "bachelor of engineering",
+        "bachelor",
+        "b.s.",
+        "b.e."
+      ];
+    }
+
+    // Discipline / Major dropdown
+    if (
+      q === "discipline" ||
+      q.includes("discipline") ||
+      q.includes("major") ||
+      id.includes("discipline") ||
+      id.includes("major")
+    ) {
+      return [
+        "computer science",
+        "software engineering",
+        "computer engineering",
+        "information technology"
+      ];
+    }
+
+    // Recruitment Privacy Notice & Policy
+    if (
+      q.includes("privacy notice") ||
+      q.includes("privacy policy") ||
+      q.includes("agree to canonical's recruitment")
+    ) {
+      return ["acknowledge/confirm", "acknowledge", "confirm", "agree", "yes"];
+    }
+
+    // Nationality / Please indicate your nationality
+    if (q.includes("nationality") || id.includes("nationality")) {
+      return ["ukrainian", "ukraine"];
+    }
+
+    // Gender / Which gender do you identify as?
+    if (q.includes("gender do you identify as") || q === "gender" || id.includes("gender")) {
+      return ["male", "man"];
+    }
+
+    // Are you Hispanic/Latino? (MUST precede race/ethnicity because some IDs include 'ethnicity')
+    if (q.includes("hispanic/latino") || q.includes("hispanic or latino") || q.includes("hispanic")) {
+      return ["no", "no, not hispanic or latino", "not hispanic or latino"];
+    }
+
+    // Race or ethnicity / Please indicate your race or ethnicity / Please identify your race
+    if (
+      q.includes("race or ethnicity") ||
+      q.includes("identify your race") ||
+      /\brace\b/.test(q) ||
+      id.includes("race") ||
+      id.includes("ethnicity")
+    ) {
+      return ["white / european", "white (not hispanic or latino)", "white", "european"];
+    }
+
+    // Veteran Status
+    if (q.includes("veteran status") || q.includes("protected veteran") || q.includes("veteran")) {
+      return ["i am not a protected veteran", "not a protected veteran", "not a veteran", "no"];
+    }
+
+    // Disability Status
+    if (q.includes("disability status") || q.includes("disability")) {
+      return [
+        "no, i do not have a disability and have not had one in the past",
+        "no, i don't have a disability",
+        "no, i do not have a disability",
+        "no"
+      ];
+    }
+
+    // In which country do you currently work?
+    if (q.includes("currently work") || q.includes("current location")) {
+      return [countryLower, "ireland", "irl", "ie"];
+    }
+
+    // Country / phone dial code dropdown
+    if (q === "country" || q.includes("country") || id.includes("country")) {
+      return [`${countryLower} +353`, `${countryLower} (+353)`, countryLower, "ireland", "+353", "irl", "ie"];
+    }
+
+    // "During this application process I agree to use only my own words..."
+    if (q.includes("use only my own words") || q.includes("disqualify my application") || q.includes("plagiarism")) {
+      return ["yes", "да", "agree", "true"];
+    }
+
+    // Travel commitment (2-4 times a year, 1-2 weeks)
+    if (q.includes("meet in person 2-4 times") || q.includes("international travel") || q.includes("commit to this")) {
+      return ["yes", "да", "agree", "true"];
+    }
+
+    // High school mathematics performance
+    if (q.includes("mathematics at high school") || q.includes("math at high school")) {
+      return ["top 25%", "above average (top 20-25%)", "above average (top 25%)", "above average", "top 20%", "top 10%", "top 5%"];
+    }
+
+    // High school native language performance
+    if (q.includes("native language at high school") || q.includes("language at high school")) {
+      return ["top 25%", "above average (top 20-25%)", "above average (top 25%)", "above average", "top 20%", "top 10%", "top 5%"];
+    }
+
+    return null;
+  }
+
+  function findBestOptionMatch(items, matchKeywords, getText, getValue = () => "") {
+    const normalizedKeywords = (matchKeywords || []).map(kw => String(kw || "").toLowerCase().trim()).filter(Boolean);
+    if (!normalizedKeywords.length || !items?.length) return null;
+
+    // 1. Exact match by keyword priority (so "white / european" beats "white", "i am not a protected veteran" beats "no")
+    for (const kw of normalizedKeywords) {
+      const exact = items.find(item => {
+        const text = String(getText(item) || "").toLowerCase().trim();
+        const val = String(getValue(item) || "").toLowerCase().trim();
+        return text === kw || val === kw;
+      });
+      if (exact) return exact;
+    }
+
+    // 2. Starts-with / word-boundary / substring match (avoid matching "ie" inside "vietnam")
+    for (const kw of normalizedKeywords) {
+      const partial = items.find(item => {
+        const text = String(getText(item) || "").toLowerCase().trim();
+        if (!text) return false;
+        if (kw.length <= 2) {
+          return hasWholeKeyword(text, kw);
         }
-        break;
+        return text.includes(kw);
+      });
+      if (partial) return partial;
+    }
+
+    return null;
+  }
+
+  function sleep(ms) {
+    return new Promise(resolve => setTimeout(resolve, ms));
+  }
+
+  function dispatchPointerClick(el) {
+    if (!el) return;
+    const opts = { bubbles: true, cancelable: true };
+    if (typeof PointerEvent === "function") {
+      el.dispatchEvent(new PointerEvent("pointerdown", opts));
+    }
+    el.dispatchEvent(new MouseEvent("mousedown", opts));
+    if (typeof PointerEvent === "function") {
+      el.dispatchEvent(new PointerEvent("pointerup", opts));
+    }
+    el.dispatchEvent(new MouseEvent("mouseup", opts));
+    if (typeof el.click === "function") el.click();
+    else el.dispatchEvent(new MouseEvent("click", opts));
+  }
+
+  function getReactSelectOptions(combo) {
+    const controlledId = combo.getAttribute?.("aria-controls") || combo.getAttribute?.("aria-owns");
+    if (controlledId) {
+      const listbox = document.getElementById(controlledId);
+      if (listbox) {
+        const scoped = Array.from(listbox.querySelectorAll('[role="option"], .select__option'));
+        if (scoped.length) return scoped;
       }
     }
+    const shell = combo.closest?.(".select-shell, .select, .field, .form-group");
+    if (shell) {
+      const scoped = Array.from(shell.querySelectorAll('.select__menu [role="option"], .select__option, [role="listbox"] [role="option"]'));
+      if (scoped.length) return scoped;
+    }
+    return Array.from(document.querySelectorAll('.select__menu [role="option"], .select__option'));
+  }
 
-    if (matched) {
-      selectEl.dispatchEvent(new Event("change", { bubbles: true }));
-      selectEl.dispatchEvent(new Event("input", { bubbles: true }));
-      try {
-        const evt = new CustomEvent("select2:select", { bubbles: true });
-        selectEl.dispatchEvent(evt);
-      } catch (e) {}
+  function getReactSelectCurrentValues(combo) {
+    const control = combo.closest?.(".select__control");
+    if (!control) return [];
+    const values = [];
+    const single = control.querySelector(".select__single-value");
+    if (single?.textContent?.trim()) values.push(single.textContent.trim().toLowerCase());
+    control.querySelectorAll(".select__multi-value__label").forEach(node => {
+      if (node.textContent?.trim()) values.push(node.textContent.trim().toLowerCase());
+    });
+    return values;
+  }
+
+  function hasMatchingCurrentValue(currentValues, matchKeywords) {
+    if (!currentValues?.length) return false;
+    return Boolean(findBestOptionMatch(currentValues, matchKeywords, v => v));
+  }
+
+  async function selectReactComboboxOption(combo, matchKeywords, options = {}) {
+    const currentValues = getReactSelectCurrentValues(combo);
+    if (hasMatchingCurrentValue(currentValues, matchKeywords)) {
+      return false;
     }
 
-    return matched;
+    const control = combo.closest?.(".select__control") || combo;
+    const waitMs = options.waitMs || 400;
+    const searchQuery = options.searchQuery || "";
+
+    dispatchPointerClick(control);
+    if (typeof combo.focus === "function") combo.focus();
+    combo.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", code: "ArrowDown", bubbles: true }));
+
+    let matchedOption = null;
+    const startedAt = Date.now();
+    let typedSearch = false;
+
+    while (Date.now() - startedAt < waitMs) {
+      const visibleOptions = getReactSelectOptions(combo);
+      matchedOption = findBestOptionMatch(visibleOptions, matchKeywords, opt => opt.textContent || "");
+      if (matchedOption) break;
+
+      if (searchQuery && !typedSearch && Date.now() - startedAt >= 80) {
+        setNativeControlValue(combo, searchQuery);
+        typedSearch = true;
+      }
+
+      await sleep(60);
+    }
+
+    if (matchedOption) {
+      dispatchPointerClick(matchedOption);
+      // Close menu if still open (e.g. multi-select dropdowns like Nationality)
+      combo.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", code: "Escape", bubbles: true }));
+      return true;
+    }
+
+    combo.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", code: "Escape", bubbles: true }));
+    return false;
+  }
+
+  function selectDropdownValue(selectEl, matchKeywords) {
+    const options = Array.from(selectEl.options || []);
+    const opt = findBestOptionMatch(options, matchKeywords, item => item.text || "", item => item.value || "");
+    if (!opt) return false;
+
+    if (selectEl.multiple) {
+      opt.selected = true;
+    } else {
+      selectEl.value = opt.value;
+    }
+
+    // Visual update for Select2 (used by legacy Greenhouse)
+    const wrapper = selectEl.closest?.(".field, .form-group, div");
+    const rendered = wrapper?.querySelector?.(".select2-selection__rendered, .select2-chosen");
+    if (rendered) {
+      rendered.textContent = opt.text;
+    }
+
+    selectEl.dispatchEvent(new Event("change", { bubbles: true }));
+    selectEl.dispatchEvent(new Event("input", { bubbles: true }));
+    try {
+      const evt = new CustomEvent("select2:select", { bubbles: true });
+      selectEl.dispatchEvent(evt);
+    } catch (e) {}
+
+    return true;
   }
 
   function escapeHtml(text) {
@@ -1275,7 +1396,12 @@
       extractQuestionContext,
       classifyFieldType,
       extractJobDetails,
-      writeToField
+      writeToField,
+      formatLocationCity,
+      isLocationCityCombobox,
+      getStandardSelectMatchKeywords,
+      findBestOptionMatch,
+      selectDropdownValue
     };
   }
 })();

@@ -268,7 +268,7 @@ async function handleGenerateCoverLetter(params) {
     availableModels,
     prompt,
     systemInstruction: COVER_LETTER_SYSTEM_INSTRUCTION,
-    callOptions: { regenerate },
+    callOptions: { regenerate, checkTruncation: true },
     transformText: cleanCoverLetterResponse,
     fallbackError: "Не удалось сгенерировать ответ от Gemini API."
   });
@@ -346,7 +346,7 @@ async function handleAnswerScreeningQuestion(params) {
     availableModels,
     prompt,
     systemInstruction: SCREENING_SYSTEM_INSTRUCTION,
-    callOptions: { regenerate },
+    callOptions: { regenerate, checkTruncation: true },
     transformText: stripCodeFences,
     fallbackError: "Не удалось сгенерировать ответ на вопрос."
   });
@@ -461,7 +461,27 @@ async function callGeminiApi(apiKey, model, prompt, systemInstruction = "", opti
     throw new Error(`Gemini вернул пустой ответ${reason}.`);
   }
 
+  if (options.checkTruncation && looksTruncatedAnswer(replyText)) {
+    throw new Error("Ответ Gemini оборвался на полуслове.");
+  }
+
   return { text: replyText.trim() };
+}
+
+function looksTruncatedAnswer(text) {
+  const trimmed = stripCodeFences(text).trim();
+  if (!trimmed) return false;
+  // Short values, URLs, or properly punctuated endings are not truncated prose.
+  if (/[.!?…)"'\]»]$/.test(trimmed)) return false;
+  if (/https?:\/\/\S+$/i.test(trimmed)) return false;
+
+  const words = trimmed.split(/\s+/).filter(Boolean);
+  if (words.length < 6) return false;
+
+  if (/[,;:\-–—]$/.test(trimmed)) return true;
+
+  const danglingWord = /\b(?:at|in|on|of|to|for|with|by|from|as|and|or|but|the|a|an|that|which|who|where|when|while|is|are|was|were|be|been|have|has|had|can|could|will|would|should|into|over|under|through|between|during|without|within|about|against|like|such|their|our|my|your|this|these|those)$/i;
+  return danglingWord.test(trimmed);
 }
 
 function detectTextLanguage(text) {
@@ -759,6 +779,7 @@ if (typeof module !== "undefined" && module.exports) {
     extractCandidateLinks,
     buildPortfolioLinksAnswer,
     stripCodeFences,
-    cleanCoverLetterResponse
+    cleanCoverLetterResponse,
+    looksTruncatedAnswer
   };
 }

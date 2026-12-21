@@ -18,7 +18,8 @@ const {
   extractCandidateLinks,
   buildPortfolioLinksAnswer,
   stripCodeFences,
-  cleanCoverLetterResponse
+  cleanCoverLetterResponse,
+  looksTruncatedAnswer
 } = require("../background.js");
 
 test("detectTextLanguage identifies English, Ukrainian, and Russian accurately", () => {
@@ -434,6 +435,96 @@ test("callGeminiApi retries without thinkingConfig on HTTP 400 and handleGenerat
     assert.equal(bodies[1].generationConfig.thinkingConfig, undefined);
     assert.equal(bodies[1].generationConfig.temperature, 0.85);
     assert.match(bodies[1].contents[0].parts[0].text, /<previous_draft>\s*Previous cover letter draft/);
+  } finally {
+    global.fetch = originalFetch;
+    if (originalChrome === undefined) delete global.chrome;
+    else global.chrome = originalChrome;
+  }
+});
+
+test("looksTruncatedAnswer detects mid-sentence cutoffs and falls back to the next model even on STOP", async () => {
+  assert.equal(
+    looksTruncatedAnswer("My most intensive operational security experience took place in the FinTech / Investment Banking domain, where the assets at"),
+    true
+  );
+  assert.equal(looksTruncatedAnswer("My experience spans FinTech platforms, including"), false);
+  assert.equal(looksTruncatedAnswer("I have not led incident response against nation-state threat actors, though I verified trading systems at Barclays Capital."), false);
+  assert.equal(looksTruncatedAnswer("GitHub profile: https://github.com/pegasovich"), false);
+
+  const originalFetch = global.fetch;
+  const originalChrome = global.chrome;
+
+  global.chrome = {
+    storage: {
+      sync: {
+        get: async () => ({
+          geminiApiKey: "truncated-stop-key-12345",
+          userProfile: DEFAULT_RESUME_PROFILE,
+          geminiModel: "gemini-flash-latest"
+        })
+      }
+    }
+  };
+
+  global.fetch = async url => {
+    const target = String(url);
+    if (target.endsWith("/models")) {
+      return {
+        ok: true,
+        json: async () => ({
+          models: [
+            { name: "models/gemini-flash-latest", supportedGenerationMethods: ["generateContent"] },
+            { name: "models/gemini-2.5-flash", supportedGenerationMethods: ["generateContent"] }
+          ]
+        })
+      };
+    }
+
+    if (target.includes("gemini-flash-latest")) {
+      return {
+        ok: true,
+        json: async () => ({
+          candidates: [
+            {
+              finishReason: "STOP",
+              content: {
+                parts: [{
+                  text: "My most intensive operational security experience took place in the FinTech / Investment Banking domain, where the assets at"
+                }]
+              }
+            }
+          ]
+        })
+      };
+    }
+
+    return {
+      ok: true,
+      json: async () => ({
+        candidates: [
+          {
+            finishReason: "STOP",
+            content: {
+              parts: [{
+                text: "I have not led dedicated cyber-security incident response against sophisticated threat actors. My closest high-stakes work was QA verification for Barclays Capital electronic trading platforms."
+              }]
+            }
+          }
+        ]
+      })
+    };
+  };
+
+  try {
+    const result = await handleAnswerScreeningQuestion({
+      questionText: "Please describe your most intensive cyber-security operational experience.",
+      vacancyTitle: "Staff Security Engineer",
+      company: "Canonical"
+    });
+
+    assert.equal(result.success, true);
+    assert.equal(result.modelUsed, "gemini-2.5-flash");
+    assert.match(result.text, /Barclays Capital electronic trading platforms\.$/);
   } finally {
     global.fetch = originalFetch;
     if (originalChrome === undefined) delete global.chrome;
