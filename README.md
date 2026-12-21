@@ -23,7 +23,7 @@ See [AGENTS.md](./AGENTS.md) for a concise architecture & invariants guide for A
 Searching for genuine international remote QA roles is fraught with friction:
 1. **"Fake Remote" Listings:** Roles tagged as "Remote" that actually require domestic residency in Germany, Poland, France, Spain, or the UK due to local labor tax laws.
 2. **False Positives:** Non-QA roles (Backend Engineers doing TDD, DevOps, Scrum Masters) cluttering search feeds.
-3. **Information Fragmentation:** Tech jobs are scattered across global portals (LinkedIn), startup boards (Djinni), direct company ATS systems (Greenhouse, Lever), curated remote aggregators (Remotive, WeWorkRemotely), European tech hubs (DOU), and open APIs (Arbeitnow).
+3. **Information Fragmentation:** Tech jobs are scattered across global portals (LinkedIn), startup boards (Djinni), direct company ATS systems (Greenhouse, Lever), curated remote aggregators (Remotive, Himalayas), European tech hubs (DOU), and open APIs (Arbeitnow).
 4. **Duplicate Spam:** The same role reposted across different boards or multi-device tracker runs.
 
 **This application solves all of the above automatically:**
@@ -57,13 +57,13 @@ Searching for genuine international remote QA roles is fraught with friction:
 | 🇮🇪 **WorkRemote.ie** | Public category pages (`workremote.ie/remote-software-jobs-ireland/`, `remote-ai-jobs-ireland/`) | Ireland (Stamp 4 / eligible remote) | Hourly polled, `robots.txt`-compliant HTML parser; keeps strictly `eligible` fully remote QA/SDET roles. | ✅ Enabled |
 | 🇮🇪 **Morgan McKinley** | Public Ireland technology listings (`morganmckinley.com/ie/jobs/discipline/technology-jobs`) | Ireland (confirmed remote only) | Hourly polled across pages 1–4; fetches detail Schema.org JSON-LD only for QA/SDET titles and rejects hybrid/on-site roles. | ✅ Enabled |
 | 🚀 **Remotive** | Curated Remote API (`remotive.com/api/remote-jobs`) | Worldwide & Pan-European | Curated 100% remote positions with structured candidate location requirements validation; salary extraction. | ✅ Enabled |
-| 💼 **WeWorkRemotely** | Public Curated Remote RSS (`weworkremotely.com`) | Worldwide & Global Remote | RSS discovery is public; applying through WWR may require Pro. Broad scopes are checked against the listing and employer ATS; alerts link directly to a reachable employer ATS when available. | ✅ Enabled |
 | 🌍 **WorkRemotely.eu** | Public Ireland contractor/freelance results | Ireland, Europe & Worldwide where explicitly stated | QA/SDET roles only; hourly polling; requires visible Ireland-compatible scope and keeps a short source note instead of copying descriptions. | ✅ Enabled |
 | 🧳 **Working Nomads** | Public Remote JSON API (`workingnomads.com/api/exposed_jobs/`) | Global, Europe & CET-compatible remote | Keyless JSON feed; hourly polling; filters non-English raters & hybrid/onsite roles; parses B2B/contract tags. | ✅ Enabled |
 | 🇮🇪 **Reperio / RealTime / Archer** | Irish IT Recruitment Agencies (JSON-LD / WP Job Manager / RSS) | Ireland | Daily-rate contracts & remote/Kerry-hybrid QA/SDET roles; hourly polling; extracts € day rates and strictly filters Dublin/Galway onsite & distant hybrid roles. | ✅ Enabled |
 | 🔴 **No Fluff Jobs** | Internal REST API (`api/search/posting`) | Central & Western Europe | Polish domestic B2B market (JDG/PL residency required). | ❌ Disabled |
 | 🟣 **JustJoin.it** | Candidate REST API (`api/candidate-api/offers`) | Europe, CEE & Global Remote | Polish domestic market (PLN currency / Polish B2B tax residency). | ❌ Disabled |
 | 🟧 **Adzuna** | Official REST API (`api.adzuna.com`) | Ireland (`ie`) & UK (`gb`) | Paid developer subscription model; no dedicated Ireland endpoint. | ❌ Disabled |
+| 🚫 **WeWorkRemotely** | RSS (`weworkremotely.com`) | — | Standard applications are gated behind paid WWR Pro (12-month commitment). Permanently removed — **do not re-add**. | 🚫 Removed |
 
 ---
 
@@ -109,8 +109,7 @@ Stores processed IDs in SQLite (`jobs_seen.db`). Duplicate items trigger `INSERT
 
 ### 3. Level 2: Cross-Source Geo-Blocking (US Domestic & Overseas Restrictions)
 * **Universal Remote:** Roles open to candidates Worldwide, Pan-European, EU, or Ireland are approved.
-* **Domestic US & Incompatible Region Block:** Blocks domestic remote positions labeled as `Remote US`, `US Remote`, `Remote (US)`, `United States`, `Canada`, `UK-only`, `Latam`, `APAC`, `India`, etc., directly across all providers (Greenhouse, Lever, Arbeitnow, Remotive, WWR, DOU, Djinni, LinkedIn). Arbeitnow also checks vacancy-page text and Schema.org `applicantLocationRequirements` when its API only says `Remote/Home Based` or `Remote job`; ambiguous cards are deferred when the detail page cannot be fetched.
-* **WWR Scope Recheck:** When WeWorkRemotely labels a card broadly as `Worldwide` or `Anywhere in the World`, the tracker checks the WWR detail page and linked official ATS page for explicit US-only wording, including `Remote - USA` and `CA - Remote`, before sending Telegram alerts.
+* **Domestic US & Incompatible Region Block:** Blocks domestic remote positions labeled as `Remote US`, `US Remote`, `Remote (US)`, `United States`, `Canada`, `UK-only`, `Latam`, `APAC`, `India`, etc., directly across all providers (Greenhouse, Lever, Arbeitnow, Remotive, DOU, Djinni, LinkedIn). Arbeitnow also checks vacancy-page text and Schema.org `applicantLocationRequirements` when its API only says `Remote/Home Based` or `Remote job`; ambiguous cards are deferred when the detail page cannot be fetched.
 * **Commutable Hybrid Radius:** Hybrid roles are rejected unless within reasonable daily/weekly commute distance to South-West Ireland (Co. Kerry, Cahersiveen, Tralee, Killarney).
 
 ### 4. Level 3: Description Stop-Pattern & Domestic Salary Gate
@@ -182,7 +181,6 @@ job-tracker/
 ├── smartrecruiters_scraper.py # SmartRecruiters Direct Company ATS scraper
 ├── himalayas_scraper.py       # Himalayas Curated Remote REST API scraper
 ├── remotive_scraper.py        # Remotive curated remote API scraper
-├── weworkremotely_scraper.py  # WeWorkRemotely RSS scraper
 ├── jobicy_scraper.py          # Jobicy public remote jobs API & Ireland eligibility filter
 ├── remoteok_scraper.py        # Remote OK public JSON feed & location filter
 ├── techjobs_ie_scraper.py     # TechJobs.ie Irish remote QA listings
@@ -332,7 +330,7 @@ Located in [`chrome-extension/`](./chrome-extension/): A lightweight Manifest V3
 * **CI/CD:** GitHub Actions 24/7 Cloud Automation & Quality Gate
 * **Persistence:** SQLite3 (idempotent schemas, Git-backed sync via `merge_from`)
 * **Networking & Parsing:** Standard library (`urllib.request`, `html.parser`, `xml.etree.ElementTree`, `json`)
-* **Integrations:** Telegram Bot API, LinkedIn Guest API, Djinni Schema.org, DOU RSS, Arbeitnow API, Greenhouse/Lever/Ashby/Workable/SmartRecruiters ATS, Himalayas API, Remotive API, WeWorkRemotely RSS, Jobicy API, Remote OK JSON, Working Nomads JSON, TechJobs.ie, Back to Work Connect, Jobgether JSON API, WorkRemote.ie, Morgan McKinley IE, WorkRemotely.eu, Reperio/RealTime/Archer Irish agencies
+* **Integrations:** Telegram Bot API, LinkedIn Guest API, Djinni Schema.org, DOU RSS, Arbeitnow API, Greenhouse/Lever/Ashby/Workable/SmartRecruiters ATS, Himalayas API, Remotive API, Jobicy API, Remote OK JSON, Working Nomads JSON, TechJobs.ie, Back to Work Connect, Jobgether JSON API, WorkRemote.ie, Morgan McKinley IE, WorkRemotely.eu, Reperio/RealTime/Archer Irish agencies
 * **AI Extension:** Chrome Manifest V3, Google Gemini API, frame-aware form autofill, Froala & DOM parser
 
 ---

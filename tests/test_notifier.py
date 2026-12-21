@@ -86,7 +86,7 @@ class TestTelegramNotifier:
         assert "Перед Easy Apply" not in payload["text"]
 
     @patch("urllib.request.urlopen")
-    def test_wwr_alert_prefers_direct_application_link_and_keeps_source_link(
+    def test_alert_prefers_direct_application_link_and_keeps_source_link(
         self, mock_urlopen, notifier_configured, sample_job
     ):
         mock_resp = MagicMock()
@@ -94,8 +94,8 @@ class TestTelegramNotifier:
         mock_urlopen.return_value.__enter__.return_value = mock_resp
         sample_job.update(
             {
-                "source": "WeWorkRemotely",
-                "url": "https://weworkremotely.com/remote-jobs/example-qa",
+                "source": "Remotive",
+                "url": "https://remotive.com/remote-jobs/example-qa",
                 "application_url": "https://job-boards.greenhouse.io/example/jobs/123",
             }
         )
@@ -105,15 +105,14 @@ class TestTelegramNotifier:
         payload = json.loads(mock_urlopen.call_args[0][0].data.decode("utf-8"))
         assert 'href="https://job-boards.greenhouse.io/example/jobs/123"' in payload["text"]
         assert "Откликнуться на сайте компании" in payload["text"]
-        assert 'href="https://weworkremotely.com/remote-jobs/example-qa"' in payload["text"]
-        assert "Открыть вакансию на WeWorkRemotely" in payload["text"]
+        assert 'href="https://remotive.com/remote-jobs/example-qa"' in payload["text"]
+        assert "Открыть вакансию на Remotive" in payload["text"]
 
     @pytest.mark.parametrize(
         "source,expected_badge,expected_link",
         [
             ("WorkRemotely.eu", "WorkRemotely.eu", "Открыть вакансию на WorkRemotely.eu"),
             ("TechJobs.ie", "TechJobs.ie", "Открыть вакансию на TechJobs.ie"),
-            ("WeWorkRemotely", "WeWorkRemotely", "Открыть вакансию на WeWorkRemotely"),
             ("Working Nomads", "Working Nomads", "Открыть вакансию на Working Nomads"),
             ("Reperio", "Reperio Human Capital", "Открыть вакансию на Reperio"),
             ("RealTime", "RealTime Recruitment", "Открыть вакансию на RealTime"),

@@ -29,7 +29,6 @@ _SOURCE_PRESENTATIONS = (
     ("smartrecruiters", "🏢 <b>Источник:</b> SmartRecruiters (Direct ATS)", "Открыть вакансию на SmartRecruiters"),
     ("himalayas", "🏔️ <b>Источник:</b> Himalayas (himalayas.app)", "Открыть вакансию на Himalayas"),
     ("remotive", "🚀 <b>Источник:</b> Remotive (remotive.com)", "Открыть вакансию на Remotive"),
-    ("weworkremotely", "💼 <b>Источник:</b> WeWorkRemotely (weworkremotely.com)", "Открыть вакансию на WeWorkRemotely"),
     ("workremotely.eu", "🌍 <b>Источник:</b> WorkRemotely.eu", "Открыть вакансию на WorkRemotely.eu"),
     ("jobicy", "🟠 <b>Источник:</b> Jobicy", "Открыть вакансию на Jobicy"),
     ("remote ok", "🌍 <b>Источник:</b> Remote OK", "Открыть вакансию на Remote OK"),

@@ -4,6 +4,10 @@ Notable project changes are recorded here.
 
 ## [Unreleased]
 
+### Removed
+
+- Permanently remove WeWorkRemotely (`weworkremotely_scraper.py`, `tests/test_weworkremotely.py`, `ENABLE_WEWORKREMOTELY`, `_weworkremotely_scope_filter`, and Telegram source presentation) because standard applications are gated behind a paid WWR Pro subscription; document it as permanently excluded in `AGENTS.md`, `config.py`, and `README.md`.
+
 ### Changed
 
 - Narrow LinkedIn `LINKEDIN_TIME_FILTER` from `r604800` (7 days) to `r86400` (24 hours) and expand pagination to `LINKEDIN_SEARCH_LIMIT=20` / `LINKEDIN_MAX_PAGES=2` (`config.py`, `main.py`, `linkedin_scraper.py`) so fresh postings are not crowded out past the top-10 window by older listings while preserving `7b75cf5` foreign-city remote filtering (`tests/test_filters.py`).

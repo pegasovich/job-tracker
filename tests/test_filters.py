@@ -1,3 +1,4 @@
+from pathlib import Path
 from unittest.mock import patch, MagicMock
 import urllib.error
 import pytest
@@ -808,7 +809,6 @@ class TestLinkedInRotationAndDetailGuards:
             "ENABLE_WORKABLE",
             "ENABLE_SMARTRECRUITERS",
             "ENABLE_REMOTIVE",
-            "ENABLE_WEWORKREMOTELY",
             "ENABLE_HIMALAYAS",
             "ENABLE_JOBICY",
             "ENABLE_REMOTEOK",
@@ -1026,7 +1026,7 @@ class TestLinkedInRotationAndDetailGuards:
         from main import process_standard_jobs
 
         jobs = [{
-            "id": "wwr_crux_video_audio_qa",
+            "id": "rem_crux_video_audio_qa",
             "title": "Crux - Video and Audio QA - English (US)",
             "company": "Welo Data",
             "location": "Remote (Anywhere in the World)",
@@ -1034,19 +1034,19 @@ class TestLinkedInRotationAndDetailGuards:
                 "We are hiring Quality Control (QC) evaluators for Search and Linguistic tasks. "
                 "Work includes query annotation, text classification, and video, image, and audio reviews."
             ),
-            "url": "https://weworkremotely.com/remote-jobs/welo-data-crux-video-and-audio-qa-english-us",
+            "url": "https://example.com/jobs/welo-data-crux-video-and-audio-qa-english-us",
             "workplace_type": "remote",
         }]
         notifier = MagicMock()
 
         new_count, filtered_count = process_standard_jobs(
-            "WeWorkRemotely", jobs, memory_db, notifier, dry_run=False
+            "Remotive", jobs, memory_db, notifier, dry_run=False
         )
 
         assert new_count == 0
         assert filtered_count == 1
         notifier.send_job_alert.assert_not_called()
-        assert memory_db.is_seen("wwr_crux_video_audio_qa") is True
+        assert memory_db.is_seen("rem_crux_video_audio_qa") is True
 
     def test_standard_jobs_rejects_medical_qa_reviewer_even_with_worldwide_scope(
         self, memory_db
@@ -1054,7 +1054,7 @@ class TestLinkedInRotationAndDetailGuards:
         from main import process_standard_jobs
 
         jobs = [{
-            "id": "wwr_clover_medicare_rn",
+            "id": "rem_clover_medicare_rn",
             "title": "Registered Nurse (RN) Medicare Quality Assurance Reviewer",
             "company": "Clover Health",
             "location": "Remote (Anywhere in the World)",
@@ -1062,13 +1062,13 @@ class TestLinkedInRotationAndDetailGuards:
                 "Complete monthly MD Quality Assurance reviews for Medicare regulations. "
                 "Requires Medicare Utilization Management and CMS guidelines experience."
             ),
-            "url": "https://weworkremotely.com/remote-jobs/clover-health-registered-nurse-rn-medicare-quality-assurance-reviewer",
+            "url": "https://example.com/jobs/clover-health-registered-nurse-rn-medicare-quality-assurance-reviewer",
             "workplace_type": "remote",
         }]
         notifier = MagicMock()
 
         new_count, filtered_count = process_standard_jobs(
-            "WeWorkRemotely",
+            "Remotive",
             jobs,
             memory_db,
             notifier,
@@ -1079,64 +1079,16 @@ class TestLinkedInRotationAndDetailGuards:
         assert new_count == 0
         assert filtered_count == 1
         notifier.send_job_alert.assert_not_called()
-        assert memory_db.is_seen("wwr_clover_medicare_rn") is True
+        assert memory_db.is_seen("rem_clover_medicare_rn") is True
 
-    def test_wwr_us_country_metadata_is_rejected_before_delivery(self, memory_db):
-        from main import _weworkremotely_scope_filter, process_standard_jobs
+    def test_weworkremotely_is_permanently_removed(self):
+        from telegram_notifier import _SOURCE_PRESENTATIONS
 
-        jobs = [{
-            "id": "wwr_us_qa",
-            "title": "QA Automation Engineer",
-            "company": "Example US",
-            "location": "Remote (Anywhere in the World | 🇺🇸 United States of America)",
-            "description": "Software QA automation role.",
-            "url": "https://weworkremotely.com/remote-jobs/example-us-qa",
-            "workplace_type": "remote",
-        }]
-        notifier = MagicMock()
-
-        new_count, filtered_count = process_standard_jobs(
-            "WeWorkRemotely",
-            jobs,
-            memory_db,
-            notifier,
-            dry_run=False,
-            require_confirmed_remote=True,
-            extra_filter=_weworkremotely_scope_filter,
-        )
-
-        assert new_count == 0
-        assert filtered_count == 1
-        notifier.send_job_alert.assert_not_called()
-        assert memory_db.is_seen("wwr_us_qa") is True
-
-    @pytest.mark.parametrize(
-        "location,expected_reason_fragment",
-        [
-            ("Remote (Anywhere in the World | 🇬🇧 United Kingdom)", "restricts role to country excluding Ireland"),
-            ("Remote (Europe | 🇩🇪 Germany)", "restricts role to country excluding Ireland"),
-            ("Remote (Anywhere in the World | 🇮🇪 Ireland)", ""),
-            ("Remote (Europe)", ""),
-        ],
-    )
-    def test_wwr_country_metadata_overrides_broad_region(self, location, expected_reason_fragment):
-        from main import _weworkremotely_scope_filter
-
-        reason = _weworkremotely_scope_filter({"location": location})
-        if expected_reason_fragment:
-            assert expected_reason_fragment in reason
-        else:
-            assert reason == ""
-
-    def test_wwr_scope_filter_applies_detail_verifier_before_delivery(self):
-        from main import _weworkremotely_scope_filter
-
-        reason = _weworkremotely_scope_filter(
-            {"location": "Remote (Anywhere in the World)", "country": ""},
-            scope_verifier=lambda job: "official job page confirms a US-only remote scope",
-        )
-
-        assert "US-only" in reason
+        repo_root = Path(__file__).resolve().parents[1]
+        assert not hasattr(config, "ENABLE_WEWORKREMOTELY")
+        assert not hasattr(config, "WEWORKREMOTELY_LIMIT")
+        assert not (repo_root / "weworkremotely_scraper.py").exists()
+        assert all("weworkremotely" not in token for token, _, _ in _SOURCE_PRESENTATIONS)
 
     def test_remote_feed_jobs_rejects_unconfirmed_remote_and_marks_dry_run_seen(
         self, memory_db

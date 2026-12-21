@@ -454,10 +454,9 @@ REMOTIVE_CATEGORY = "qa"
 REMOTIVE_REMOTE_ONLY = True
 REMOTIVE_LIMIT = 50
 
-# WeWorkRemotely Settings (https://weworkremotely.com)
-# Курируемый RSS-поток 100% удалённых вакансий
-ENABLE_WEWORKREMOTELY = True
-WEWORKREMOTELY_LIMIT = 50
+# Permanently removed — DO NOT RE-ADD: WeWorkRemotely (weworkremotely.com).
+# Standard applications require a paid WWR Pro subscription (12-month commitment).
+# User explicitly requested permanent removal; do not re-enable or re-create scraper.
 
 # WorkRemotely.eu Ireland contractor view. The public page is polled hourly;
 # the scraper identifies itself and stores only QA/SDET card metadata.

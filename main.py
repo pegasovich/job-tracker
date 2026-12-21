@@ -58,7 +58,6 @@ from lever_scraper import LeverJobScraper
 from ashby_scraper import AshbyJobScraper
 from himalayas_scraper import HimalayasJobScraper, is_himalayas_location_eligible
 from remotive_scraper import RemotiveJobScraper
-from weworkremotely_scraper import WeWorkRemotelyJobScraper
 from jobicy_scraper import JobicyJobScraper
 from remoteok_scraper import RemoteOKJobScraper
 from workremotely_eu_scraper import WorkRemotelyEUScraper
@@ -281,34 +280,6 @@ def process_remote_feed_jobs(source_name: str, jobs: List[Dict], db: JobDatabase
         dry_run,
         require_confirmed_remote=True,
     )
-
-
-def _weworkremotely_scope_filter(
-    job: Dict,
-    scope_verifier: Optional[Callable[[Dict], str]] = None,
-) -> str:
-    """Require WWR to explicitly include Ireland or a broad eligible region."""
-    location = job.get("location", "")
-    if not LinkedInJobScraper.has_eligible_remote_scope(location):
-        return "WWR feed does not confirm Ireland/Europe/worldwide eligibility"
-
-    country = (job.get("country") or "").strip()
-    if not country and "|" in location:
-        inner = location.strip()
-        if inner.lower().startswith("remote (") and inner.endswith(")"):
-            inner = inner[len("remote ("):-1]
-        parts = [part.strip() for part in inner.split("|") if part.strip()]
-        if len(parts) >= 2:
-            country = parts[1]
-
-    if country and not LinkedInJobScraper.has_eligible_remote_scope(country):
-        return "WWR feed restricts role to country excluding Ireland"
-
-    if scope_verifier is not None:
-        verified_reason = scope_verifier(job) or ""
-        if verified_reason:
-            return verified_reason
-    return ""
 
 
 def build_linkedin_rotation_queries(locations: List[str], keywords: List[str]) -> List[tuple[str, str]]:
@@ -696,23 +667,6 @@ def run_tracker(dry_run: bool = False, test_mode: bool = False):
         remotive = RemotiveJobScraper(category=remotive_cat)
         remotive_jobs = remotive.search_jobs(category=remotive_cat, remote_only=remotive_remote, limit=remotive_limit)
         collect_and_process("Remotive", remotive_jobs)
-
-    # --- WeWorkRemotely (weworkremotely.com RSS) ---
-    if getattr(config, "ENABLE_WEWORKREMOTELY", True):
-        wwr_limit = getattr(config, "WEWORKREMOTELY_LIMIT", 50) if not test_mode else 10
-        logger.info("💼 Поиск на WeWorkRemotely RSS...")
-        wwr = WeWorkRemotelyJobScraper()
-        wwr_jobs = wwr.search_jobs(remote_only=True, limit=wwr_limit)
-
-        def _wwr_extra_filter(job: Dict) -> str:
-            return _weworkremotely_scope_filter(job, scope_verifier=wwr.verify_remote_scope)
-
-        collect_and_process(
-            "WeWorkRemotely",
-            wwr_jobs,
-            require_confirmed_remote=True,
-            extra_filter=_wwr_extra_filter,
-        )
 
     # --- Himalayas (himalayas.app API) ---
     if getattr(config, "ENABLE_HIMALAYAS", True):
