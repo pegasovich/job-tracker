@@ -28,6 +28,7 @@
     "typescript": "^5.8.0"
   },
   "overrides": {
+    "ws": "^8.23.0",
     "@remotion/cli": {
       "semver": "^7.8.6"
     },
