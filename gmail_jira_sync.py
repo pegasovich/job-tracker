@@ -141,7 +141,7 @@ REJECTION_PATTERNS = (
     r"chosen another candidate", r"selected another candidate",
     r"(?:role|position|vacancy|opening|requisition)\s+(?:has been|was|is)\s+(?:filled|withdrawn|closed|cancelled|canceled|put on hold|on hold|paused)",
     r"\b(?:withdrawn|closed|cancelled|canceled)\s+(?:this|the)\s+(?:role|position|vacancy|opening)\b",
-    r"not selected", r"application was unsuccessful", r"we regret to inform",
+    r"(?<!\bif )(?<!\bif you are )(?<!\bif you're )(?<!\bcase you are )(?<!\bcase you're )(?<!\bevent you are )(?<!\bevent you're )(?<!\bif your application is )(?<!\bif your application was )(?<!\bwhether you are )\bnot selected\b", r"application was unsuccessful", r"we regret to inform",
     r"not a fit", r"not the right fit", r"not a match", r"does not meet (?:the )?requirements", r"did not meet (?:the )?requirements",
     r"не підійшли", r"не підійшли один одному", r"не відповідає вимогам", r"не відповідає вимогам цієї ролі",
     r"(?:продовж\w*|руха\w*|зупинил\w*|переваг\w*|обрал\w*|вибрал\w*)(?:\s+\w+){0,3}\s+інш(?:им|их|ого)\s+кандидат\w*",

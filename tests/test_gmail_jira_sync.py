@@ -199,6 +199,43 @@ def test_classify_email_handles_rejection_variants_and_avoids_false_positives():
     assert unsubscribe_footer is not None and unsubscribe_footer.target_status == "Interview"
 
 
+def test_classify_email_does_not_reject_conditional_not_selected_in_receipt():
+    grafana_receipt = sync.classify_email(
+        "Thank you for applying to Grafana Labs",
+        (
+            "Oleg,\n"
+            "Thank you for your interest in Grafana Labs! We wanted to let you know we received your "
+            "application for AI Staff Application Security Engineer | Ireland | Remote.\n"
+            "If you are not selected for this position, keep an eye on our jobs page as we're growing "
+            "and adding openings regularly.\n"
+            "The Grafana Recruiting Team"
+        ),
+    )
+    assert grafana_receipt is not None
+    assert grafana_receipt.target_status == "Applied / Waiting"
+
+    for conditional_phrase in (
+        "If you're not selected for this role, we may reach out later.",
+        "If not selected, your profile stays on file.",
+        "In the event you are not selected, please apply again.",
+        "If your application is not selected, we will let you know.",
+    ):
+        event = sync.classify_email(
+            "Thank you for applying",
+            f"We received your application. {conditional_phrase}",
+        )
+        assert event is not None and event.target_status == "Applied / Waiting"
+
+    real_rejection = sync.classify_email(
+        "Update on your application",
+        "Thank you for applying. Unfortunately, your application was not selected for this role.",
+    )
+    assert real_rejection is not None and real_rejection.target_status == "Rejected"
+
+    simple_rejection = sync.classify_email("Application status", "Status: Not selected")
+    assert simple_rejection is not None and simple_rejection.target_status == "Rejected"
+
+
 def test_date_query_excludes_promotions_social_and_covers_all_stages():
     query = sync.date_query(datetime(2026, 11, 1, tzinfo=timezone.utc))
 
