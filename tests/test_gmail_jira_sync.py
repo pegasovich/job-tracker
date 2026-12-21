@@ -2060,6 +2060,255 @@ def test_ukrainian_personal_rejection_assessment_withdrawn_and_board_receipts():
     assert dou_thank["role"] == "QA Engineer"
 
 
+def test_canonical_receipt_is_not_classified_as_interview_or_attached_to_rejected_card():
+    canonical_body = (
+        "Dear Oleg\n\n"
+        "Thank you for applying to the Senior Security Operations Engineer position at Canonical.\n\n"
+        "You can at any time choose to pursue multiple opportunities at Canonical, although you will "
+        "need to keep track of multiple parallel requests for interview availability.\n\n"
+        "For reference, our interview process starts with a written interview, which will be reviewed "
+        "in an anonymized queue to reduce bias. At some stage you will have an interview with our Talent team. "
+        "We may finish the process with a panel interview for shortlisted candidates.\n\n"
+        "Regards,\nCanonical Hiring Team"
+    )
+    event = sync.classify_email("Thank you for applying to Canonical", canonical_body)
+    assert event is not None
+    assert event.target_status == "Applied / Waiting"
+
+    # Explicit next-step invitation in a receipt-like subject still classifies as Interview/Assessment.
+    real_assessment = sync.classify_email(
+        "Thank you for applying to Acme",
+        "As the next step, please complete the take-home assignment within 5 days.",
+    )
+    assert real_assessment is not None
+    assert real_assessment.target_status == "Assessment"
+
+    real_interview = sync.classify_email(
+        "Interview next step",
+        "Please share your interview availability for a call next week.",
+    )
+    assert real_interview is not None
+    assert real_interview.target_status == "Interview"
+
+    # Must NOT attach Senior Security Operations Engineer receipt to old Rejected JA-22 card.
+    old_canonical_card = {
+        "key": "JA-22",
+        "fields": {
+            "summary": "Canonical — Distributed Systems Testing Software Engineer, Python / Go (rejected 24 Nov)",
+            "status": {"name": "Rejected"},
+            "description": {},
+            "comment": {"comments": []},
+        },
+    }
+    new_email = {
+        "id": "msg-canonical-secops",
+        "gmail_url": "https://mail.google.com/mail/u/0/#all/thr-secops",
+        "company": "Canonical",
+        "role": "Senior Security Operations Engineer",
+        "event": event,
+    }
+    assert sync.select_issue(new_email, [old_canonical_card]) is None
+
+    # Even if JA-22 were still open (Applied / Waiting), generic "engineer"/"senior" must not match it.
+    open_different_role = {
+        "key": "JA-22",
+        "fields": {
+            "summary": "Canonical — Distributed Systems Testing Software Engineer, Python / Go",
+            "status": {"name": "Applied / Waiting"},
+            "description": {},
+            "comment": {"comments": []},
+        },
+    }
+    assert sync.select_issue(new_email, [open_different_role]) is None
+
+    # Same-company role-less placeholder card (non-Rejected) can still be reused.
+    placeholder_card = {
+        "key": "JA-300",
+        "fields": {
+            "summary": "Canonical — Job application (role not stated)",
+            "status": {"name": "Applied / Waiting"},
+            "description": {},
+            "comment": {"comments": []},
+        },
+    }
+    matched = sync.select_issue(new_email, [placeholder_card])
+    assert matched is not None and matched["key"] == "JA-300"
+
+    # Role-less new receipt must not hijack an already-Rejected card.
+    roleless_receipt = {
+        "id": "msg-canonical-roleless",
+        "gmail_url": "",
+        "company": "Canonical",
+        "role": "",
+        "event": event,
+    }
+    assert sync.select_issue(roleless_receipt, [old_canonical_card]) is None
+
+
+def test_gemini_classifier_reclassifies_filters_noise_and_respects_confidence_and_fallback(monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "test-gemini-key")
+    monkeypatch.delenv("GMAIL_GEMINI_CLASSIFIER", raising=False)
+    assert sync.gemini_classifier_enabled() is True
+    assert sync.request_context("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent") == "Gemini email classification"
+
+    email_item = {
+        "id": "msg-graf-1",
+        "thread_id": "thr-graf-1",
+        "subject": "Thank you for applying to Grafana Labs",
+        "sender": "no-reply@grafana.com",
+        "recipient": "me@example.com",
+        "date": datetime(2026, 12, 21, 0, 18, tzinfo=timezone.utc),
+        "body": "We received your application. If you are not selected, keep an eye on our jobs page.",
+        "event": sync.EmailEvent("Rejected", "Application rejected", "Regex fallback."),
+        "gmail_url": "https://mail.google.com/mail/u/0/#all/thr-graf-1",
+        "company": "Grafana Labs",
+        "role": "AI Staff Application Security Engineer",
+    }
+    existing_rejected = {
+        "key": "JA-22",
+        "fields": {
+            "summary": "Canonical — Distributed Systems Testing Software Engineer, Python / Go (rejected 24 Nov)",
+            "status": {"name": "Rejected"},
+            "description": {},
+            "comment": {"comments": []},
+            "attachment": [],
+            "statuscategorychangedate": "",
+        },
+    }
+
+    # 1) Valid JSON wrapped in markdown fences reclassifies & rejects unknown matched_issue_key.
+    captured_headers: list[dict[str, str]] = []
+
+    def fake_json_request(url, method="GET", headers=None, body=None):
+        captured_headers.append(dict(headers or {}))
+        return {
+            "candidates": [{
+                "content": {
+                    "parts": [{
+                        "text": (
+                            "```json\n"
+                            + json.dumps({
+                                "event_type": "application_receipt",
+                                "confidence": 0.96,
+                                "company": "Grafana Labs",
+                                "role": "AI Staff Application Security Engineer",
+                                "matched_issue_key": "JA-999-HALLUCINATED",
+                                "reason": "Conditional boilerplate; email confirms receipt of application.",
+                            })
+                            + "\n```"
+                        )
+                    }]
+                }
+            }]
+        }
+
+    monkeypatch.setattr(sync, "json_request", fake_json_request)
+    verdict = sync.classify_email_with_gemini(email_item, [existing_rejected], "test-gemini-key")
+    assert verdict is not None
+    assert verdict["event_type"] == "application_receipt"
+    assert verdict["confidence"] == 0.96
+    assert verdict["matched_issue_key"] == ""
+    assert captured_headers[0]["x-goog-api-key"] == "test-gemini-key"
+
+    # 2) update_one_email uses Gemini verdict and creates clean non-review card for new role.
+    created_args: list[tuple[str, str]] = []
+    transitions: list[str] = []
+    monkeypatch.setattr(sync, "create_issue", lambda base, auth, project, email, event, review_reason="": created_args.append((event.target_status, review_reason)) or {
+        "key": "JA-301",
+        "fields": {"summary": f"{email['company']} — {email['role']}", "description": {}, "status": {"name": ""}, "attachment": [], "comment": {"comments": []}, "statuscategorychangedate": ""},
+    })
+    monkeypatch.setattr(sync, "transition_issue", lambda base, auth, key, target: transitions.append(target) or True)
+    monkeypatch.setattr(sync, "rank_issue_to_top", lambda *args, **kwargs: True)
+    monkeypatch.setattr(sync, "get_issue_comments", lambda base, auth, key: [])
+    monkeypatch.setattr(sync, "add_comment", lambda base, auth, key, email, event, status_changed: {})
+    monkeypatch.setattr(sync, "build_pdf", lambda email, event: b"%PDF-1.4")
+    monkeypatch.setattr(sync, "upload_pdf", lambda base, auth, key, fn, data: None)
+
+    issues = [existing_rejected]
+    counts = {"created": 0, "status_updated": 0, "commented": 0, "pdf_attached": 0, "already_recorded": 0, "needs_review": 0, "ignored": 0}
+    budget = {"remaining": 5}
+    canonical_email = {
+        **email_item,
+        "id": "msg-can-new",
+        "subject": "Thank you for applying to Canonical",
+        "sender": "no-reply@us.greenhouse-mail.io",
+        "company": "Canonical",
+        "role": "Senior Security Operations Engineer",
+        "event": sync.EmailEvent("Interview", "Interview invitation", "Regex fallback."),
+    }
+    monkeypatch.setattr(sync, "classify_email_with_gemini", lambda email, cands, api_key: {
+        "event_type": "application_receipt",
+        "confidence": 0.95,
+        "company": "Canonical",
+        "role": "Senior Security Operations Engineer",
+        "matched_issue_key": "JA-22",  # must be blocked because JA-22 is Rejected and role differs
+        "reason": "Application confirmation describing future interview process.",
+    })
+    sync.update_one_email("https://pegasovich.atlassian.net", {}, "JA", canonical_email, issues, counts, gemini_budget=budget)
+    assert counts["created"] == 1
+    assert counts["gemini_reclassified"] == 1
+    assert counts["needs_review"] == 0
+    assert created_args == [("Applied / Waiting", "")]
+    assert transitions == ["Applied / Waiting"]
+    assert budget["remaining"] == 4
+
+    # 3) Gemini "ignore" filters out false positive completely.
+    monkeypatch.setattr(sync, "classify_email_with_gemini", lambda email, cands, api_key: {
+        "event_type": "ignore",
+        "confidence": 0.92,
+        "company": "",
+        "role": "",
+        "matched_issue_key": "",
+        "reason": "Unrelated marketing newsletter.",
+    })
+    noise_email = {**email_item, "id": "msg-noise-1"}
+    sync.update_one_email("https://pegasovich.atlassian.net", {}, "JA", noise_email, issues, counts, gemini_budget=budget)
+    assert counts["gemini_ignored"] == 1
+    assert counts["created"] == 1
+
+    # 4) Low-confidence classification flags needs_review and skips automatic status transition.
+    monkeypatch.setattr(sync, "classify_email_with_gemini", lambda email, cands, api_key: {
+        "event_type": "rejection",
+        "confidence": 0.42,
+        "company": "Acme",
+        "role": "QA Engineer",
+        "matched_issue_key": "",
+        "reason": "Ambiguous wording.",
+    })
+    existing_acme = {
+        "key": "JA-400",
+        "fields": {"summary": "Acme — QA Engineer", "status": {"name": "Applied / Waiting"}, "description": {}, "comment": {"comments": []}, "attachment": [], "statuscategorychangedate": ""},
+    }
+    low_conf_email = {**email_item, "id": "msg-low-1", "company": "Acme", "role": "QA Engineer"}
+    transitions.clear()
+    sync.update_one_email("https://pegasovich.atlassian.net", {}, "JA", low_conf_email, [existing_acme], counts, gemini_budget=budget)
+    assert transitions == []
+    assert counts["needs_review"] == 1
+
+    # 5) Already-recorded message ID skips Gemini call entirely.
+    gemini_called = []
+    monkeypatch.setattr(sync, "classify_email_with_gemini", lambda *args, **kwargs: gemini_called.append(1))
+    recorded_issue = {
+        "key": "JA-401",
+        "fields": {
+            "summary": "Acme — QA Engineer",
+            "status": {"name": "Applied / Waiting"},
+            "description": sync.make_adf([[sync.text_node("Gmail message ID: msg-already-in-jira")]]),
+            "comment": {"comments": []},
+            "attachment": [],
+        },
+    }
+    monkeypatch.setattr(sync, "get_issue_comments", lambda base, auth, key: [{"body": sync.make_adf([[sync.text_node("Gmail message ID: msg-already-in-jira")]])}])
+    sync.update_one_email("https://pegasovich.atlassian.net", {}, "JA", {**low_conf_email, "id": "msg-already-in-jira"}, [recorded_issue], counts, gemini_budget=budget)
+    assert gemini_called == []
+
+    # 6) Gemini HTTP error / invalid JSON falls back safely to None.
+    monkeypatch.setattr(sync, "json_request", lambda *args, **kwargs: (_ for _ in ()).throw(sync.SafeRequestError("HTTP 503")))
+    assert sync.classify_email_with_gemini(email_item, [], "test-gemini-key") is None
+    monkeypatch.setattr(sync, "json_request", lambda *args, **kwargs: {"candidates": [{"content": {"parts": [{"text": "{bad json"}]}}]})
+    assert sync.classify_email_with_gemini(email_item, [], "test-gemini-key") is None
+
+
 
 
 
