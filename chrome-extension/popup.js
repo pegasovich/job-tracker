@@ -156,6 +156,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   const linkedinInput = document.getElementById("candidate-linkedin");
   const githubInput = document.getElementById("candidate-github");
   const travelCommitmentSelect = document.getElementById("travel-commitment");
+  const questionBankInput = document.getElementById("question-bank-input");
 
   const btnSave = document.getElementById("btn-save");
   const saveStatus = document.getElementById("save-status");
@@ -186,7 +187,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     "candidatePhone",
     "candidateLinkedin",
     "candidateGithub",
-    "travelCommitment"
+    "travelCommitment",
+    "questionBankText"
   ]);
 
   if (stored.geminiApiKey) apiKeyInput.value = stored.geminiApiKey;
@@ -233,6 +235,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       : `LinkedIn: ${linkedinInput.value}\nGitHub: ${githubInput.value}`;
   }
   if (stored.travelCommitment) travelCommitmentSelect.value = stored.travelCommitment;
+  if (questionBankInput) questionBankInput.value = stored.questionBankText || "";
 
   // Toggle API key visibility
   btnToggleKey.addEventListener("click", () => {
@@ -314,6 +317,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     const candidateLinkedin = linkedinInput.value.trim();
     const candidateGithub = githubInput.value.trim();
     const travelCommitment = travelCommitmentSelect.value;
+    const questionBankText = questionBankInput ? questionBankInput.value : "";
 
     btnSave.disabled = true;
     saveStatus.className = "";
@@ -345,7 +349,8 @@ document.addEventListener("DOMContentLoaded", async () => {
         candidatePhone,
         candidateLinkedin,
         candidateGithub,
-        travelCommitment
+        travelCommitment,
+        questionBankText
       });
 
       saveStatus.className = "status-ok";

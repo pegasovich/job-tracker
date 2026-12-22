@@ -582,9 +582,13 @@
     const isCover = field.fieldType === "cover_letter";
     const isDegree = field.fieldType === "degree_result";
     const isSchool = field.fieldType === "school_rationale";
+    const isTemplateEligible = isCover || field.fieldType === "screening_question";
 
     let btnLabel = isCover ? "✨ Написать Cover Letter" : "✨ Сгенерировать ответ";
     let quickFillBtn = "";
+    const templatesBtn = isTemplateEligible
+      ? `<button type="button" class="job-ai-btn-templates" title="Вставить готовый ответ">📋</button>`
+      : "";
 
     if (isDegree) {
       quickFillBtn = `<button type="button" class="job-ai-btn-quickfill" data-action="fill-degree">⚡ Вставить диплом и GPA</button>`;
@@ -606,6 +610,7 @@
           </button>
           ${quickFillBtn}
           ${questionBadge}
+          ${templatesBtn}
           <button type="button" class="job-ai-btn-settings" title="Настройки">⚙️</button>
         </div>
         <div class="job-ai-status"></div>
@@ -618,6 +623,7 @@
 
     const btnGenerate = container.querySelector(".job-ai-btn-generate");
     const btnText = container.querySelector(".job-ai-btn-text");
+    const btnTemplates = container.querySelector(".job-ai-btn-templates");
     const btnSettings = container.querySelector(".job-ai-btn-settings");
     const statusEl = container.querySelector(".job-ai-status");
     const modalEl = container.querySelector(".job-ai-modal");
@@ -642,8 +648,54 @@
       });
     }
 
+    if (btnTemplates) {
+      btnTemplates.addEventListener("click", async () => {
+        if (modalEl.style.display === "block" && modalEl.dataset.mode === "templates") {
+          modalEl.style.display = "none";
+          return;
+        }
+        const stored = await getSafeStorage(["questionBankText"]);
+        if (!stored) return;
+        const templates = parseQuestionBank(stored.questionBankText || "");
+        if (templates.length === 0) {
+          statusEl.className = "job-ai-status";
+          statusEl.textContent = "Добавьте шаблоны в настройках расширения (📋 Question Bank).";
+          return;
+        }
+        modalEl.dataset.mode = "templates";
+        modalEl.style.display = "block";
+        modalEl.innerHTML = `
+          <strong>📋 Готовые ответы (клик вставит в поле):</strong>
+          <div class="job-ai-template-list">
+            ${templates
+              .map(
+                (item, idx) =>
+                  `<button type="button" class="job-ai-template-item" data-template-idx="${idx}">${escapeHtml(item.label)}</button>`
+              )
+              .join("")}
+          </div>
+          <button type="button" class="job-ai-close-modal" style="margin-top: 6px; padding: 3px 8px; font-size: 11px; cursor: pointer; border-radius: 4px; background: #334155; color: white; border: 1px solid #64748b;">Закрыть</button>
+        `;
+        modalEl.querySelectorAll(".job-ai-template-item").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const idx = Number(btn.getAttribute("data-template-idx"));
+            const chosen = templates[idx];
+            if (!chosen) return;
+            writeToField(field, chosen.answer);
+            modalEl.style.display = "none";
+            statusEl.className = "job-ai-status success";
+            statusEl.textContent = "✅ Шаблон вставлен";
+          });
+        });
+        modalEl.querySelector(".job-ai-close-modal")?.addEventListener("click", () => {
+          modalEl.style.display = "none";
+        });
+      });
+    }
+
     btnSettings.addEventListener("click", () => {
-      if (modalEl.style.display === "none") {
+      if (modalEl.style.display === "none" || modalEl.dataset.mode === "templates") {
+        modalEl.dataset.mode = "settings";
         modalEl.style.display = "block";
         modalEl.innerHTML = `
           <strong>💡 Настройки расширения:</strong><br>
@@ -1381,6 +1433,20 @@
     return true;
   }
 
+  function parseQuestionBank(rawText) {
+    const entries = [];
+    for (const line of String(rawText || "").split(/\r?\n/)) {
+      const sepIndex = line.indexOf("::");
+      if (sepIndex === -1) continue;
+      const label = line.slice(0, sepIndex).trim();
+      const answer = line.slice(sepIndex + 2).trim();
+      if (!label || !answer) continue;
+      entries.push({ label, answer });
+      if (entries.length >= 20) break;
+    }
+    return entries;
+  }
+
   function escapeHtml(text) {
     return String(text || "")
       .replace(/&/g, "&amp;")
@@ -1401,7 +1467,8 @@
       isLocationCityCombobox,
       getStandardSelectMatchKeywords,
       findBestOptionMatch,
-      selectDropdownValue
+      selectDropdownValue,
+      parseQuestionBank
     };
   }
 })();

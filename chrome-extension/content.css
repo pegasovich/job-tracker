@@ -95,6 +95,7 @@
   white-space: nowrap;
 }
 
+.job-ai-btn-templates,
 .job-ai-btn-settings {
   background: rgba(255, 255, 255, 0.1);
   color: #e2e8f0;
@@ -106,8 +107,32 @@
   transition: background 0.2s;
 }
 
+.job-ai-btn-templates:hover,
 .job-ai-btn-settings:hover {
   background: rgba(255, 255, 255, 0.2);
+}
+
+.job-ai-template-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.job-ai-template-item {
+  background: rgba(99, 102, 241, 0.2);
+  color: #e2e8f0;
+  border: 1px solid rgba(129, 140, 248, 0.45);
+  border-radius: 6px;
+  padding: 4px 10px;
+  font-size: 11px;
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s;
+}
+
+.job-ai-template-item:hover {
+  background: rgba(99, 102, 241, 0.35);
+  border-color: #a5b4fc;
 }
 
 .job-ai-status {
