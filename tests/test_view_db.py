@@ -117,3 +117,49 @@ def test_view_db_export_html_ignores_unsafe_url_schemes(tmp_path, monkeypatch):
     html_path = tmp_path / "unsafe.html"
     view_db.export_html(str(html_path))
     assert "javascript:alert(1)" not in html_path.read_text(encoding="utf-8")
+
+
+def test_view_db_health_report(tmp_path, monkeypatch, capsys):
+    db_file = tmp_path / "test_health.db"
+    conn = sqlite3.connect(db_file)
+    conn.execute(
+        """
+        CREATE TABLE source_health (
+            source TEXT PRIMARY KEY,
+            last_run_at TEXT,
+            last_ok_at TEXT,
+            last_scanned INTEGER,
+            consecutive_zero_runs INTEGER DEFAULT 0,
+            last_error TEXT DEFAULT ''
+        )
+        """
+    )
+    conn.execute(
+        """
+        INSERT INTO source_health (source, last_run_at, last_ok_at, last_scanned, consecutive_zero_runs, last_error)
+        VALUES ('HealthySource', '2026-12-22T00:00:00+00:00', '2026-12-22T00:00:00+00:00', 10, 0, ''),
+               ('ZeroSource', '2026-12-22T00:00:00+00:00', '2026-12-20T00:00:00+00:00', 0, 7, ''),
+               ('ErrorSource', '2026-12-22T00:00:00+00:00', NULL, 0, 1, 'HTTP 503')
+        """
+    )
+    conn.commit()
+    conn.close()
+
+    monkeypatch.setattr(view_db, "get_db_path", lambda: db_file)
+    view_db.show_source_health()
+    out = capsys.readouterr().out
+    assert "СОСТОЯНИЕ ИСТОЧНИКОВ (3)" in out
+    assert out.index("ErrorSource") < out.index("ZeroSource") < out.index("HealthySource")
+    assert "HTTP 503" in out
+
+
+def test_view_db_health_missing_table(tmp_path, monkeypatch, capsys):
+    db_file = tmp_path / "no_health.db"
+    conn = sqlite3.connect(db_file)
+    conn.execute("CREATE TABLE seen_jobs (job_id TEXT PRIMARY KEY)")
+    conn.commit()
+    conn.close()
+
+    monkeypatch.setattr(view_db, "get_db_path", lambda: db_file)
+    view_db.show_source_health()
+    assert "source_health" in capsys.readouterr().out

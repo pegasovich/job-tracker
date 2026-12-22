@@ -214,12 +214,52 @@ function filterTable() {
     print(f"   Дважды кликните по файлу, чтобы открыть его в браузере с поиском и ссылками!")
 
 
+def show_source_health():
+    """Print source health metrics ordered with errors and zero-run streaks first."""
+    db_path = get_db_path()
+    if not db_path.exists():
+        print(f"❌ Файл базы данных '{db_path.name}' не найден.")
+        return
+
+    with contextlib.closing(sqlite3.connect(db_path)) as conn:
+        has_table = conn.execute(
+            "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'source_health'"
+        ).fetchone()
+        if not has_table:
+            print("ℹ️ Таблица source_health пока отсутствует в базе.")
+            return
+        rows = conn.execute(
+            """
+            SELECT source, last_run_at, last_ok_at, last_scanned, consecutive_zero_runs, last_error
+            FROM source_health
+            ORDER BY
+                CASE WHEN COALESCE(last_error, '') != '' THEN 0 ELSE 1 END,
+                consecutive_zero_runs DESC,
+                source ASC
+            """
+        ).fetchall()
+
+    print("=" * 100)
+    print(f"🩺 СОСТОЯНИЕ ИСТОЧНИКОВ ({len(rows)})")
+    print("=" * 100)
+    if not rows:
+        print("Записей о прогонах пока нет.")
+        return
+    print(f"{'Источник':<26} {'Scan':>5} {'0-runs':>6} {'Last OK':<19} Error")
+    print("-" * 100)
+    for source, _last_run, last_ok, scanned, zero_runs, last_error in rows:
+        ok_str = (last_ok or "—")[:19].replace("T", " ")
+        err_str = (last_error or "").replace("\n", " ")[:40]
+        print(f"{source:<26} {int(scanned or 0):>5} {int(zero_runs or 0):>6} {ok_str:<19} {err_str}")
+
+
 def main():
     parser = argparse.ArgumentParser(description="Утилита просмотра базы вакансий jobs_seen.db")
     parser.add_argument("--limit", "-n", type=int, default=20, help="Количество выводимых вакансий (по умолчанию: 20)")
     parser.add_argument("--search", "-s", type=str, default="", help="Поиск по названию, компании или локации")
     parser.add_argument("--csv", action="store_true", help="Выгрузить базу в jobs_seen.csv (для Excel)")
     parser.add_argument("--html", action="store_true", help="Сгенерировать jobs_seen.html для просмотра в браузере")
+    parser.add_argument("--health", action="store_true", help="Показать состояние источников (source_health)")
 
     args = parser.parse_args()
 
@@ -227,6 +267,8 @@ def main():
         export_csv()
     elif args.html:
         export_html()
+    elif args.health:
+        show_source_health()
     else:
         show_stats_and_latest(limit=args.limit, search_term=args.search)
 

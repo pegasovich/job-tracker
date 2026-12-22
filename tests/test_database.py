@@ -192,3 +192,72 @@ class TestJobDatabase:
         }
         memory_db.mark_delivered(welo)
         assert memory_db.is_duplicate_delivered(linkedin_agg) is True
+
+
+class TestSourceHealth:
+    def test_record_source_health_tracks_zero_streaks_resets_and_errors(self, memory_db):
+        memory_db.record_source_health("EuroJobs", scanned=12)
+        rows = memory_db.get_source_health()
+        assert len(rows) == 1
+        first_ok = rows[0]["last_ok_at"]
+        assert first_ok is not None
+        assert rows[0]["consecutive_zero_runs"] == 0
+        assert rows[0]["last_error"] == ""
+
+        # Zero runs increment consecutive_zero_runs without clearing last_ok_at
+        memory_db.record_source_health("EuroJobs", scanned=0)
+        memory_db.record_source_health("EuroJobs", scanned=0)
+        row = memory_db.get_source_health()[0]
+        assert row["consecutive_zero_runs"] == 2
+        assert row["last_ok_at"] == first_ok
+
+        # Errors preserve last_ok_at and truncate message to 300 chars
+        long_err = "E" * 400
+        memory_db.record_source_health("EuroJobs", scanned=0, error=long_err)
+        row = memory_db.get_source_health()[0]
+        assert row["last_ok_at"] == first_ok
+        assert row["consecutive_zero_runs"] == 2
+        assert len(row["last_error"]) == 300
+
+        # Non-zero healthy run resets counter and clears error
+        memory_db.record_source_health("EuroJobs", scanned=5)
+        row = memory_db.get_source_health()[0]
+        assert row["consecutive_zero_runs"] == 0
+        assert row["last_error"] == ""
+        assert row["last_scanned"] == 5
+
+    def test_merge_from_keeps_newer_source_health_and_handles_legacy_db(self, tmp_path):
+        from database import JobDatabase
+
+        target = JobDatabase(str(tmp_path / "target.db"))
+        source = JobDatabase(str(tmp_path / "source.db"))
+        legacy = tmp_path / "legacy.db"
+
+        # Legacy DB without source_health table
+        import sqlite3
+        conn = sqlite3.connect(legacy)
+        conn.execute(
+            "CREATE TABLE seen_jobs (job_id TEXT PRIMARY KEY, title TEXT, company TEXT, "
+            "location TEXT, url TEXT, posted_date TEXT, keyword TEXT, first_seen_at TEXT)"
+        )
+        conn.commit()
+        conn.close()
+        target.merge_from(str(legacy))
+
+        # Newer row in source should overwrite older row in target
+        target.record_source_health("FreeHire", scanned=10)
+        with target._session() as conn:
+            conn.execute(
+                "UPDATE source_health SET last_run_at = '2026-01-01T00:00:00+00:00' WHERE source = 'FreeHire'"
+            )
+            conn.commit()
+        source.record_source_health("FreeHire", scanned=0)
+        source.record_source_health("BrokenSource", scanned=0, error="HTTP 503")
+
+        target.merge_from(str(source.db_path))
+        rows = target.get_source_health()
+        assert rows[0]["source"] == "BrokenSource"
+        assert rows[0]["last_error"] == "HTTP 503"
+        freehire = next(r for r in rows if r["source"] == "FreeHire")
+        assert freehire["consecutive_zero_runs"] == 1
+        assert freehire["last_scanned"] == 0

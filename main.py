@@ -984,6 +984,38 @@ def run_tracker(dry_run: bool = False, test_mode: bool = False):
     zero_sources = [name for name, sc, _se, _fi, _ne in source_stats if sc == 0]
     if zero_sources:
         logger.info("   • Источники с 0 карточек: " + ", ".join(zero_sources))
+    if not test_mode:
+        for name, sc, _se, _fi, _ne in source_stats:
+            try:
+                db.record_source_health(name, sc)
+            except Exception as exc:
+                logger.warning("Не удалось записать health-статус источника %s: %s", name, exc)
+        summary_path = os.getenv("GITHUB_STEP_SUMMARY", "").strip()
+        if summary_path:
+            try:
+                flagged = [
+                    row
+                    for row in db.get_source_health()
+                    if row["consecutive_zero_runs"] >= 5 or row["last_error"]
+                ]
+                if flagged:
+                    lines = [
+                        "### Source Health Warnings",
+                        "",
+                        "| Source | Last Scanned | Zero Runs | Last OK | Last Error |",
+                        "| --- | ---: | ---: | --- | --- |",
+                    ]
+                    for row in flagged:
+                        last_ok = (row["last_ok_at"] or "—")[:19].replace("T", " ")
+                        err = (row["last_error"] or "—").replace("|", "/")
+                        lines.append(
+                            f"| {row['source']} | {row['last_scanned']} | "
+                            f"{row['consecutive_zero_runs']} | {last_ok} | {err} |"
+                        )
+                    with open(summary_path, "a", encoding="utf-8") as sf:
+                        sf.write("\n".join(lines) + "\n")
+            except Exception as exc:
+                logger.warning("Не удалось записать GITHUB_STEP_SUMMARY: %s", exc)
     logger.info("=" * 80)
     return total_new
 

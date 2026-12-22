@@ -141,6 +141,18 @@ class JobDatabase:
                 )
                 """
             )
+            cursor.execute(
+                """
+                CREATE TABLE IF NOT EXISTS source_health (
+                    source TEXT PRIMARY KEY,
+                    last_run_at TEXT,
+                    last_ok_at TEXT,
+                    last_scanned INTEGER,
+                    consecutive_zero_runs INTEGER DEFAULT 0,
+                    last_error TEXT DEFAULT ''
+                )
+                """
+            )
             conn.commit()
 
     def claim_next_rotation_index(self, state_key: str, item_count: int) -> int:
@@ -274,6 +286,78 @@ class JobDatabase:
             )
             conn.commit()
 
+    def record_source_health(self, source: str, scanned: int, error: str = "") -> None:
+        """Record the outcome of a source poll for silent-failure monitoring."""
+        source_name = str(source or "").strip()
+        if not source_name:
+            return
+        now = datetime.datetime.now(datetime.timezone.utc).isoformat()
+        scanned_int = max(0, int(scanned or 0))
+        err_text = str(error or "").strip()[:300]
+
+        with self._session() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            row = conn.execute(
+                "SELECT last_ok_at, consecutive_zero_runs FROM source_health WHERE source = ?",
+                (source_name,),
+            ).fetchone()
+            prev_last_ok_at = row[0] if row else None
+            prev_zero_runs = int(row[1] or 0) if row else 0
+
+            if err_text:
+                last_ok_at = prev_last_ok_at
+                zero_runs = prev_zero_runs
+                stored_error = err_text
+            elif scanned_int > 0:
+                last_ok_at = now
+                zero_runs = 0
+                stored_error = ""
+            else:
+                last_ok_at = prev_last_ok_at
+                zero_runs = prev_zero_runs + 1
+                stored_error = ""
+
+            conn.execute(
+                """
+                INSERT INTO source_health (
+                    source, last_run_at, last_ok_at, last_scanned, consecutive_zero_runs, last_error
+                ) VALUES (?, ?, ?, ?, ?, ?)
+                ON CONFLICT(source) DO UPDATE SET
+                    last_run_at = excluded.last_run_at,
+                    last_ok_at = excluded.last_ok_at,
+                    last_scanned = excluded.last_scanned,
+                    consecutive_zero_runs = excluded.consecutive_zero_runs,
+                    last_error = excluded.last_error
+                """,
+                (source_name, now, last_ok_at, scanned_int, zero_runs, stored_error),
+            )
+            conn.commit()
+
+    def get_source_health(self) -> list[Dict[str, Any]]:
+        """Return health rows ordered with errors and longest zero-run streaks first."""
+        with self._session() as conn:
+            rows = conn.execute(
+                """
+                SELECT source, last_run_at, last_ok_at, last_scanned, consecutive_zero_runs, last_error
+                FROM source_health
+                ORDER BY
+                    CASE WHEN COALESCE(last_error, '') != '' THEN 0 ELSE 1 END,
+                    consecutive_zero_runs DESC,
+                    source ASC
+                """
+            ).fetchall()
+        return [
+            {
+                "source": row[0],
+                "last_run_at": row[1],
+                "last_ok_at": row[2],
+                "last_scanned": int(row[3] or 0),
+                "consecutive_zero_runs": int(row[4] or 0),
+                "last_error": row[5] or "",
+            }
+            for row in rows
+        ]
+
     def count_seen(self) -> int:
         with self._session() as conn:
             cursor = conn.cursor()
@@ -346,6 +430,34 @@ class JobDatabase:
                     SELECT
                         fingerprint, job_id, title, company, first_seen_at
                     FROM source_db.delivered_fingerprints
+                    """
+                )
+            if "source_health" in source_tables:
+                conn.execute(
+                    """
+                    INSERT INTO source_health (
+                        source, last_run_at, last_ok_at, last_scanned, consecutive_zero_runs, last_error
+                    )
+                    SELECT
+                        source, last_run_at, last_ok_at, last_scanned, consecutive_zero_runs, last_error
+                    FROM source_db.source_health
+                    WHERE 1
+                    ON CONFLICT(source) DO UPDATE SET
+                        last_run_at = CASE
+                            WHEN COALESCE(excluded.last_run_at, '') > COALESCE(source_health.last_run_at, '')
+                            THEN excluded.last_run_at ELSE source_health.last_run_at END,
+                        last_ok_at = CASE
+                            WHEN COALESCE(excluded.last_run_at, '') > COALESCE(source_health.last_run_at, '')
+                            THEN excluded.last_ok_at ELSE source_health.last_ok_at END,
+                        last_scanned = CASE
+                            WHEN COALESCE(excluded.last_run_at, '') > COALESCE(source_health.last_run_at, '')
+                            THEN excluded.last_scanned ELSE source_health.last_scanned END,
+                        consecutive_zero_runs = CASE
+                            WHEN COALESCE(excluded.last_run_at, '') > COALESCE(source_health.last_run_at, '')
+                            THEN excluded.consecutive_zero_runs ELSE source_health.consecutive_zero_runs END,
+                        last_error = CASE
+                            WHEN COALESCE(excluded.last_run_at, '') > COALESCE(source_health.last_run_at, '')
+                            THEN excluded.last_error ELSE source_health.last_error END
                     """
                 )
             conn.commit()

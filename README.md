@@ -193,7 +193,7 @@ job-tracker/
 ├── freehire_scraper.py        # FreeHire public agent API scraper (IE remote QA/SDET)
 ├── irish_agencies_scraper.py  # Reperio, RealTime & Archer Irish contract/remote scrapers
 ├── scraper_utils.py           # Safe XML parsing (XXE/DTD block), HTTP URL checks & parallel ATS fetcher
-├── view_db.py                 # Database CLI inspector, search & safe CSV/HTML exporter
+├── view_db.py                 # Database CLI inspector, source health (--health), search & safe CSV/HTML exporter
 ├── telegram_notifier.py       # Telegram Bot API notification engine
 ├── pytest.ini                 # Pytest configuration & test discovery settings
 ├── requirements-gmail-sync.txt # Hash-pinned ReportLab PDF dependency for Gmail sync
