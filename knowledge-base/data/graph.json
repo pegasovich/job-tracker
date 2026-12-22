@@ -1,9 +1,9 @@
 {
   "meta": {
     "generatedAt": "2026-12-22",
-    "vacancyCount": 96,
+    "vacancyCount": 97,
     "requirementCount": 232,
-    "coverageNote": "Auto-sync on 2026-12-22: reviewed 226 cards in Jira project JA; QA candidates: 118; covered in graph: 92 of 118 QA cards (96 unique vacancies and 101 Jira cards total; with requirements: 89; unlinked: 26)."
+    "coverageNote": "Auto-sync on 2026-12-22: reviewed 231 cards in Jira project JA; QA candidates: 120; covered in graph: 93 of 120 QA cards (97 unique vacancies and 102 Jira cards total; with requirements: 89; unlinked: 27)."
   },
   "sources": [
     {
@@ -14442,6 +14442,31 @@
           "description": ""
         }
       ]
+    },
+    {
+      "id": "spotme-ja263",
+      "jiraKey": "JA-263",
+      "jiraUrl": "https://pegasovich.atlassian.net/browse/JA-263",
+      "jiraRefs": [
+        {
+          "key": "JA-263",
+          "url": "https://pegasovich.atlassian.net/browse/JA-263"
+        }
+      ],
+      "company": "SpotMe",
+      "title": "Security Operations Engineer",
+      "url": "https://workremote.ie/jobs/security-operations-engineer-spotme-3fa5ac80",
+      "sourceLinks": [
+        {
+          "url": "https://workremote.ie/jobs/security-operations-engineer-spotme-3fa5ac80",
+          "label": "WorkRemote.ie"
+        }
+      ],
+      "dedupeKey": "",
+      "location": "Remote (Ireland eligible; WorkRemote.ie)",
+      "roleType": "QA Engineer",
+      "sourceType": "WorkRemote.ie",
+      "requirements": []
     }
   ],
   "skills": [
