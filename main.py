@@ -780,12 +780,21 @@ def run_tracker(dry_run: bool = False, test_mode: bool = False):
         if db.claim_source_poll("freehire", min_interval_seconds=poll_interval):
             logger.info("🆓 Поиск remote QA/SDET вакансий на FreeHire API...")
             source = FreeHireScraper()
-            queries = getattr(config, "FREEHIRE_QUERIES", ["QA", "SDET", "test automation"])
+            queries = getattr(config, "FREEHIRE_QUERIES", [""])
             limit = getattr(config, "FREEHIRE_LIMIT", 50)
+            category = getattr(config, "FREEHIRE_CATEGORY", "qa")
+            posted_within_days = getattr(config, "FREEHIRE_POSTED_WITHIN_DAYS", 30)
+            exclude_sources = getattr(config, "FREEHIRE_EXCLUDE_SOURCES", ["jobgether"])
             if test_mode:
-                queries = [queries[0]]
+                queries = [queries[0]] if queries else [""]
                 limit = 10
-            jobs = source.search_jobs(queries=queries, limit=limit)
+            jobs = source.search_jobs(
+                queries=queries,
+                limit=limit,
+                category=category,
+                exclude_sources=exclude_sources,
+                posted_within_days=posted_within_days,
+            )
             collect_and_process("FreeHire", jobs, require_confirmed_remote=True)
         else:
             logger.info("[FreeHire] Пропуск опроса: источник опрашивался менее часа назад.")

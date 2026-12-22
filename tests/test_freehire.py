@@ -28,10 +28,24 @@ def _sample_item(**overrides):
 
 def test_build_search_url_uses_countries_and_work_mode():
     scraper = FreeHireScraper()
-    url = scraper._build_search_url("QA", limit=150, offset=0)
+    url = scraper._build_search_url(
+        "",
+        limit=150,
+        offset=0,
+        category="qa",
+        exclude_sources=["jobgether"],
+        posted_within_days=30,
+    )
+    assert "category=qa" in url
     assert "countries=ie" in url
     assert "work_mode=remote" in url
+    assert "source_exclude=jobgether" in url
+    assert "posted_within_days=30" in url
+    assert "description_format=text" in url
     assert "limit=100" in url
+    assert "q=" not in url
+    assert "exclude_source=" not in url
+    assert "exclude_sources=" not in url
     assert "country=IE" not in url
     assert "remote=true" not in url
 
@@ -40,6 +54,8 @@ def test_is_freehire_eligible_filters_invalid_records():
     assert is_freehire_eligible(_sample_item()) is True
     assert is_freehire_eligible(_sample_item(countries=[])) is True
     assert is_freehire_eligible(_sample_item(closed_at="2026-12-21T00:00:00Z")) is False
+    assert is_freehire_eligible(_sample_item(source="jobgether")) is False
+    assert is_freehire_eligible(_sample_item(source="Jobgether")) is False
     assert is_freehire_eligible(_sample_item(work_mode="hybrid", remote=False)) is False
     assert is_freehire_eligible(_sample_item(countries=["in", "us"])) is False
     assert is_freehire_eligible(_sample_item(title="Backend Software Engineer")) is False
@@ -68,6 +84,47 @@ def test_parse_items_prefers_direct_url_over_apply_url():
     jobs = FreeHireScraper.parse_items([_sample_item()])
     assert len(jobs) == 1
     assert jobs[0]["url"] == "https://jobs.acme.example/senior-qa-engineer"
+
+
+def test_parse_items_reads_enrichment_salary_and_reality_metadata():
+    item = _sample_item(
+        source="comeet",
+        enrichment={
+            "employment_type": "contract",
+            "salary_min": 70000,
+            "salary_max": 85000,
+            "salary_currency": "eur",
+            "salary_period": "year",
+        },
+        reality={
+            "class": "fresh",
+            "age_days": 2,
+            "repost_count": 3,
+            "fake_freshness": True,
+        },
+    )
+    jobs = FreeHireScraper.parse_items([item])
+    assert len(jobs) == 1
+    job = jobs[0]
+    assert job["salary"] == "70000-85000 EUR / year"
+    assert job["source_origin"] == "comeet"
+    assert job["reality_class"] == "fresh"
+    assert job["repost_count"] == 3
+    assert job["fake_freshness"] is True
+    assert job["posted_age_days"] == 2
+
+
+def test_search_jobs_logs_warning_for_ignored_params(caplog):
+    scraper = FreeHireScraper()
+    payload = {
+        "data": [_sample_item()],
+        "meta": {"total": 1, "limit": 10, "offset": 0, "ignored_params": [{"param": "bad_param"}]},
+    }
+    with patch.object(scraper, "_fetch_json", return_value=payload):
+        with caplog.at_level("WARNING"):
+            jobs = scraper.search_jobs(queries=[""], limit=10)
+    assert len(jobs) == 1
+    assert "ignored query filters" in caplog.text
 
 
 def test_search_jobs_deduplicates_across_queries_and_passes_correct_params():

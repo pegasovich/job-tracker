@@ -559,7 +559,10 @@ EUROJOBS_MAX_DETAIL_FETCHES = 20
 # FreeHire public agent API (hourly polled, no SLA; countries=ie&work_mode=remote).
 ENABLE_FREEHIRE = True
 FREEHIRE_POLL_INTERVAL_SECONDS = 3600
-FREEHIRE_QUERIES = ["QA", "SDET", "test automation"]
+FREEHIRE_CATEGORY = "qa"
+FREEHIRE_POSTED_WITHIN_DAYS = 30
+FREEHIRE_EXCLUDE_SOURCES = ["jobgether"]
+FREEHIRE_QUERIES = [""]
 FREEHIRE_LIMIT = 50
 
 # Language Filtering (пропускаем только вакансии с английским или без языковых требований)

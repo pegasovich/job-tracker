@@ -33,11 +33,36 @@ def _format_employment_type(item: Dict[str, Any]) -> str:
     return emp.replace("_", " ").title() if emp else ""
 
 
+def _format_enrichment_salary(item: Dict[str, Any]) -> str:
+    """Format salary from FreeHire enrichment fields, falling back to top-level salary."""
+    enrichment = item.get("enrichment")
+    if isinstance(enrichment, dict):
+        low = enrichment.get("salary_min")
+        high = enrichment.get("salary_max")
+        currency = str(enrichment.get("salary_currency") or "").strip().upper()
+        period = str(enrichment.get("salary_period") or "").strip()
+        parts = []
+        if low is not None and high is not None:
+            parts.append(f"{low}-{high}")
+        elif low is not None:
+            parts.append(f"from {low}")
+        elif high is not None:
+            parts.append(f"up to {high}")
+        if parts:
+            text = " ".join(parts + ([currency] if currency else []))
+            return f"{text} / {period}" if period else text
+    return str(item.get("salary") or "").strip()
+
+
 def is_freehire_eligible(item: Dict[str, Any]) -> bool:
     """Return True when a FreeHire listing is an open, remote, IE-eligible QA/SDET role."""
     if not isinstance(item, dict):
         return False
     if item.get("closed_at") is not None:
+        return False
+
+    source_name = str(item.get("source") or "").strip().lower()
+    if source_name == "jobgether":
         return False
 
     work_mode = str(item.get("work_mode") or "").strip().lower()
@@ -71,20 +96,37 @@ class FreeHireScraper:
         "(+https://github.com/pegasovich/job-tracker; personal job search)"
     )
 
-    def _build_search_url(self, query: str, limit: int = 50, offset: int = 0) -> str:
+    def _build_search_url(
+        self,
+        query: str = "",
+        limit: int = 50,
+        offset: int = 0,
+        category: str = "qa",
+        exclude_sources: Optional[List[str]] = None,
+        posted_within_days: Optional[int] = 30,
+    ) -> str:
         capped_limit = max(1, min(int(limit), self.MAX_PAGE_LIMIT))
-        # FreeHire ignores country=IE&remote=true and returns global results;
-        # always pass countries=ie and work_mode=remote.
-        params = urllib.parse.urlencode(
-            {
-                "q": query,
-                "countries": "ie",
-                "work_mode": "remote",
-                "limit": capped_limit,
-                "offset": max(0, int(offset)),
-            }
-        )
-        return f"{self.API_URL}?{params}"
+        # FreeHire ignores country=IE&remote=true and exclude_source(s);
+        # use countries=ie, work_mode=remote, and source_exclude.
+        params: Dict[str, Any] = {
+            "countries": "ie",
+            "work_mode": "remote",
+            "description_format": "text",
+            "limit": capped_limit,
+            "offset": max(0, int(offset)),
+        }
+        q_clean = str(query or "").strip()
+        if q_clean:
+            params["q"] = q_clean
+        cat_clean = str(category or "").strip()
+        if cat_clean:
+            params["category"] = cat_clean
+        excluded = [str(s).strip() for s in (exclude_sources or []) if str(s).strip()]
+        if excluded:
+            params["source_exclude"] = ",".join(excluded)
+        if posted_within_days is not None and int(posted_within_days) > 0:
+            params["posted_within_days"] = int(posted_within_days)
+        return f"{self.API_URL}?{urllib.parse.urlencode(params)}"
 
     def _fetch_json(self, url: str) -> Optional[Dict[str, Any]]:
         request = urllib.request.Request(
@@ -130,12 +172,32 @@ class FreeHireScraper:
                 "workplace_type": "remote",
                 "source": "FreeHire",
             }
-            salary = str(item.get("salary") or "").strip()
+            salary = _format_enrichment_salary(item)
             if salary:
                 job["salary"] = salary
             employment_type = _format_employment_type(item)
             if employment_type:
                 job["employment_type"] = employment_type
+            source_origin = str(item.get("source") or "").strip()
+            if source_origin:
+                job["source_origin"] = source_origin
+            reality = item.get("reality")
+            if isinstance(reality, dict):
+                reality_class = str(reality.get("class") or "").strip()
+                if reality_class:
+                    job["reality_class"] = reality_class
+                if reality.get("repost_count") is not None:
+                    try:
+                        job["repost_count"] = int(reality["repost_count"])
+                    except (TypeError, ValueError):
+                        pass
+                if isinstance(reality.get("fake_freshness"), bool):
+                    job["fake_freshness"] = reality["fake_freshness"]
+                if reality.get("age_days") is not None:
+                    try:
+                        job["posted_age_days"] = int(reality["age_days"])
+                    except (TypeError, ValueError):
+                        pass
             if keyword:
                 job["keyword"] = keyword
             results.append(job)
@@ -146,25 +208,46 @@ class FreeHireScraper:
         self,
         queries: Optional[List[str]] = None,
         limit: int = 50,
+        category: str = "qa",
+        exclude_sources: Optional[List[str]] = None,
+        posted_within_days: Optional[int] = 30,
     ) -> List[Dict[str, Any]]:
         """Query FreeHire (one page per term) and deduplicate across terms."""
         if limit <= 0:
             return []
 
-        query_list = queries or ["QA", "SDET", "test automation"]
+        query_list = queries if queries is not None else [""]
+        excluded = exclude_sources if exclude_sources is not None else ["jobgether"]
         per_query_limit = min(int(limit), self.MAX_PAGE_LIMIT)
         found: Dict[str, Dict[str, Any]] = {}
 
         for query in query_list:
-            url = self._build_search_url(query=query, limit=per_query_limit, offset=0)
+            url = self._build_search_url(
+                query=query,
+                limit=per_query_limit,
+                offset=0,
+                category=category,
+                exclude_sources=excluded,
+                posted_within_days=posted_within_days,
+            )
             payload = self._fetch_json(url)
             if not payload:
                 continue
+            meta = payload.get("meta")
+            if isinstance(meta, dict):
+                ignored_params = meta.get("ignored_params")
+                ignored_values = meta.get("ignored_values")
+                if ignored_params or ignored_values:
+                    logger.warning(
+                        "FreeHire ignored query filters: params=%s values=%s",
+                        ignored_params,
+                        ignored_values,
+                    )
             raw_items = payload.get("data")
             if not isinstance(raw_items, list):
                 continue
 
-            for job in self.parse_items(raw_items, keyword=query):
+            for job in self.parse_items(raw_items, keyword=str(query or "").strip()):
                 job_id = job["id"]
                 if job_id not in found:
                     found[job_id] = job
