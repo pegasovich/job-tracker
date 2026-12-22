@@ -624,5 +624,8 @@ DATABASE_FILE = str(Path(__file__).parent / "jobs_seen.db")
 JOB_ARCHIVE_FILE = str(Path(__file__).parent / "knowledge-base" / "data" / "job_descriptions.db")
 ENABLE_DESCRIPTION_ARCHIVE = True
 
+# Rule-based 0-100 match scoring shown in Telegram alerts (no LLM calls)
+ENABLE_JOB_SCORING = True
+
 # Fetch full description snippet for Telegram message
 FETCH_SNIPPETS = True

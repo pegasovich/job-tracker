@@ -74,6 +74,7 @@ from workable_scraper import WorkableJobScraper
 from smartrecruiters_scraper import SmartRecruitersJobScraper
 from database import JobDatabase
 from description_archive import JobDescriptionArchive
+from job_scorer import score_job
 from telegram_notifier import TelegramNotifier
 
 log_handlers = [
@@ -138,6 +139,16 @@ def _deliver_job_alert(
     """Print (dry-run) or send a Telegram alert and persist only on successful delivery."""
     logger.info("✨ [%s] Новая вакансия [%s] (%s): %s @ %s", source_name, job["id"], workplace_type, job["title"], job["company"])
     desc_for_fingerprint = description or job.get("description", "")
+    alert_job = dict(job)
+    if getattr(config, "ENABLE_JOB_SCORING", True):
+        try:
+            scoring = score_job(alert_job, desc_for_fingerprint)
+            alert_job["match_score"] = scoring["score"]
+            alert_job["match_matched"] = scoring["matched"]
+            alert_job["match_missing"] = scoring["missing"]
+            alert_job["match_flags"] = scoring["flags"]
+        except Exception as exc:
+            logger.warning("Не удалось рассчитать score вакансии %s: %s", job.get("id", ""), exc)
 
     def _archive_delivered() -> None:
         if archive is None:
@@ -177,7 +188,7 @@ def _deliver_job_alert(
         _archive_delivered()
         return True
 
-    if notifier.send_job_alert(job, snippet=snippet, workplace_type=workplace_type):
+    if notifier.send_job_alert(alert_job, snippet=snippet, workplace_type=workplace_type):
         logger.info("✅ Отправлено в Telegram: %s", job["id"])
         db.add_job(job)
         db.mark_delivered(job, desc_for_fingerprint)

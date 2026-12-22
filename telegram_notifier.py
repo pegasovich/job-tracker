@@ -115,6 +115,21 @@ class TelegramNotifier:
         salary_line = f"\n💰 <b>Зарплата:</b> {salary}" if salary else ""
         employment_type = html.escape(job.get("employment_type", ""))
         employment_line = f"\n🧾 <b>Тип:</b> {employment_type}" if employment_type else ""
+        match_line = ""
+        match_score = job.get("match_score")
+        if match_score is not None:
+            matched_list = [html.escape(str(item)) for item in (job.get("match_matched") or []) if str(item).strip()]
+            missing_list = [html.escape(str(item)) for item in (job.get("match_missing") or []) if str(item).strip()]
+            flags_list = [html.escape(str(item)) for item in (job.get("match_flags") or []) if str(item).strip()]
+            matched_suffix = f" ({', '.join(matched_list)})" if matched_list else ""
+            match_line = f"\n📊 <b>Совпадение:</b> {html.escape(str(match_score))}/100{matched_suffix}"
+            detail_parts = []
+            if missing_list:
+                detail_parts.append(f"пробелы: {', '.join(missing_list)}")
+            if flags_list:
+                detail_parts.append(", ".join(flags_list))
+            if detail_parts:
+                match_line += f"\n   <i>{' | '.join(detail_parts)}</i>"
         if not raw_keyword:
             keyword_line = ""
         elif "(" in raw_keyword or '"' in raw_keyword:
@@ -135,7 +150,7 @@ class TelegramNotifier:
             f"{source_badge}\n"
             f"🏢 <b>Компания:</b> {company}\n"
             f"📍 <b>Локация:</b> {location}\n"
-            f"{work_type_badge}{region_badge}{salary_line}{employment_line}{keyword_line}"
+            f"{work_type_badge}{region_badge}{salary_line}{employment_line}{keyword_line}{match_line}"
             f"{screening_reminder}\n"
         )
 

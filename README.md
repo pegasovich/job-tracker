@@ -31,7 +31,7 @@ Searching for genuine international remote QA roles is fraught with friction:
 * 🛡 **Applies Multi-Level Quality Filters** (Role Title Validation, Geo Eligibility, Strict Remote vs Commutable Hybrid Heuristics).
 * 💰 **Extracts Transparent Salaries & B2B Rates** directly from structured API payloads and descriptions.
 * 💾 **Deduplicates Across Runs** using an idempotent SQLite storage layer.
-* 📱 **Dispatches Instant Telegram Alerts** with formatted cards, tech stack tags, salary badges, and direct links.
+* 📱 **Dispatches Instant Telegram Alerts** with formatted cards, rule-based 0–100 match score breakdown, tech stack tags, salary badges, and direct links.
 
 ---
 
@@ -162,6 +162,7 @@ job-tracker/
 ├── AGENTS.md                  # Architecture, invariants & quick context for AI assistants
 ├── CHANGELOG.md               # Notable project updates
 ├── description_archive.py     # Local SQLite archive for delivered job descriptions & Telegram exports
+├── job_scorer.py              # Rule-based 0-100 match scorer using QA Skills Atlas taxonomy
 ├── gmail_jira_sync.py         # Gmail -> Jira application update & PDF evidence sync
 ├── knowledge-base/            # QA Skills Atlas viewer, Jira/Telegram sync & graph builder
 ├── promo-video/               # Remotion 2K/60fps full walkthrough + 96-second highlights video source
