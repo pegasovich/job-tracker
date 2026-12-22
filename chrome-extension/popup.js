@@ -135,6 +135,8 @@ document.addEventListener("DOMContentLoaded", async () => {
   const letterLangSelect = document.getElementById("letter-lang");
   const letterToneSelect = document.getElementById("letter-tone");
   const geminiModelSelect = document.getElementById("gemini-model");
+  const stopSlopCheckbox = document.getElementById("stop-slop");
+  const doNotUseTermsInput = document.getElementById("do-not-use-terms");
 
   const degreeResultArea = document.getElementById("degree-result");
   const schoolRationaleArea = document.getElementById("school-rationale");
@@ -165,6 +167,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     "geminiModel",
     "letterLanguage",
     "letterTone",
+    "stopSlop",
+    "doNotUseTerms",
     "firstName",
     "lastName",
     "candidateEmail",
@@ -203,6 +207,8 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   if (stored.letterLanguage) letterLangSelect.value = stored.letterLanguage;
   if (stored.letterTone) letterToneSelect.value = stored.letterTone;
+  if (stopSlopCheckbox) stopSlopCheckbox.checked = Boolean(stored.stopSlop);
+  if (doNotUseTermsInput) doNotUseTermsInput.value = stored.doNotUseTerms || "";
 
   if (firstNameInput) firstNameInput.value = stored.firstName || "Oleg";
   if (lastNameInput) lastNameInput.value = stored.lastName || "Kryvokobylskyi";
@@ -287,6 +293,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     const geminiModel = geminiModelSelect.value;
     const letterLanguage = letterLangSelect.value;
     const letterTone = letterToneSelect.value;
+    const stopSlop = stopSlopCheckbox ? stopSlopCheckbox.checked : false;
+    const doNotUseTerms = doNotUseTermsInput ? doNotUseTermsInput.value.trim() : "";
 
     const degreeResult = degreeResultArea.value.trim();
     const schoolRationale = schoolRationaleArea.value.trim();
@@ -318,6 +326,8 @@ document.addEventListener("DOMContentLoaded", async () => {
         geminiModel,
         letterLanguage,
         letterTone,
+        stopSlop,
+        doNotUseTerms,
         firstName,
         lastName,
         candidateEmail,

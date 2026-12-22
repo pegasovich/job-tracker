@@ -3,6 +3,8 @@ const assert = require("node:assert/strict");
 
 const {
   DEFAULT_RESUME_PROFILE,
+  FORBIDDEN_AI_PHRASES,
+  buildStyleRulesSection,
   getAvailableModels,
   getThinkingConfigForModel,
   callGeminiApi,
@@ -525,6 +527,115 @@ test("looksTruncatedAnswer detects mid-sentence cutoffs and falls back to the ne
     assert.equal(result.success, true);
     assert.equal(result.modelUsed, "gemini-2.5-flash");
     assert.match(result.text, /Barclays Capital electronic trading platforms\.$/);
+  } finally {
+    global.fetch = originalFetch;
+    if (originalChrome === undefined) delete global.chrome;
+    else global.chrome = originalChrome;
+  }
+});
+
+test("buildStyleRulesSection always includes forbidden AI phrases and toggles Stop Slop and custom terms", () => {
+  const defaultRules = buildStyleRulesSection();
+  for (const phrase of FORBIDDEN_AI_PHRASES) {
+    assert.ok(defaultRules.includes(`"${phrase}"`), `expected forbidden phrase: ${phrase}`);
+  }
+  assert.doesNotMatch(defaultRules, /STOP SLOP STYLE/);
+  assert.doesNotMatch(defaultRules, /DO NOT USE these words\/phrases/);
+
+  const customRules = buildStyleRulesSection({
+    stopSlop: true,
+    doNotUseTerms: "passionate, synergy, \n rockstar , "
+  });
+  assert.match(customRules, /STOP SLOP STYLE:.*active voice.*em dashes \(—\)/);
+  assert.match(customRules, /DO NOT USE these words\/phrases: passionate, synergy, rockstar\./);
+});
+
+test("Stop Slop and do-not-use terms apply to both cover letter and screening prompts from storage", async () => {
+  const directCoverPrompt = buildCoverLetterPrompt({
+    vacancyTitle: "QA Automation Engineer",
+    company: "Acme",
+    vacancyText: "Python, PyTest, Playwright",
+    userProfile: DEFAULT_RESUME_PROFILE,
+    language: "auto",
+    tone: "concise",
+    stopSlop: true,
+    doNotUseTerms: "passionate, synergy, "
+  });
+  assert.match(directCoverPrompt, /FORBIDDEN AI WORDS AND CLICHES/);
+  assert.match(directCoverPrompt, /STOP SLOP STYLE/);
+  assert.match(directCoverPrompt, /DO NOT USE these words\/phrases: passionate, synergy\./);
+
+  const directScreeningPrompt = buildScreeningQuestionPrompt({
+    questionText: "Describe your Playwright experience.",
+    vacancyTitle: "QA Automation Engineer",
+    company: "Acme",
+    vacancyText: "Python, PyTest, Playwright",
+    userProfile: DEFAULT_RESUME_PROFILE,
+    language: "auto",
+    stopSlop: true,
+    doNotUseTerms: "passionate, synergy, "
+  });
+  assert.match(directScreeningPrompt, /FORBIDDEN AI WORDS AND CLICHES/);
+  assert.match(directScreeningPrompt, /STOP SLOP STYLE/);
+  assert.match(directScreeningPrompt, /DO NOT USE these words\/phrases: passionate, synergy\./);
+
+  const originalFetch = global.fetch;
+  const originalChrome = global.chrome;
+  const capturedPrompts = [];
+
+  global.chrome = {
+    storage: {
+      sync: {
+        get: async () => ({
+          geminiApiKey: "style-rules-test-key-12345",
+          userProfile: DEFAULT_RESUME_PROFILE,
+          geminiModel: "gemini-2.5-flash",
+          stopSlop: true,
+          doNotUseTerms: "passionate, synergy, "
+        })
+      }
+    }
+  };
+
+  global.fetch = async (url, options = {}) => {
+    if (String(url).endsWith("/models")) {
+      return {
+        ok: true,
+        json: async () => ({
+          models: [{ name: "models/gemini-2.5-flash", supportedGenerationMethods: ["generateContent"] }]
+        })
+      };
+    }
+    const body = JSON.parse(options.body);
+    capturedPrompts.push(body.contents[0].parts[0].text);
+    return {
+      ok: true,
+      json: async () => ({
+        candidates: [{ finishReason: "STOP", content: { parts: [{ text: "Direct grounded answer." }] } }]
+      })
+    };
+  };
+
+  try {
+    const coverRes = await handleGenerateCoverLetter({
+      vacancyTitle: "QA Automation Engineer",
+      company: "Acme",
+      vacancyText: "Python, PyTest"
+    });
+    const screenRes = await handleAnswerScreeningQuestion({
+      questionText: "Describe your PyTest experience.",
+      vacancyTitle: "QA Automation Engineer",
+      company: "Acme",
+      vacancyText: "Python, PyTest"
+    });
+
+    assert.equal(coverRes.success, true);
+    assert.equal(screenRes.success, true);
+    assert.equal(capturedPrompts.length, 2);
+    for (const prompt of capturedPrompts) {
+      assert.match(prompt, /STOP SLOP STYLE/);
+      assert.match(prompt, /DO NOT USE these words\/phrases: passionate, synergy\./);
+    }
   } finally {
     global.fetch = originalFetch;
     if (originalChrome === undefined) delete global.chrome;
