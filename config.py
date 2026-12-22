@@ -556,6 +556,12 @@ EUROJOBS_MAX_PAGES = 2
 EUROJOBS_LIMIT = 40
 EUROJOBS_MAX_DETAIL_FETCHES = 20
 
+# FreeHire public agent API (hourly polled, no SLA; countries=ie&work_mode=remote).
+ENABLE_FREEHIRE = True
+FREEHIRE_POLL_INTERVAL_SECONDS = 3600
+FREEHIRE_QUERIES = ["QA", "SDET", "test automation"]
+FREEHIRE_LIMIT = 50
+
 # Language Filtering (пропускаем только вакансии с английским или без языковых требований)
 # Whitelist подход: если вакансия требует язык НЕ из этого списка — отсекаем
 ALLOWED_LANGUAGE_CODES = ["en", "english"]

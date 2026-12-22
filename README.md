@@ -60,6 +60,7 @@ Searching for genuine international remote QA roles is fraught with friction:
 | 🌍 **WorkRemotely.eu** | Public Ireland contractor/freelance results | Ireland, Europe & Worldwide where explicitly stated | QA/SDET roles only; hourly polling; requires visible Ireland-compatible scope and keeps a short source note instead of copying descriptions. | ✅ Enabled |
 | 🧳 **Working Nomads** | Public Remote JSON API (`workingnomads.com/api/exposed_jobs/`) | Global, Europe & CET-compatible remote | Keyless JSON feed; hourly polling; filters non-English raters & hybrid/onsite roles; parses B2B/contract tags. | ✅ Enabled |
 | 🇪🇺 **EuroJobs** | Public REST API (`eurojobs.ai/api/v1/jobs`) | EU/EEA, Ireland & Europe remote | Keyless ATS-backed API; hourly polling; filters live/remote/IE-eligible QA/SDET titles, fetches `description_html` lazily, and links to public listing URLs for attribution. | ✅ Enabled |
+| 🆓 **FreeHire** | Public Agent REST API (`freehire.me/api/v1/agent/jobs/search`) | Ireland-eligible remote | Keyless API queried with `countries=ie&work_mode=remote`; hourly polling; cleans HTML descriptions and falls back from empty `url` to `apply_url`. | ✅ Enabled |
 | 🇮🇪 **Reperio / RealTime / Archer** | Irish IT Recruitment Agencies (JSON-LD / WP Job Manager / RSS) | Ireland | Daily-rate contracts & remote/Kerry-hybrid QA/SDET roles; hourly polling; extracts € day rates and strictly filters Dublin/Galway onsite & distant hybrid roles. | ✅ Enabled |
 | 🔴 **No Fluff Jobs** | Internal REST API (`api/search/posting`) | Central & Western Europe | Polish domestic B2B market (JDG/PL residency required). | ❌ Disabled |
 | 🟣 **JustJoin.it** | Candidate REST API (`api/candidate-api/offers`) | Europe, CEE & Global Remote | Polish domestic market (PLN currency / Polish B2B tax residency). | ❌ Disabled |
@@ -188,6 +189,7 @@ job-tracker/
 ├── workremotely_eu_scraper.py # WorkRemotely.eu Ireland contractor results
 ├── workingnomads_scraper.py   # Working Nomads public remote JSON feed scraper
 ├── eurojobs_scraper.py        # EuroJobs public REST API scraper (EU/IE remote QA/SDET)
+├── freehire_scraper.py        # FreeHire public agent API scraper (IE remote QA/SDET)
 ├── irish_agencies_scraper.py  # Reperio, RealTime & Archer Irish contract/remote scrapers
 ├── scraper_utils.py           # Safe XML parsing (XXE/DTD block), HTTP URL checks & parallel ATS fetcher
 ├── view_db.py                 # Database CLI inspector, search & safe CSV/HTML exporter

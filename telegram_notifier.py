@@ -34,6 +34,7 @@ _SOURCE_PRESENTATIONS = (
     ("remote ok", "🌍 <b>Источник:</b> Remote OK", "Открыть вакансию на Remote OK"),
     ("working nomads", "🧳 <b>Источник:</b> Working Nomads", "Открыть вакансию на Working Nomads"),
     ("eurojobs", "🇪🇺 <b>Источник:</b> EuroJobs (eurojobs.ai)", "Открыть вакансию на EuroJobs"),
+    ("freehire", "🆓 <b>Источник:</b> FreeHire (freehire.me)", "Открыть вакансию на FreeHire"),
     ("techjobs", "🇮🇪 <b>Источник:</b> TechJobs.ie", "Открыть вакансию на TechJobs.ie"),
     ("workremote.ie", "🇮🇪 <b>Источник:</b> WorkRemote.ie", "Открыть вакансию на WorkRemote.ie"),
     ("morgan mckinley", "🇮🇪 <b>Источник:</b> Morgan McKinley", "Открыть вакансию на Morgan McKinley"),

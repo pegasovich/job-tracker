@@ -64,6 +64,7 @@ from workremotely_eu_scraper import WorkRemotelyEUScraper
 from techjobs_ie_scraper import TechJobsIEScraper
 from workingnomads_scraper import WorkingNomadsJobScraper
 from eurojobs_scraper import EuroJobsScraper
+from freehire_scraper import FreeHireScraper
 from irish_agencies_scraper import ReperioJobScraper, RealTimeJobScraper, ArcherJobScraper
 from backtoworkconnect_scraper import BackToWorkConnectJobScraper
 from jobgether_scraper import JobgetherJobScraper
@@ -761,6 +762,22 @@ def run_tracker(dry_run: bool = False, test_mode: bool = False):
             collect_and_process("EuroJobs", jobs, require_confirmed_remote=True)
         else:
             logger.info("[EuroJobs] Пропуск опроса: источник опрашивался менее часа назад.")
+
+    # --- FreeHire public agent API ---
+    if getattr(config, "ENABLE_FREEHIRE", True):
+        poll_interval = getattr(config, "FREEHIRE_POLL_INTERVAL_SECONDS", 3600)
+        if db.claim_source_poll("freehire", min_interval_seconds=poll_interval):
+            logger.info("🆓 Поиск remote QA/SDET вакансий на FreeHire API...")
+            source = FreeHireScraper()
+            queries = getattr(config, "FREEHIRE_QUERIES", ["QA", "SDET", "test automation"])
+            limit = getattr(config, "FREEHIRE_LIMIT", 50)
+            if test_mode:
+                queries = [queries[0]]
+                limit = 10
+            jobs = source.search_jobs(queries=queries, limit=limit)
+            collect_and_process("FreeHire", jobs, require_confirmed_remote=True)
+        else:
+            logger.info("[FreeHire] Пропуск опроса: источник опрашивался менее часа назад.")
 
     # --- Back to Work Connect public Irish jobs board ---
     if getattr(config, "ENABLE_BACKTOWORKCONNECT", True):
