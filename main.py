@@ -144,6 +144,8 @@ def _deliver_job_alert(
         try:
             scoring = score_job(alert_job, desc_for_fingerprint)
             alert_job["match_score"] = scoring["score"]
+            alert_job["match_verdict"] = scoring["verdict"]
+            alert_job["match_age_days"] = scoring["age_days"]
             alert_job["match_matched"] = scoring["matched"]
             alert_job["match_missing"] = scoring["missing"]
             alert_job["match_flags"] = scoring["flags"]

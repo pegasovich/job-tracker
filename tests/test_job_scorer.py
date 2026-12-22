@@ -1,5 +1,6 @@
 """Unit tests for rule-based 0-100 job scoring and Telegram alert rendering."""
 
+import datetime
 from unittest.mock import patch
 
 from job_scorer import CANDIDATE_SKILL_IDS, score_job
@@ -94,3 +95,87 @@ def test_send_job_alert_omits_score_line_when_absent():
 
     text = mock_send.call_args[0][0]
     assert "Совпадение:" not in text
+    assert "Дата:" not in text
+
+
+def test_score_job_verdicts_and_freshness_reality_penalties():
+    today = datetime.date(2026, 12, 22)
+    base_job = {
+        "title": "Senior QA Automation Engineer (SDET)",
+        "workplace_type": "remote",
+        "salary": "EUR 85,000",
+        "description": "Python, Playwright, pytest, REST API, SQL, PostgreSQL, GitHub Actions, Agile Scrum.",
+    }
+
+    fresh = score_job({**base_job, "posted_date": "2026-12-20"}, today=today)
+    assert fresh["age_days"] == 2
+    assert "fresh" in fresh["flags"]
+    assert fresh["verdict"] == "Apply"
+    assert fresh["score"] >= 70
+
+    penalized = score_job(
+        {
+            **base_job,
+            "posted_date": "2026-11-07",  # 45 days old
+            "fake_freshness": True,
+            "repost_count": 5,
+            "reality_class": "likely-evergreen",
+        },
+        today=today,
+    )
+    assert penalized["age_days"] == 45
+    assert "old (45d)" in penalized["flags"]
+    assert "fake freshness" in penalized["flags"]
+    assert "repost x5" in penalized["flags"]
+    assert "evergreen" in penalized["flags"]
+    assert penalized["score"] == fresh["score"] - 30
+    assert penalized["verdict"] == "Apply" or penalized["verdict"] == "Consider"
+
+    # Boundary checks on Consider vs Skip
+    stale_only = score_job(
+        {
+            "title": "QA Engineer",
+            "workplace_type": "remote",
+            "reality_class": "stale",
+            "description": "Manual testing and regression testing role with clear test cases.",
+        },
+        today=today,
+    )
+    assert "stale" in stale_only["flags"]
+    assert stale_only["verdict"] == "Apply"
+
+    weak = score_job(
+        {
+            "title": "Technical Support Specialist",
+            "workplace_type": "hybrid",
+            "posted_date": "2026-10-01",
+            "fake_freshness": True,
+            "description": "Java, Kotlin, Swift, Kubernetes, Terraform, AWS, GCP, Kafka, Salesforce.",
+        },
+        today=today,
+    )
+    assert weak["score"] < 45
+    assert weak["verdict"] == "Skip"
+
+
+def test_send_job_alert_renders_date_age_and_verdict_badges():
+    notifier = TelegramNotifier("token", "chat_id")
+    job = {
+        "title": "QA Automation Engineer",
+        "company": "Acme",
+        "location": "Remote (IE)",
+        "url": "https://example.com/job/3",
+        "source": "FreeHire",
+        "posted_date": "2026-12-20",
+        "match_age_days": 2,
+        "match_score": 88,
+        "match_verdict": "Apply",
+        "match_matched": ["Python", "pytest"],
+    }
+
+    with patch.object(notifier, "send_message", return_value=True) as mock_send:
+        assert notifier.send_job_alert(job, snippet="Great role", workplace_type="remote") is True
+
+    text = mock_send.call_args[0][0]
+    assert "📅 <b>Дата:</b> 2026-12-20 (2 дн. назад)" in text
+    assert "📊 <b>Совпадение:</b> 88/100 · 🟢 Apply (Python, pytest)" in text

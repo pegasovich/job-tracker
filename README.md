@@ -31,7 +31,7 @@ Searching for genuine international remote QA roles is fraught with friction:
 * 🛡 **Applies Multi-Level Quality Filters** (Role Title Validation, Geo Eligibility, Strict Remote vs Commutable Hybrid Heuristics).
 * 💰 **Extracts Transparent Salaries & B2B Rates** directly from structured API payloads and descriptions.
 * 💾 **Deduplicates Across Runs** using an idempotent SQLite storage layer.
-* 📱 **Dispatches Instant Telegram Alerts** with formatted cards, rule-based 0–100 match score breakdown, tech stack tags, salary badges, and direct links.
+* 📱 **Dispatches Instant Telegram Alerts** with formatted cards, posting date/age, rule-based 0–100 match score + `Apply / Consider / Skip` verdict and freshness/repost flags, tech stack tags, salary badges, and direct links.
 
 ---
 

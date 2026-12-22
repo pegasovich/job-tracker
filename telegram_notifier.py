@@ -112,6 +112,16 @@ class TelegramNotifier:
 
         region = html.escape(job.get("region", ""))
         region_badge = f"\n🌍 <b>Регион поиска:</b> {region}" if region else ""
+        posted_date = str(job.get("posted_date") or "").strip()[:10]
+        if posted_date:
+            safe_posted = html.escape(posted_date)
+            age_days = job.get("match_age_days")
+            if isinstance(age_days, int) and not isinstance(age_days, bool) and age_days >= 0:
+                date_line = f"\n📅 <b>Дата:</b> {safe_posted} ({age_days} дн. назад)"
+            else:
+                date_line = f"\n📅 <b>Дата:</b> {safe_posted}"
+        else:
+            date_line = ""
         salary_line = f"\n💰 <b>Зарплата:</b> {salary}" if salary else ""
         employment_type = html.escape(job.get("employment_type", ""))
         employment_line = f"\n🧾 <b>Тип:</b> {employment_type}" if employment_type else ""
@@ -121,8 +131,16 @@ class TelegramNotifier:
             matched_list = [html.escape(str(item)) for item in (job.get("match_matched") or []) if str(item).strip()]
             missing_list = [html.escape(str(item)) for item in (job.get("match_missing") or []) if str(item).strip()]
             flags_list = [html.escape(str(item)) for item in (job.get("match_flags") or []) if str(item).strip()]
+            verdict_raw = str(job.get("match_verdict") or "").strip()
+            verdict_badges = {
+                "Apply": "🟢 Apply",
+                "Consider": "🟡 Consider",
+                "Skip": "⚪ Skip",
+            }
+            verdict_text = verdict_badges.get(verdict_raw, html.escape(verdict_raw))
+            verdict_suffix = f" · {verdict_text}" if verdict_text else ""
             matched_suffix = f" ({', '.join(matched_list)})" if matched_list else ""
-            match_line = f"\n📊 <b>Совпадение:</b> {html.escape(str(match_score))}/100{matched_suffix}"
+            match_line = f"\n📊 <b>Совпадение:</b> {html.escape(str(match_score))}/100{verdict_suffix}{matched_suffix}"
             detail_parts = []
             if missing_list:
                 detail_parts.append(f"пробелы: {', '.join(missing_list)}")
@@ -150,7 +168,7 @@ class TelegramNotifier:
             f"{source_badge}\n"
             f"🏢 <b>Компания:</b> {company}\n"
             f"📍 <b>Локация:</b> {location}\n"
-            f"{work_type_badge}{region_badge}{salary_line}{employment_line}{keyword_line}{match_line}"
+            f"{work_type_badge}{region_badge}{date_line}{salary_line}{employment_line}{keyword_line}{match_line}"
             f"{screening_reminder}\n"
         )
 

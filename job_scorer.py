@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
+import datetime
 import importlib.util
 import re
 import sys
 from pathlib import Path
-from typing import Any, Dict, List, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 # Strictly grounded in DEFAULT_RESUME_PROFILE (chrome-extension/background.js).
 # Do not add tools or domains that are not verified in the candidate's profile.
@@ -113,8 +114,35 @@ def _load_compiled_specs() -> List[Tuple[str, str, List[re.Pattern[str]]]]:
     return _COMPILED_SPECS_CACHE
 
 
-def score_job(job: Dict[str, Any], description: str = "") -> Dict[str, Any]:
-    """Compute a deterministic 0-100 relevance score and concise breakdown for a job."""
+def _compute_age_days(
+    job: Dict[str, Any],
+    today: Optional[datetime.date] = None,
+) -> Optional[int]:
+    """Return posting age in days from posted_age_days or posted_date (YYYY-MM-DD)."""
+    raw_age = job.get("posted_age_days")
+    if isinstance(raw_age, int) and not isinstance(raw_age, bool) and raw_age >= 0:
+        return raw_age
+
+    raw_date = str(job.get("posted_date") or "").strip()[:10]
+    if not raw_date:
+        return None
+    try:
+        posted = datetime.date.fromisoformat(raw_date)
+    except ValueError:
+        return None
+
+    ref_date = today if today is not None else datetime.datetime.now(datetime.timezone.utc).date()
+    age = (ref_date - posted).days
+    return age if age >= 0 else None
+
+
+def score_job(
+    job: Dict[str, Any],
+    description: str = "",
+    *,
+    today: Optional[datetime.date] = None,
+) -> Dict[str, Any]:
+    """Compute a deterministic 0-100 relevance score, verdict, and breakdown for a job."""
     title = str(job.get("title") or "")
     desc_text = str(description or job.get("description") or "")
     employment_type = str(job.get("employment_type") or "")
@@ -139,10 +167,9 @@ def score_job(job: Dict[str, Any], description: str = "") -> Dict[str, Any]:
 
     total_found = len(matched_names) + len(missing_names)
     if total_found > 0:
-        base_score = round(70 * len(matched_names) / total_found)
-        score = max(0, min(100, base_score + title_bonus + salary_bonus + remote_bonus))
+        raw_score = round(70 * len(matched_names) / total_found) + title_bonus + salary_bonus + remote_bonus
     else:
-        score = max(0, min(100, 35 + title_bonus + salary_bonus + remote_bonus))
+        raw_score = 35 + title_bonus + salary_bonus + remote_bonus
 
     flags: List[str] = []
     if workplace_type == "hybrid":
@@ -154,8 +181,41 @@ def score_job(job: Dict[str, Any], description: str = "") -> Dict[str, Any]:
     if len(desc_text.strip()) < 30:
         flags.append("no description")
 
+    penalty = 0
+    if job.get("fake_freshness") is True:
+        flags.append("fake freshness")
+        penalty += 10
+    repost_count = job.get("repost_count")
+    if isinstance(repost_count, int) and not isinstance(repost_count, bool) and repost_count >= 3:
+        flags.append(f"repost x{repost_count}")
+        penalty += 5
+    reality_class = str(job.get("reality_class") or "").strip().lower()
+    if reality_class == "stale":
+        flags.append("stale")
+    elif reality_class == "likely-evergreen":
+        flags.append("evergreen")
+        penalty += 5
+
+    age_days = _compute_age_days(job, today=today)
+    if age_days is not None:
+        if age_days > 30:
+            flags.append(f"old ({age_days}d)")
+            penalty += 10
+        elif age_days <= 3:
+            flags.append("fresh")
+
+    score = max(0, min(100, raw_score - penalty))
+    if score >= 70:
+        verdict = "Apply"
+    elif score >= 45:
+        verdict = "Consider"
+    else:
+        verdict = "Skip"
+
     return {
         "score": int(score),
+        "verdict": verdict,
+        "age_days": age_days,
         "matched": matched_names[:5],
         "missing": missing_names[:4],
         "flags": flags,
