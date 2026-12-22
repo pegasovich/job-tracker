@@ -194,6 +194,7 @@ job-tracker/
 ├── irish_agencies_scraper.py  # Reperio, RealTime & Archer Irish contract/remote scrapers
 ├── scraper_utils.py           # Safe XML parsing (XXE/DTD block), HTTP URL checks & parallel ATS fetcher
 ├── view_db.py                 # Database CLI inspector, source health (--health), search & safe CSV/HTML exporter
+├── discover_ats_boards.py     # Manual CLI helper to discover verified QA/SDET ATS slugs from jobseek/boards.csv
 ├── telegram_notifier.py       # Telegram Bot API notification engine
 ├── pytest.ini                 # Pytest configuration & test discovery settings
 ├── requirements-gmail-sync.txt # Hash-pinned ReportLab PDF dependency for Gmail sync
