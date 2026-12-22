@@ -548,6 +548,14 @@ ENABLE_MORGAN_MCKINLEY = True
 MORGAN_MCKINLEY_POLL_INTERVAL_SECONDS = 3600
 MORGAN_MCKINLEY_LIMIT = 30
 
+# EuroJobs public REST API (hourly polled, EU/EEA/Ireland remote QA/SDET roles).
+ENABLE_EUROJOBS = True
+EUROJOBS_POLL_INTERVAL_SECONDS = 3600
+EUROJOBS_QUERIES = ["QA", "SDET", "test automation", "test"]
+EUROJOBS_MAX_PAGES = 2
+EUROJOBS_LIMIT = 40
+EUROJOBS_MAX_DETAIL_FETCHES = 20
+
 # Language Filtering (пропускаем только вакансии с английским или без языковых требований)
 # Whitelist подход: если вакансия требует язык НЕ из этого списка — отсекаем
 ALLOWED_LANGUAGE_CODES = ["en", "english"]

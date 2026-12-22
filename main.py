@@ -63,6 +63,7 @@ from remoteok_scraper import RemoteOKJobScraper
 from workremotely_eu_scraper import WorkRemotelyEUScraper
 from techjobs_ie_scraper import TechJobsIEScraper
 from workingnomads_scraper import WorkingNomadsJobScraper
+from eurojobs_scraper import EuroJobsScraper
 from irish_agencies_scraper import ReperioJobScraper, RealTimeJobScraper, ArcherJobScraper
 from backtoworkconnect_scraper import BackToWorkConnectJobScraper
 from jobgether_scraper import JobgetherJobScraper
@@ -735,6 +736,31 @@ def run_tracker(dry_run: bool = False, test_mode: bool = False):
             collect_and_process("Working Nomads", jobs, require_confirmed_remote=True)
         else:
             logger.info("[Working Nomads] Пропуск опроса: источник опрашивался менее часа назад.")
+
+    # --- EuroJobs public REST API ---
+    if getattr(config, "ENABLE_EUROJOBS", True):
+        poll_interval = getattr(config, "EUROJOBS_POLL_INTERVAL_SECONDS", 3600)
+        if db.claim_source_poll("eurojobs", min_interval_seconds=poll_interval):
+            logger.info("🇪🇺 Поиск remote QA/SDET вакансий на EuroJobs API...")
+            source = EuroJobsScraper()
+            queries = getattr(config, "EUROJOBS_QUERIES", ["QA", "SDET", "test automation", "test"])
+            max_pages = getattr(config, "EUROJOBS_MAX_PAGES", 2)
+            limit = getattr(config, "EUROJOBS_LIMIT", 40)
+            max_detail_fetches = getattr(config, "EUROJOBS_MAX_DETAIL_FETCHES", 20)
+            if test_mode:
+                queries = [queries[0]]
+                max_pages = 1
+                limit = 10
+                max_detail_fetches = 3
+            jobs = source.search_jobs(
+                queries=queries,
+                max_pages=max_pages,
+                limit=limit,
+                max_detail_fetches=max_detail_fetches,
+            )
+            collect_and_process("EuroJobs", jobs, require_confirmed_remote=True)
+        else:
+            logger.info("[EuroJobs] Пропуск опроса: источник опрашивался менее часа назад.")
 
     # --- Back to Work Connect public Irish jobs board ---
     if getattr(config, "ENABLE_BACKTOWORKCONNECT", True):
