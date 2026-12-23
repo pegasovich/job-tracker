@@ -256,6 +256,8 @@ def score_job(
     flags: List[str] = []
     if workplace_type == "hybrid":
         flags.append("hybrid")
+    elif workplace_type == "onsite":
+        flags.append("on-site")
     if _CONTRACT_FLAG_RE.search(f"{title} {employment_type} {salary} {desc_text}"):
         flags.append("B2B/contract")
     if salary:

@@ -281,6 +281,13 @@ def process_standard_jobs(
             reason = "description restricts candidate location"
         elif check_language and config.has_non_allowed_language_requirement(f"{title} {description}"):
             reason = "requires a non-English language"
+        elif allow_nearby_hybrid and workplace_type != "remote" and config.is_plant_quality_role(title, description):
+            reason = "manufacturing quality role rather than software QA"
+        elif allow_nearby_hybrid and workplace_type == "onsite" and not config.ALLOW_ONSITE:
+            if config.local_onsite_town(location, f"{title} {description}"):
+                logger.info("✅ [ОФИС РЯДОМ / %s] Пропущена через фильтр: %s @ %s (%s)", source_name, title, job.get("company"), location)
+            else:
+                reason = "on-site role outside allowed towns"
         elif workplace_type == "hybrid" and not config.ALLOW_HYBRID:
             if allow_nearby_hybrid and is_hybrid_nearby(location):
                 logger.info("✅ [ГИБРИД РЯДОМ / %s] Пропущена через фильтр: %s @ %s (%s)", source_name, title, job.get("company"), location)
@@ -398,6 +405,14 @@ def process_linkedin_jobs(
             db.add_job(job)
             continue
 
+        # Pharma/factory quality titles in Kerry would otherwise use up the detail requests
+        nearby = is_hybrid_nearby(job.get("location", ""))
+        if nearby and config.is_plant_quality_role(title):
+            logger.info(f"🚫 [ПРОИЗВОДСТВО] Отклонена по названию: '{title}' @ {job['company']}")
+            filtered_count += 1
+            db.add_job(job)
+            continue
+
         if detail_rate_limited:
             continue
 
@@ -441,7 +456,21 @@ def process_linkedin_jobs(
         snippet = full_desc[:350].rstrip() + "..." if len(full_desc) > 350 else full_desc
         workplace_type = scraper.detect_workplace_type(job["title"], job["location"], full_desc)
 
-        if workplace_type == "onsite" and not config.ALLOW_ONSITE:
+        if nearby and workplace_type != "remote" and config.is_plant_quality_role(title, full_desc):
+            logger.info(f"🚫 [ПРОИЗВОДСТВО] Отклонена по описанию: {job['title']} @ {job['company']}")
+            filtered_count += 1
+            db.add_job(job)
+            continue
+
+        # detect_workplace_type also returns "onsite" for roles locked to another country
+        onsite_town = "" if scraper.is_description_blocked(full_desc) else config.local_onsite_town(
+            job.get("location", ""), f"{title} {full_desc}"
+        )
+        if workplace_type == "onsite" and onsite_town:
+            logger.info(
+                f"✅ [ОФИС РЯДОМ] Пропущена через фильтр: {job['title']} @ {job['company']} (Локация: {job['location']})"
+            )
+        elif workplace_type == "onsite" and not config.ALLOW_ONSITE:
             logger.info(
                 f"🚫 [СТРОГИЙ ФИЛЬТР] Отклонена On-site вакансия: {job['title']} @ {job['company']} (Локация: {job['location']})"
             )
@@ -895,7 +924,7 @@ def run_tracker(dry_run: bool = False, test_mode: bool = False):
         else:
             logger.info("[WorkRemote.ie] Пропуск опроса: источник опрашивался менее часа назад.")
 
-    # --- Morgan McKinley Ireland (remote + Co. Kerry hybrid via detail JSON-LD check) ---
+    # --- Morgan McKinley Ireland (remote, Co. Kerry hybrid, Tralee/Killarney on-site via detail JSON-LD check) ---
     if getattr(config, "ENABLE_MORGAN_MCKINLEY", True):
         poll_interval = getattr(config, "MORGAN_MCKINLEY_POLL_INTERVAL_SECONDS", 3600)
         if db.claim_source_poll("morgan_mckinley", min_interval_seconds=poll_interval):
@@ -998,7 +1027,7 @@ def run_tracker(dry_run: bool = False, test_mode: bool = False):
                     "текущий слот ротации пропущен до следующего цикла."
                 )
 
-    # --- Optional hourly LinkedIn pass for Co. Kerry hybrid roles (f_WT=3,2) ---
+    # --- Optional hourly LinkedIn pass for Co. Kerry on-site, hybrid and remote roles ---
     if not test_mode and getattr(config, "ENABLE_LINKEDIN_KERRY_HYBRID", False):
         if main_linkedin_rate_limited:
             logger.info("[LinkedIn Kerry Hybrid] Пропуск: основной LinkedIn-запрос получил 429.")
@@ -1011,13 +1040,14 @@ def run_tracker(dry_run: bool = False, test_mode: bool = False):
                     remote_only=False,
                     time_filter=getattr(config, "LINKEDIN_KERRY_TIME_FILTER", "r604800"),
                     sort_by=getattr(config, "LINKEDIN_SORT_BY", "DD"),
-                    workplace_types="3,2",
+                    workplace_types="1,2,3",
+                    distance=getattr(config, "LINKEDIN_KERRY_DISTANCE_MILES", 25),
                 )
                 kerry_limit = getattr(config, "LINKEDIN_KERRY_LIMIT", 15)
                 kerry_pages = getattr(config, "LINKEDIN_KERRY_MAX_PAGES", 1)
                 kerry_detail_cap = getattr(config, "LINKEDIN_KERRY_MAX_DETAIL_FETCHES", 5)
                 for kerry_kw in getattr(config, "LINKEDIN_KERRY_KEYWORDS", []):
-                    logger.info(f"🚗 Поиск гибридных/удалённых ролей в '{kerry_loc}' по запросу: '{kerry_kw}'...")
+                    logger.info(f"🚗 Поиск офисных/гибридных/удалённых ролей в '{kerry_loc}' по запросу: '{kerry_kw}'...")
                     _source_errors.drain()
                     kerry_jobs = kerry_scraper.search_jobs(keyword=kerry_kw, limit=kerry_limit, max_pages=kerry_pages)
                     kerry_errors = _source_errors.drain()

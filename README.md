@@ -53,16 +53,16 @@ Searching for genuine international remote QA roles is fraught with friction:
 | 🟠 **Jobicy** | Public Remote Jobs API (`jobicy.com/api/jobs`) | Europe, Ireland & Worldwide | QA/SDET keyword feeds; requires explicit Ireland/Europe/worldwide eligibility; poll limited to once per hour; source link retained. | ✅ Enabled |
 | 🌍 **Remote OK** | Public JSON API (`remoteok.com/api`) | Worldwide & regional remote | QA/SDET tag feeds; rejects country-ineligible and explicit hybrid/office roles; links to original listing. | ✅ Enabled |
 | 🇮🇪 **TechJobs.ie** | Public Irish QA listings | Ireland | Only explicit remote roles with Ireland-compatible location scope; hourly polling; stores concise card metadata. | ✅ Enabled |
-| 🇮🇪 **Back to Work Connect** | Public Irish job board (`backtoworkconnect.ie/search/job`) | Ireland, Europe & Worldwide where explicitly stated | Public paginated listings; filters to QA/SDET roles with Ireland-compatible remote scope or Kerry-area hybrid; hourly polling. | ✅ Enabled |
+| 🇮🇪 **Back to Work Connect** | Public Irish job board (`backtoworkconnect.ie/search/job`) | Ireland, Europe & Worldwide where explicitly stated | Public paginated listings; filters to QA/SDET roles with Ireland-compatible remote scope, Kerry-area hybrid or Tralee/Killarney on-site; hourly polling. | ✅ Enabled |
 | 🌐 **Jobgether** | Public JSON Search API (`jobgether.com/astroapi/ai/jobs.json`) | Ireland, Europe & Anywhere | Hourly polled full-remote QA/SDET feed (`locations=ireland`), 14-day freshness cutoff, non-English title & location filtering (card metadata only; `/offer/` pages are not fetched). | ✅ Enabled |
 | 🇮🇪 **WorkRemote.ie** | Public category pages (`workremote.ie/remote-software-jobs-ireland/`, `remote-ai-jobs-ireland/`) | Ireland (Stamp 4 / eligible remote) | Hourly polled, `robots.txt`-compliant HTML parser; keeps strictly `eligible` fully remote QA/SDET roles. | ✅ Enabled |
-| 🇮🇪 **Morgan McKinley** | Public Ireland technology listings (`morganmckinley.com/ie/jobs/discipline/technology-jobs`) | Ireland (confirmed remote only) | Hourly polled across pages 1–4; fetches detail Schema.org JSON-LD only for QA/SDET titles and rejects hybrid/on-site roles. | ✅ Enabled |
+| 🇮🇪 **Morgan McKinley** | Public Ireland technology listings (`morganmckinley.com/ie/jobs/discipline/technology-jobs`) | Ireland (remote, Kerry hybrid, Tralee/Killarney on-site) | Hourly polled across pages 1–4; fetches detail Schema.org JSON-LD only for QA/SDET titles and rejects distant hybrid/on-site roles. | ✅ Enabled |
 | 🚀 **Remotive** | Curated Remote API (`remotive.com/api/remote-jobs`) | Worldwide & Pan-European | Curated 100% remote positions with structured candidate location requirements validation; salary extraction. | ✅ Enabled |
 | 🌍 **WorkRemotely.eu** | Public Ireland contractor/freelance results | Ireland, Europe & Worldwide where explicitly stated | QA/SDET roles only; hourly polling; requires visible Ireland-compatible scope and keeps a short source note instead of copying descriptions. | ✅ Enabled |
 | 🧳 **Working Nomads** | Public Remote JSON API (`workingnomads.com/api/exposed_jobs/`) | Global, Europe & CET-compatible remote | Keyless JSON feed; hourly polling; filters non-English raters & hybrid/onsite roles; parses B2B/contract tags. | ✅ Enabled |
 | 🇪🇺 **EuroJobs** | Public REST API (`eurojobs.ai/api/v1/jobs`) | EU/EEA, Ireland & Europe remote | Keyless ATS-backed API; hourly polling; filters live/remote/IE-eligible QA/SDET titles, fetches `description_html` lazily, and links to public listing URLs for attribution. | ✅ Enabled |
 | 🆓 **FreeHire** | Public Agent REST API (`freehire.me/api/v1/agent/jobs/search`) | Ireland-eligible remote | Keyless API queried with `category=qa&countries=ie&work_mode=remote&source_exclude=jobgether&posted_within_days=30&description_format=text`; hourly polling; reads `enrichment` salary & `reality` freshness/repost metadata and falls back from empty `url` to `apply_url`. | ✅ Enabled |
-| 🇮🇪 **Reperio / RealTime / Archer** | Irish IT Recruitment Agencies (JSON-LD / WP Job Manager / RSS) | Ireland | Daily-rate contracts & remote/Kerry-hybrid QA/SDET roles; hourly polling; extracts € day rates and strictly filters Dublin/Galway onsite & distant hybrid roles. | ✅ Enabled |
+| 🇮🇪 **Reperio / RealTime / Archer** | Irish IT Recruitment Agencies (JSON-LD / WP Job Manager / RSS) | Ireland | Daily-rate contracts & remote, Kerry-hybrid or Tralee/Killarney on-site QA/SDET roles; hourly polling; extracts € day rates and strictly filters Dublin/Galway onsite & distant hybrid roles. | ✅ Enabled |
 | 🔴 **No Fluff Jobs** | Internal REST API (`api/search/posting`) | Central & Western Europe | Polish domestic B2B market (JDG/PL residency required). | ❌ Disabled |
 | 🟣 **JustJoin.it** | Candidate REST API (`api/candidate-api/offers`) | Europe, CEE & Global Remote | Polish domestic market (PLN currency / Polish B2B tax residency). | ❌ Disabled |
 | 🟧 **Adzuna** | Official REST API (`api.adzuna.com`) | Ireland (`ie`) & UK (`gb`) | Paid developer subscription model; no dedicated Ireland endpoint. | ❌ Disabled |
@@ -85,7 +85,7 @@ Raw Job from Scraper
          │
          ▼
 [ Level 2: Workplace & Geo Filter ] ───► (Reject Onsite & Domestic Residency Locked roles)
-         │                                (Allow Commutable Hybrid only for Co. Kerry, IE)
+         │                                (Allow Hybrid only in Co. Kerry, On-site only in Tralee & Killarney)
          ▼
 [ Level 2.5: Polish Domestic Filter ] ─► (Reject Polish language requirements & domestic titles)
          │                                (pl jobLanguage, (k/m), Tester Manualny, etc.)
@@ -115,6 +115,7 @@ Stores processed IDs in SQLite (`jobs_seen.db`). Duplicate items trigger `INSERT
 * **Universal Remote:** Roles open to candidates Worldwide, Pan-European, EU, or Ireland are approved.
 * **Domestic US & Incompatible Region Block:** Blocks domestic remote positions labeled as `Remote US`, `US Remote`, `Remote (US)`, `United States`, `Canada`, `UK-only`, `Latam`, `APAC`, `India`, etc., directly across all providers (Greenhouse, Lever, Arbeitnow, Remotive, DOU, Djinni, LinkedIn). Arbeitnow also checks vacancy-page text and Schema.org `applicantLocationRequirements` when its API only says `Remote/Home Based` or `Remote job`; ambiguous cards are deferred when the detail page cannot be fetched.
 * **Commutable Hybrid Radius:** Hybrid roles are rejected unless within reasonable daily/weekly commute distance to South-West Ireland (Co. Kerry, Cahersiveen, Tralee, Killarney).
+* **Local On-site Towns:** Fully on-site roles pass only in Tralee and Killarney (`ONSITE_ALLOWED_TOWNS` in `config.py`), from LinkedIn, Back to Work Connect, Morgan McKinley, Reperio, RealTime and Archer. Pharma, food and factory quality roles in Kerry are rejected unless the posting mentions software testing.
 
 ### 4. Level 3: Description Stop-Pattern & Domestic Salary Gate
 * Scans full job descriptions for domestic restrictions:

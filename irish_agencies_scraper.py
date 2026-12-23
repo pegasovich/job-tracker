@@ -1,8 +1,8 @@
 """Irish IT recruitment agency scrapers (Reperio, RealTime, Archer).
 
 Focuses on daily-rate contracts and remote/nearby-hybrid QA/SDET roles in Ireland.
-Onsite roles and hybrid roles outside Co. Kerry are rejected downstream/here via
-LinkedInJobScraper.detect_workplace_type.
+Onsite roles outside Tralee/Killarney and hybrid roles outside Co. Kerry are rejected
+downstream/here via LinkedInJobScraper.detect_workplace_type.
 """
 
 from email.utils import parsedate_to_datetime
@@ -17,6 +17,7 @@ import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
 
+import config
 from database import compute_job_fingerprint
 from jobicy_scraper import clean_html
 from linkedin_scraper import LinkedInJobScraper
@@ -104,7 +105,7 @@ def _extract_salary(text: str) -> str:
 def _classify_agency_workplace(
     classifier: LinkedInJobScraper, title: str, location: str, description: str
 ) -> str:
-    """Classify agency listing workplace; reject onsite and unclear listings."""
+    """Return remote, hybrid, or onsite in an allowed Kerry town; "" means the listing is rejected."""
     workplace_type = classifier.detect_workplace_type(title, location, description)
     if workplace_type == "unclear":
         # Explicit 'Remote' location without onsite/hybrid markers in description is remote.
@@ -112,7 +113,15 @@ def _classify_agency_workplace(
             r"\b(?:hybrid|on[- ]site|onsite)\b", description, re.IGNORECASE
         ):
             return "remote"
-    return workplace_type
+    if workplace_type in ("remote", "hybrid"):
+        return workplace_type
+    if (
+        workplace_type == "onsite"
+        and config.local_onsite_town(location, f"{title} {description}")
+        and not classifier.is_description_blocked(description)
+    ):
+        return "onsite"
+    return ""
 
 
 def _extract_json_ld_job(html_text: str) -> Optional[Dict[str, Any]]:
@@ -242,7 +251,7 @@ class ReperioJobScraper:
                 if not parsed["id"] or parsed["id"] == "reperio_":
                     parsed["id"] = f"reperio_{card['id']}"
                 workplace = _classify_agency_workplace(classifier, parsed["title"], parsed["location"], parsed["description"])
-                if workplace not in ("remote", "hybrid"):
+                if not workplace:
                     continue
                 parsed["workplace_type"] = workplace
                 found[card["id"]] = parsed
@@ -394,7 +403,7 @@ class RealTimeJobScraper:
                 time.sleep(0.4)
                 description = self.extract_detail_description(self._fetch_detail(card["url"]))
                 workplace = _classify_agency_workplace(classifier, card["title"], card["location"], description)
-                if workplace not in ("remote", "hybrid"):
+                if not workplace:
                     continue
                 salary = _extract_salary(f"{card['title']} {description}")
                 found[card["id"]] = {
@@ -460,7 +469,7 @@ class ArcherJobScraper:
             location = _normalize_irish_location(raw_location)
             description = clean_html(item.findtext("description") or "")
             workplace = _classify_agency_workplace(classifier, title, location, description)
-            if workplace not in ("remote", "hybrid"):
+            if not workplace:
                 continue
 
             posted_date = ""

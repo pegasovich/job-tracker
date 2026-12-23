@@ -63,10 +63,55 @@ HYBRID_ALLOWED_LOCATIONS = [
     "ring of kerry",
 ]
 
-# Dedicated hourly LinkedIn pass for Co. Kerry hybrid roles (f_WT=3,2).
+# Towns where fully on-site roles are accepted even with ALLOW_ONSITE = False
+ONSITE_ALLOWED_TOWNS = ["Tralee", "Killarney"]
+_COUNTY_KERRY_ONLY_RE = re.compile(r"^(?:(?:county|co\.?)\s+)?kerry(?:,\s*ireland)?$", re.IGNORECASE)
+
+# Kerry has many pharma and factory employers whose "Quality" roles are not software QA.
+_QUALITY_TITLE_RE = re.compile(r"\b(?:quality|qa|qc|validation|qualified\s+person)\b", re.IGNORECASE)
+_PLANT_QUALITY_RE = re.compile(
+    r"\bc?g[mdl]p\b|\bgxp\b|\bhaccp\b|\bbatch\s+(?:release|records?)\b|\bqualified\s+person\b"
+    r"|\bsix\s+sigma\b|\biso\s*(?:13485|22000)\b|\bfood\s+safety\b"
+    r"|\b(?:pharmaceutical|medical\s+devices?|food)\s+(?:manufactur\w+|production)\b"
+    r"|\bmanufacturing\s+(?:site|plant|facility|activities|operations)\b",
+    re.IGNORECASE,
+)
+_SOFTWARE_TESTING_RE = re.compile(
+    r"\bsdet\b|\bsoftware\s+(?:test\w*|qa|quality|development)\b|\btest\s+automation\b|\bautomated\s+test\w*\b"
+    r"|\b(?:selenium|playwright|cypress|appium|postman|jmeter|testrail)\b|\bapi\s+test\w*\b",
+    re.IGNORECASE,
+)
+
+
+def local_onsite_town(location: str, text: str = "") -> str:
+    """Return the allowed on-site town for a job, or "" when it is somewhere else.
+
+    *text* (title and description) counts only when the location names the county without a town.
+    """
+    source = text if _COUNTY_KERRY_ONLY_RE.match((location or "").strip()) else location
+    for town in ONSITE_ALLOWED_TOWNS:
+        if re.search(rf"\b{re.escape(town)}\b", source or "", re.IGNORECASE):
+            return town
+    return ""
+
+
+def is_plant_quality_role(title: str, description: str = "") -> bool:
+    """Return True for pharma, food or factory quality roles that show no software testing."""
+    text = f"{title or ''} {description or ''}"
+    return bool(
+        _QUALITY_TITLE_RE.search(title or "")
+        and _PLANT_QUALITY_RE.search(text)
+        and not _SOFTWARE_TESTING_RE.search(text)
+    )
+
+
+# Dedicated hourly LinkedIn pass for Co. Kerry on-site, hybrid and remote roles (f_WT=1,2,3).
+# A "County Kerry" search returned only Co. Cork cards (checked 2026-12-23), so search around Killarney:
+# 25 miles covers Tralee and Killorglin but not Cork city.
 # Runs after the main remote rotation and skips if the main pass hit 429.
 ENABLE_LINKEDIN_KERRY_HYBRID = True
-LINKEDIN_KERRY_LOCATION = "County Kerry, Ireland"
+LINKEDIN_KERRY_LOCATION = "Killarney, County Kerry, Ireland"
+LINKEDIN_KERRY_DISTANCE_MILES = 25
 LINKEDIN_KERRY_KEYWORDS = [
     '("QA" OR "Test" OR "Support" OR "UAT" OR "Security")',
 ]

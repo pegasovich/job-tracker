@@ -166,6 +166,8 @@ class TelegramNotifier:
             work_type_badge = "🏡 <b>Формат:</b> <b>Remote (Удалёнка)</b>"
         elif workplace_type == "hybrid":
             work_type_badge = "⚠️ <b>Формат:</b> <b>Hybrid (Дни в офисе)</b>"
+        elif workplace_type == "onsite":
+            work_type_badge = "🏢 <b>Формат:</b> <b>On-site (Офис)</b>"
         else:
             work_type_badge = "❓ <b>Формат:</b> Не подтверждён"
 

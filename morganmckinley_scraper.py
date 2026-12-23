@@ -1,7 +1,7 @@
-"""Public Morgan McKinley Ireland technology listings scraper (strictly remote-only).
+"""Public Morgan McKinley Ireland technology listings scraper (remote, plus nearby Kerry roles).
 
 Scans the public technology discipline pages, then fetches Schema.org JobPosting JSON-LD
-only for QA/SDET titles so hybrid and on-site roles are rejected reliably.
+only for QA/SDET titles so distant hybrid and on-site roles are rejected reliably.
 """
 
 import html as html_lib
@@ -244,14 +244,18 @@ class MorganMcKinleyJobScraper:
                 re.IGNORECASE,
             ):
                 return "hybrid"
-            return ""
+            return cls._onsite_if_allowed(structured_loc)
         if re.search(r"\bhybrid\b", clean_desc, re.IGNORECASE) and not re.search(
             r"\b(?:fully\s+on[\s-]*site|100%\s*on[\s-]*site|on[\s-]*site\s+only|5\s+days?\s+(?:a|per)\s+week\s+in\s+(?:the\s+)?office)\b",
             clean_desc,
             re.IGNORECASE,
         ):
             return "hybrid"
-        return ""
+        return cls._onsite_if_allowed(structured_loc)
+
+    @staticmethod
+    def _onsite_if_allowed(structured_loc: str) -> str:
+        return "onsite" if config.local_onsite_town(structured_loc) else ""
 
     def _build_remote_job(self, card: Dict[str, str]) -> Optional[Dict[str, Any]]:
         title = card["title"]
@@ -275,7 +279,7 @@ class MorganMcKinleyJobScraper:
 
         clean_desc = clean_html(str(ld_data.get("description") or ""))
         workplace_type = self._resolve_workplace_type(card, ld_data, clean_desc)
-        if workplace_type not in ("remote", "hybrid"):
+        if workplace_type not in ("remote", "hybrid", "onsite"):
             return None
         if LinkedInJobScraper.is_description_blocked(clean_desc):
             return None
@@ -287,6 +291,9 @@ class MorganMcKinleyJobScraper:
         posted_date = str(ld_data.get("datePosted") or "").strip()[:10]
         if workplace_type == "hybrid":
             location_label = f"Hybrid ({card['location']}, Ireland)" if card["location"] else "Hybrid (Co. Kerry, Ireland)"
+        elif workplace_type == "onsite":
+            town = config.local_onsite_town(self._structured_location_text(card, ld_data))
+            location_label = f"On-site ({town}, Co. Kerry, Ireland)"
         else:
             location_label = f"Remote (Ireland — {card['location']})" if card["location"] else "Remote (Ireland)"
 

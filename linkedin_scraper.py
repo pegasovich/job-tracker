@@ -63,12 +63,14 @@ class LinkedInJobScraper:
         time_filter: Optional[str] = None,
         sort_by: Optional[str] = None,
         workplace_types: Optional[str] = None,
+        distance: Optional[int] = None,
     ):
         self.location = location
         self.remote_only = remote_only
         self.time_filter = time_filter
         self.sort_by = sort_by
         self.workplace_types = workplace_types
+        self.distance = distance  # Search radius in miles around a town
         self.last_hit_rate_limit = False
 
     def _make_request(
@@ -159,6 +161,8 @@ class LinkedInJobScraper:
                 params["f_WT"] = self.workplace_types
             elif self.remote_only:
                 params["f_WT"] = "2"  # 2 = Remote in LinkedIn filter
+            if self.distance:
+                params["distance"] = self.distance
             if self.time_filter:
                 params["f_TPR"] = self.time_filter
             if self.sort_by:

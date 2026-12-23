@@ -37,6 +37,7 @@ Notable project changes are recorded here.
 
 ### Added
 
+- Accept fully on-site roles in Tralee and Killarney from LinkedIn, Back to Work Connect, Morgan McKinley and the Irish agencies, with an on-site badge in Telegram (`ONSITE_ALLOWED_TOWNS` in `config.py`). Drop pharma, food and factory quality roles in Kerry that show no software testing, and search LinkedIn 25 miles around Killarney instead of `County Kerry`, which returned only Co. Cork cards. The number of requests is unchanged.
 - Add answer buttons to Telegram job cards (applied, or the reason for rejecting). The next cloud run stores the answer encrypted and replaces the buttons with a mark; an application also gets a Jira card unless one already exists (`telegram_responses.py`, `applications_to_jira.py`, `tracker_cron.yml`, `tests/test_telegram_responses.py`).
 - Collect `Skip`-verdict jobs into one daily Telegram digest instead of separate alerts (`ENABLE_SKIP_DIGEST`, `SKIP_DIGEST_HOUR_UTC`; `main.py`, `telegram_notifier.py`, `skip_digest` table in `database.py`).
 - Record scraper failures in `source_health` and send one Telegram notice when a source breaks and one when it recovers (`source_monitor.py`, `ENABLE_SOURCE_ALERTS`).

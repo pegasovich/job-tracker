@@ -136,6 +136,8 @@ class BackToWorkConnectJobScraper:
             workplace_hint = "Hybrid role. "
         elif re.search(r"\bremote\b", remote_type, re.IGNORECASE):
             workplace_hint = "Fully remote role. "
+        elif re.search(r"\b(?:in[\s-]?person|on[\s-]?site)\b", remote_type, re.IGNORECASE) and config.local_onsite_town(location):
+            workplace_hint = "On-site role. "
         else:
             return None
 
@@ -145,7 +147,9 @@ class BackToWorkConnectJobScraper:
             location,
             f"{workplace_hint}{description}",
         )
-        if workplace_type not in {"remote", "hybrid"}:
+        if workplace_type not in {"remote", "hybrid"} and not (
+            workplace_type == "onsite" and config.local_onsite_town(location)
+        ):
             return None
         if LinkedInJobScraper.is_description_blocked(description):
             return None
