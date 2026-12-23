@@ -631,17 +631,21 @@ _OPTIONAL_SECTION = re.compile(
     r"(?<!is\s)(?<!are\s)(?<!be\s)\b(?i:nice[\s-]to[\s-]haves?|good\s+to\s+have|bonus\s+points|what\s+makes\s+you\s+stand\s+out)"
     r"(?:\s*[:•*–-]|\s+(?=[A-Z0-9]))"
 )
+# Headings start with a capital letter; "certification requirements" inside a sentence is not one.
 _REQUIRED_SECTION = re.compile(
-    r"\b(?:must[\s-]haves?|requirements?|required|mandatory|responsibilities|qualifications|languages?\s*:"
-    r"|what\s+you\W{0,2}(?:ll|\s?will)?\s+(?:bring|need|do))\b",
-    re.IGNORECASE,
+    r"\b(?:Must[\s-][Hh]aves?|MUST[\s-]HAVES?|Requirements?|REQUIREMENTS?|Required|REQUIRED|Mandatory|MANDATORY"
+    r"|Responsibilities|RESPONSIBILITIES|Qualifications|QUALIFICATIONS|Languages?\s*:|LANGUAGES?\s*:"
+    r"|What\s+[Yy]ou\W{0,2}(?:ll|\s?will)?\s+(?:[Bb]ring|[Nn]eed|[Dd]o)\b)"
 )
+_REQUIRED_LANGUAGE_AFTER = re.compile(r"[^.;\n]{0,40}\b(?<!not\s)(?:must|required|mandatory)\b", re.IGNORECASE)
 
 
 def _is_optional_language(text: str, start: int, end: int) -> bool:
     """True when the language at text[start:end] is a nice-to-have rather than a requirement."""
     if _OPTIONAL_LANGUAGE_AFTER.match(text, end):
         return True
+    if _REQUIRED_LANGUAGE_AFTER.match(text, end):
+        return False
     before = text[max(0, start - 600):start]
     sections = list(_OPTIONAL_SECTION.finditer(before))
     return bool(sections) and not _REQUIRED_SECTION.search(before, sections[-1].end())
