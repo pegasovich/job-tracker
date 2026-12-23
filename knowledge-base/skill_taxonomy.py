@@ -107,7 +107,7 @@ SKILL_SPECS: tuple[SkillSpec, ...] = (
     SkillSpec("java", "Java", "languages", (r"\bjava\b(?!script)",)),
     SkillSpec("javascript", "JavaScript", "languages", (r"\bjavascript\b", r"\bjs\b")),
     SkillSpec("typescript", "TypeScript", "languages", (r"\btypescript\b", r"\bts\b")),
-    SkillSpec("csharp", "C#", "languages", (r"\bc#\b", r"\bcsharp\b")),
+    SkillSpec("csharp", "C#", "languages", (r"(?<!\w)c#(?!\w)", r"\bcsharp\b")),
     SkillSpec("dotnet", ".NET", "languages", (r"(?<!\w)\.net\b", r"\bdotnet\b")),
     SkillSpec("kotlin", "Kotlin", "languages", (r"\bkotlin\b",)),
     SkillSpec("go", "Go", "languages", (r"\bgolang\b", r"\bgo\s+language\b")),

@@ -9,8 +9,8 @@ import sys
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
-# Strictly grounded in DEFAULT_RESUME_PROFILE (chrome-extension/background.js).
-# Do not add tools or domains that are not verified in the candidate's profile.
+# Grounded in DEFAULT_RESUME_PROFILE (chrome-extension/background.js) plus skills the
+# candidate confirmed directly. Do not add tools or domains that are not verified.
 CANDIDATE_SKILL_IDS = frozenset(
     {
         # Testing
@@ -71,7 +71,58 @@ CANDIDATE_SKILL_IDS = frozenset(
         "english_intermediate",
         "years_3_plus",
         "years_5_plus",
+        # Confirmed by the candidate on 2026-12-23
+        "git",
+        "defect_management",
+        "exploratory_testing",
+        "integration_testing",
+        "test_documentation",
+        "test_strategy",
     }
+)
+
+# Soft skills appear in almost every posting and say nothing about technical fit.
+NEUTRAL_SKILL_IDS = frozenset({"communication", "ownership"})
+
+# Main stack languages: requiring only ones the candidate lacks is a real mismatch.
+_PROGRAMMING_LANGUAGE_IDS = frozenset(
+    {"python", "java", "javascript", "typescript", "csharp", "dotnet", "kotlin", "go", "swift"}
+)
+OPTIONAL_SKILL_WEIGHT = 0.25
+# Neutral evidence added to every posting, so one or two matches do not look like a perfect fit.
+NEUTRAL_EVIDENCE_WEIGHT = 1
+APPLY_THRESHOLD = 70
+
+# Scrapers flatten descriptions to one line, so section headings are found inside the text.
+# A match counts as a heading only when it is capitalized or followed by a colon.
+_SECTION_HEADING_RE = re.compile(
+    r"(?P<optional>\b(?:nice[- ]to[- ]haves?|good[- ]to[- ]have|bonus\s+(?:points|skills)|"
+    r"(?:preferred|desirable|desired|optional|additional)\s+(?:skills|qualifications|experience|requirements)|"
+    r"(?:would|will)\s+be\s+(?:a\s+)?plus|буде\s+(?:перевагою|плюсом)|будет\s+(?:преимуществом|плюсом)|"
+    r"бажано|желательно)\b)"
+    r"|(?P<core>\b(?:(?:key\s+|minimum\s+|basic\s+|job\s+)?(?:requirements|qualifications|responsibilities)"
+    r"(?!\s+(?:analysis|gathering|engineering|management|traceability|review))|"
+    r"must[- ]haves?|required\s+(?:skills|qualifications|experience)|"
+    r"what\s+you(?:['’]ll|\s+will)?\s+(?:do|need|bring)|your\s+(?:profile|role)|about\s+(?:you|us|the\s+\w+)|"
+    r"who\s+you\s+are|(?:what\s+)?we\s+offer|benefits|perks|compensation|how\s+to\s+apply|"
+    r"вимоги|требования|обов['’]язки|обязанности|(?:основні\s+|основные\s+)?(?:задачі|задачи)|(?:ми\s+)?пропонуємо|(?:мы\s+)?предлагаем|умови|условия)\b)",
+    re.IGNORECASE,
+)
+
+# "Docker and Kafka are a plus": only the words just before the marker are optional. A capitalized
+# "Experience", "Knowledge", etc. starts the next bullet in a flattened list, so do not reach past it.
+_INLINE_OPTIONAL_RE = re.compile(
+    r"(?:(?!\s(?-i:Experience|Knowledge|Strong|Solid|Proven|Familiarity|Understanding|Ability|Hands|Proficien|Good)"
+    r")[^.;:!?\n•·]){0,60}\b(?:(?:an?|big|strong|huge|definite)\s+(?:plus|bonus|advantage)|nice[- ]to[- ]have|"
+    r"preferred|desirable|optional|beneficial|(?:буде|будет)\s+(?:плюсом|перевагою|преимуществом))\b",
+    re.IGNORECASE,
+)
+
+# A mention of US hours that is not strict enough for the location filter to reject.
+_US_HOURS_FLAG_RE = re.compile(
+    r"\b(?:hours?|overlap\w*|time\s*zones?|shift)\b[^.;\n]{0,30}"
+    r"\b(?:EST|EDT|CST|CDT|PST|PDT|(?:[Ee]astern|[Pp]acific)\s+(?:[Ss]tandard\s+)?[Tt]ime|U\.?S\.?)(?!\w)"
+    r"|\b(?:EST|EDT|CST|CDT|PST|PDT|U\.?S\.?)\s+(?:(?:business|working|office|core)\s+)?(?:hours|time\s*zones?|shift|overlap)\b"
 )
 
 _CORE_QA_TITLE_RE = re.compile(
@@ -136,6 +187,28 @@ def _compute_age_days(
     return age if age >= 0 else None
 
 
+def _split_core_and_optional(text: str) -> Tuple[str, str]:
+    """Split a posting into required text and nice-to-have text."""
+    core: List[str] = []
+    optional: List[str] = []
+    current = core
+    position = 0
+    for match in _SECTION_HEADING_RE.finditer(text):
+        if not (match.group()[0].isupper() or text[match.end():].lstrip().startswith(":")):
+            continue
+        current.append(text[position:match.start()])
+        current = optional if match.group("optional") else core
+        position = match.end()
+    current.append(text[position:])
+
+    def _move_inline(match: re.Match[str]) -> str:
+        optional.append(match.group())
+        return "\n"
+
+    core_text = _INLINE_OPTIONAL_RE.sub(_move_inline, "\n".join(core))
+    return core_text, "\n".join(optional)
+
+
 def score_job(
     job: Dict[str, Any],
     description: str = "",
@@ -149,27 +222,36 @@ def score_job(
     salary = str(job.get("salary") or "").strip()
     workplace_type = str(job.get("workplace_type") or "").strip().lower()
 
-    analysis_text = f"{title}\n{desc_text}".strip()
-    matched_names: List[str] = []
-    missing_names: List[str] = []
+    core_text, optional_text = _split_core_and_optional(desc_text)
+    core_text = f"{title}\n{core_text}"
+    # Required skills come first in both lists, so alerts show the ones that matter.
+    matched_core: List[str] = []
+    matched_optional: List[str] = []
+    missing_core: List[str] = []
+    missing_optional: List[str] = []
+    core_languages: Dict[str, str] = {}
 
-    if analysis_text:
-        for skill_id, skill_name, patterns in _load_compiled_specs():
-            if any(pattern.search(analysis_text) for pattern in patterns):
-                if skill_id in CANDIDATE_SKILL_IDS:
-                    matched_names.append(skill_name)
-                else:
-                    missing_names.append(skill_name)
+    for skill_id, skill_name, patterns in _load_compiled_specs():
+        if skill_id in NEUTRAL_SKILL_IDS:
+            continue
+        has_skill = skill_id in CANDIDATE_SKILL_IDS
+        if any(pattern.search(core_text) for pattern in patterns):
+            (matched_core if has_skill else missing_core).append(skill_name)
+            if skill_id in _PROGRAMMING_LANGUAGE_IDS:
+                core_languages[skill_id] = skill_name
+        elif any(pattern.search(optional_text) for pattern in patterns):
+            (matched_optional if has_skill else missing_optional).append(skill_name)
+    matched_names = matched_core + matched_optional
+    missing_names = missing_core + missing_optional
 
     title_bonus = 15 if _CORE_QA_TITLE_RE.search(title) else 5
     salary_bonus = 5 if salary else 0
     remote_bonus = 10 if workplace_type == "remote" else 0
 
-    total_found = len(matched_names) + len(missing_names)
-    if total_found > 0:
-        raw_score = round(70 * len(matched_names) / total_found) + title_bonus + salary_bonus + remote_bonus
-    else:
-        raw_score = 35 + title_bonus + salary_bonus + remote_bonus
+    matched_weight = len(matched_core) + OPTIONAL_SKILL_WEIGHT * len(matched_optional)
+    total_weight = matched_weight + len(missing_core) + OPTIONAL_SKILL_WEIGHT * len(missing_optional)
+    fit = (matched_weight + NEUTRAL_EVIDENCE_WEIGHT / 2) / (total_weight + NEUTRAL_EVIDENCE_WEIGHT)
+    raw_score = round(70 * fit) + title_bonus + salary_bonus + remote_bonus
 
     flags: List[str] = []
     if workplace_type == "hybrid":
@@ -182,6 +264,11 @@ def score_job(
         flags.append("no description")
 
     penalty = 0
+    other_stack = bool(core_languages) and not CANDIDATE_SKILL_IDS.intersection(core_languages)
+    if other_stack:
+        flags.append(f"stack: {'/'.join(core_languages.values())}")
+    if _US_HOURS_FLAG_RE.search(desc_text):
+        flags.append("US hours")
     if job.get("fake_freshness") is True:
         flags.append("fake freshness")
         penalty += 10
@@ -205,7 +292,10 @@ def score_job(
             flags.append("fresh")
 
     score = max(0, min(100, raw_score - penalty))
-    if score >= 70:
+    if other_stack:
+        # Worth a look, but never a clear "Apply".
+        score = min(score, APPLY_THRESHOLD - 1)
+    if score >= APPLY_THRESHOLD:
         verdict = "Apply"
     elif score >= 45:
         verdict = "Consider"

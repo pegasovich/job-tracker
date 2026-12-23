@@ -3,7 +3,7 @@
 import datetime
 from unittest.mock import patch
 
-from job_scorer import CANDIDATE_SKILL_IDS, score_job
+from job_scorer import CANDIDATE_SKILL_IDS, _split_core_and_optional, score_job
 from telegram_notifier import TelegramNotifier
 
 
@@ -53,6 +53,80 @@ def test_score_job_handles_empty_description_gracefully():
 def test_candidate_skill_ids_do_not_include_unsupported_tools():
     for unsupported in ("java", "javascript", "typescript", "kubernetes", "terraform", "aws", "gcp", "cypress"):
         assert unsupported not in CANDIDATE_SKILL_IDS
+
+
+REMOTE_QA = {"title": "Senior QA Automation Engineer", "workplace_type": "remote"}
+
+
+def test_nice_to_have_gaps_cost_less_than_required_gaps():
+    required = "Requirements: Python, Playwright, SQL, REST API."
+    gaps = "Kubernetes, Docker, Cypress, AWS, Kafka, Jenkins, Appium."
+    optional = score_job(REMOTE_QA, f"{required} Nice to have: {gaps}")
+    mandatory = score_job(REMOTE_QA, f"{required} {gaps}")
+
+    assert optional["verdict"] == "Apply"
+    assert optional["score"] >= mandatory["score"] + 15
+    assert "Docker" in optional["missing"] or "Cypress" in optional["missing"]
+
+
+def test_optional_sections_are_found_in_flattened_descriptions():
+    core, optional = _split_core_and_optional(
+        "What you'll do Build Playwright tests Nice to have Kafka Docker What we offer Java courses"
+    )
+    assert "Playwright" in core and "Java" in core
+    assert "Kafka" in optional and "Docker" in optional
+
+    core, optional = _split_core_and_optional(
+        "Strong API testing. Experience with Python Knowledge of Docker and Kafka is a plus. SQL required."
+    )
+    assert "Python" in core and "SQL" in core and "API testing" in core
+    assert "Docker" in optional and "Kafka" in optional
+
+
+def test_requiring_only_other_languages_lowers_the_verdict():
+    java = score_job(REMOTE_QA, "Requirements: Java, Selenium. Nice to have: Python, SQL, Postman, REST API, Linux.")
+    assert "stack: Java" in java["flags"]
+    assert java["verdict"] == "Consider"
+    assert java["missing"][0] == "Java"
+
+    either = score_job(REMOTE_QA, "Requirements: Java or Python, Selenium, SQL, Postman, REST API.")
+    assert not any(flag.startswith("stack:") for flag in either["flags"])
+
+
+def test_other_stack_alone_does_not_hide_a_job_in_the_skip_digest():
+    text = "Requirements: TypeScript, Playwright, API testing, CI/CD, test strategy. Nice to have: Docker."
+    result = score_job(REMOTE_QA, text)
+    assert "stack: TypeScript" in result["flags"]
+    assert result["verdict"] == "Consider"
+
+
+def test_csharp_is_recognized_as_a_candidate_language():
+    result = score_job(REMOTE_QA, "Requirements: C# or Java, Selenium, SQL.")
+    assert "C#" in result["matched"]
+    assert not any(flag.startswith("stack:") for flag in result["flags"])
+
+
+def test_a_single_matched_skill_is_not_a_perfect_fit():
+    single = score_job(REMOTE_QA, "We need someone to test our mobile app. Jira.")
+    broad = score_job(REMOTE_QA, "Python, Playwright, SQL, REST API, CI/CD, Git.")
+    assert single["score"] <= 80
+    assert broad["score"] >= single["score"] + 10
+    assert broad["verdict"] == "Apply"
+
+
+def test_confirmed_basics_count_and_soft_skills_are_neutral():
+    stack = "Requirements: Python, Playwright, SQL, REST API."
+    basics = (
+        " Git, bug tracking, exploratory testing, integration testing, test documentation, test strategy."
+        " Communication skills, ownership, cross-functional collaboration."
+    )
+    assert score_job(REMOTE_QA, stack + basics)["missing"] == []
+    assert score_job(REMOTE_QA, stack + basics)["score"] >= score_job(REMOTE_QA, stack)["score"]
+
+
+def test_partial_us_overlap_is_flagged():
+    assert "US hours" in score_job(REMOTE_QA, "Python. 3-4 hours overlap with EST.")["flags"]
+    assert "US hours" not in score_job(REMOTE_QA, "Python. Flexible hours. Contact us. CET overlap.")["flags"]
 
 
 def test_send_job_alert_renders_and_escapes_match_score():

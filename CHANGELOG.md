@@ -18,6 +18,9 @@ Notable project changes are recorded here.
   - A language that is only a plus or listed under "Nice to have" no longer blocks a role.
   - "Few office-based roles", "hybrid cloud", "hybrid AI-human" and "Hybrid QA" (manual plus automation) no longer count as office or hybrid work.
   - `European Economic Area` and multi-region locations such as `Americas; EMEA` count as remote scopes, `Quality Enablement Engineer` counts as a QA title, and Greenhouse descriptions are cleaned of escaped HTML before filtering.
+- Weigh nice-to-have skills at 0.25 of a required skill in the match score, count skills the candidate confirmed (Git, defect tracking, exploratory/integration testing, test documentation, test strategy), ignore soft skills, stop one or two matches from looking like a perfect fit, and cap postings that require only programming languages the candidate lacks at `Consider` (`job_scorer.py`, `tests/test_job_scorer.py`).
+- Recognize `C#` in job descriptions; the old pattern never matched it (`knowledge-base/skill_taxonomy.py`).
+- Reject descriptions that require a full US working day, and flag smaller US overlaps as `US hours` in alerts (`US_WORKING_HOURS_PATTERNS` in `config.py`, `job_scorer.py`, `tests/test_filters.py`).
 - Stop the language filter from reading an ordinary word before "localization testing" (for example, "usability, and localization testing") as a required language; roles such as `Uzbek Localization QA` are still rejected (`config.py`, `tests/test_filters.py`).
 - Stop treating a bare `Location: Remote` / `Location: Fully Remote` label in a job description as a foreign-country restriction; labels that name an ineligible country still block the role (`config.py`, `tests/test_filters.py`).
 

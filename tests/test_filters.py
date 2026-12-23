@@ -881,6 +881,34 @@ class TestDescriptionStopPatterns:
         assert linkedin_scraper.is_qa_title("Quality Enablement Engineer") is True
         assert linkedin_scraper.is_qa_title("Sales Enablement Specialist") is False
 
+    @pytest.mark.parametrize("text", [
+        "Fully remote. Must work US Pacific hours, 9am-5pm PST.",
+        "Must be able to work PST hours",
+        "You will be required to work EST business hours",
+        "Candidates must be available during US business hours.",
+        "Working hours: 9 a.m. to 5 p.m. EST",
+        "Working hours: 9:00-17:00 EST (UTC-5)",
+        "You must overlap at least 6 hours with EST.",
+        "6+ hours of overlap with US Eastern",
+        "At least 5 hours overlap with Pacific Time is required",
+    ])
+    def test_us_working_day_is_blocked(self, linkedin_scraper, text):
+        assert linkedin_scraper.is_description_blocked(text) is True
+
+    @pytest.mark.parametrize("text", [
+        "At least 4 hours of overlap with Eastern Time",
+        "6 hours overlap with EST preferred",
+        "Working hours: 9-18 CET or 9-17 EST",
+        "Working hours: 9-17 Central European Time",
+        "Must work US or EU hours; European hours are fine",
+        "Working hours: 10-19 (Kyiv time). Contact us",
+        "Join us! Shift: 8 hours. Contact us",
+        "You will work with our US team. Flexible hours.",
+        "Company est. 2010. Working hours: 40 per week. Offices in Eastern Europe",
+    ])
+    def test_workable_overlap_and_european_hours_pass(self, linkedin_scraper, text):
+        assert linkedin_scraper.is_description_blocked(text) is False
+
 
 class TestLinkedInRotationAndDetailGuards:
     """Tests interleaved rotation ordering and 429 / cap guards on detail fetches."""

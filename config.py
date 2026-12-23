@@ -146,6 +146,46 @@ _WIDER_SCOPE = (
     r'|worldwide|global|anywhere)'
 )
 
+# US working hours. Ireland is 5 hours ahead of Eastern and 8 ahead of Pacific time, so a few
+# hours of overlap with the East Coast is workable but a full US working day is not.
+# Descriptions are matched in lowercase, so a bare "us" may be a pronoun: use it only right before "hours".
+_US_EAST_CENTRAL_TIME = (
+    r'(?:(?:u\.?s\.?\s+)?(?:est|edt|cst|cdt)|(?:eastern|central)\s+(?:standard\s+|daylight\s+)?time|'
+    r'u\.?s\.?\s+(?:eastern|central))\b'
+)
+_US_WEST_TIME = (
+    r'(?:(?:u\.?s\.?\s+)?(?:pst|pdt|mst|mdt)|(?:pacific|mountain)\s+(?:standard\s+|daylight\s+)?time|'
+    r'u\.?s\.?\s+(?:pacific|mountain))\b'
+)
+_US_NAMED_TIME = rf'(?:{_US_EAST_CENTRAL_TIME}|{_US_WEST_TIME})'
+_US_TIME = rf'(?:{_US_NAMED_TIME}|(?:u\.?s\.?|usa|north\s+american?)(?!\w))'
+# The same sentence offers European hours or makes the US hours optional.
+_US_HOURS_NOT_STRICT = (
+    r'(?![^;\n]{0,60}\b(?:cet|cest|eet|bst|ireland|irish|europe(?:an)?|emea|preferred|ideally|optional|plus|'
+    r'(?:gmt|utc)(?!\s*[-−–]\s*\d))\b)'
+)
+_HOURS_6_PLUS = r'(?:[6-9]|six|seven|eight)\s*\+?\s*(?:hours?|hrs?)'
+_HOURS_4_PLUS = r'(?:[4-9]|four|five|six|seven|eight)\s*\+?\s*(?:hours?|hrs?)'
+US_WORKING_HOURS_PATTERNS = [
+    # "must work US Pacific hours", "required to be available during EST business hours"
+    r'\b(?:must|required\s+to|need\s+to|expected\s+to|have\s+to|will|able\s+to|willing\s+to)\s+'
+    r'(?:be\s+(?:able|available|willing|online)\s+(?:to\s+)?)?(?:work\s+)?'
+    r'(?:(?:in|on|during|within|full|standard|normal|regular|the|a)\s+){0,3}'
+    rf'{_US_TIME}\s*(?:(?:business|working|work|office|standard|day)\s+)?(?:hours|shift|schedule|time\s*zone)\b{_US_HOURS_NOT_STRICT}',
+    # "Working hours: 9am to 6pm Eastern Time"
+    r'\b(?:working\s+hours|work\s+hours|hours\s+of\s+work|work(?:ing)?\s+schedule|shift)\s*(?:are|is|:|-|–)\s*'
+    rf'{_US_HOURS_NOT_STRICT}[^;\n]{{0,25}}\d[^;\n]{{0,25}}{_US_NAMED_TIME}{_US_HOURS_NOT_STRICT}',
+    # "overlap at least 6 hours with EST", "6+ hours of overlap with Eastern Time" (4+ for the West Coast)
+    *(
+        pattern
+        for hours, zone in ((_HOURS_6_PLUS, _US_EAST_CENTRAL_TIME), (_HOURS_4_PLUS, _US_WEST_TIME))
+        for pattern in (
+            rf'\boverlap\w*\s+(?:(?:of|by|for|at|least|a|minimum)\s+){{0,4}}{hours}\s+(?:with|in|on)\s+(?:the\s+)?{zone}{_US_HOURS_NOT_STRICT}',
+            rf'\b{hours}\s+(?:(?:of|daily)\s+){{0,2}}overlap\w*\s+(?:with|in|on)\s+(?:the\s+)?{zone}{_US_HOURS_NOT_STRICT}',
+        )
+    ),
+]
+
 # Stop-phrases in description indicating regional restriction incompatible with Europe/Ireland
 LINKEDIN_DESCRIPTION_STOP_PATTERNS = [
     # Explicit domestic role/candidate location restrictions (e.g. Jobgether country-specific clones, Expleo PT only, etc.)
@@ -183,6 +223,7 @@ LINKEDIN_DESCRIPTION_STOP_PATTERNS = [
     r'\bresidents?\s+of\s+(?:latam|latin\s+america|argentina|brazil|colombia|mexico|usa?|united\s+states|india)\s+only\b',
     r'\btime\s*zones?\s*:\s*(?:est|pst|cst|mst|gmt-3|utc-3|utc-5)\s+only\b',
     r'\b(?:must\s+work\s+in|aligned\s+with)\s+(?:latam|est|pst|cst)\s+hours?\b',
+    *US_WORKING_HOURS_PATTERNS,
     # Domestic US salary & compensation disclosures and location gates
     r'\b(?:usa?|u\.s\.?|united\s+states)\s+base\s+pay\s+range\b',
     r'\b(?:base\s+pay|salary)\s+range\s*\(?(?:all\s+other\s+)?u\.?s\.?(?:\s+states)?\)?\b',

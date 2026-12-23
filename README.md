@@ -31,7 +31,7 @@ Searching for genuine international remote QA roles is fraught with friction:
 * 🛡 **Applies Multi-Level Quality Filters** (Role Title Validation, Geo Eligibility, Strict Remote vs Commutable Hybrid Heuristics).
 * 💰 **Extracts Transparent Salaries & B2B Rates** directly from structured API payloads and descriptions.
 * 💾 **Deduplicates Across Runs** using an idempotent SQLite storage layer.
-* 📱 **Dispatches Instant Telegram Alerts** with formatted cards, posting date/age, rule-based 0–100 match score + `Apply / Consider / Skip` verdict and freshness/repost flags, tech stack tags, salary badges, and direct links. `Skip` matches arrive as one daily list after 18:00 UTC.
+* 📱 **Dispatches Instant Telegram Alerts** with formatted cards, posting date/age, rule-based 0–100 match score (required skills weigh more than nice-to-have ones) + `Apply / Consider / Skip` verdict and freshness/repost flags, tech stack tags, salary badges, and direct links. `Skip` matches arrive as one daily list after 18:00 UTC.
 * 🛠 **Reports Broken Sources** in Telegram: once when a source fails three polls in a row or goes silent for a week, and once when it recovers.
 
 ---
@@ -122,6 +122,7 @@ Stores processed IDs in SQLite (`jobs_seen.db`). Duplicate items trigger `INSERT
   * Domestic work authorization mandates (*"authorized to work in the US"*, *"remote within the US only"*).
   * U.S.-person requirements, including roles requiring a U.S. Person, U.S. citizenship, or U.S. lawful permanent residency, even when an aggregator labels the role worldwide.
   * Foreign country residency locked clauses (*"must be resident in Germany"*, *"looking for an SDET based in Poland"*).
+  * Full US working days (*"must work US Pacific hours"*, *"Working hours: 9am to 6pm Eastern Time"*, or an overlap of 6+ hours with Eastern / 4+ hours with Pacific time). Smaller overlaps pass with a `US hours` flag in the alert.
 * Clauses that include Ireland pass: *"must be based in the European Union"*, *"based in Cork, Ireland"*, *"the UK or Ireland"*, or a country list with Ireland in it. A company's office or team location is not treated as a candidate requirement.
 
 ### 5. Level 3.5: Polish Domestic & Language Filtering
