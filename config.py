@@ -118,20 +118,56 @@ BLOCKED_DOMESTIC_COUNTRY_CODES = {
     "ae", "sa", "qa", "il", "tr", "gb", "uk", "kz",
 }
 
+# Country names that make a role ineligible when they are named as its only location.
+# "us" is left out because lowercased text also contains the pronoun ("About us").
+FOREIGN_COUNTRY_NAMES = (
+    r'(?:germany|netherlands|romania|united\s+kingdom|uk|great\s+britain|england|scotland|wales|northern\s+ireland'
+    r'|poland|france|spain|italy|portugal|sweden|denmark|norway|finland|iceland|austria|switzerland|belgium|luxembourg'
+    r'|czechia|czech\s+republic|hungary|bulgaria|croatia|greece|slovakia|slovenia|estonia|latvia|lithuania|cyprus|malta'
+    r'|serbia|bosnia|montenegro|albania|north\s+macedonia|moldova|ukraine|georgia|armenia|azerbaijan|kazakhstan'
+    r'|usa|united\s+states|canada|mexico|brazil|argentina|colombia|chile|peru|latam|latin\s+america|north\s+america'
+    r'|south\s+america|india|pakistan|philippines|vietnam|indonesia|malaysia|singapore|china|japan|australia'
+    r'|new\s+zealand|apac|israel|turkey|türkiye|united\s+arab\s+emirates|uae|egypt|morocco|nigeria|kenya|south\s+africa)'
+)
+
+# Placed right after "based in", "located in" and similar: skips the block when the place is Ireland,
+# an Irish city, Europe, the EU/EEA/EMEA, or a list such as "the UK or Ireland".
+_ELIGIBLE_REGION = r'(?:europe|european\s+(?:union|economic\s+area|country|countries)|eu|eea|emea)\b'
+_PLACE_LIST = r'[a-z\s,/&()-]{0,120}?'
+ELIGIBLE_PLACE_GUARD = (
+    r'(?!(?:(?:the|an?|any)\s+)?(?:(?:republic\s+of\s+)?ireland\b|(?:dublin|cork|galway|limerick|waterford|kerry)\b|'
+    + _ELIGIBLE_REGION + r')'
+    r'|' + _PLACE_LIST + r'(?:[,/&]|\bor\b|\band\b)\s*(?:the\s+)?(?:republic\s+of\s+)?ireland\b'
+    r'|' + _PLACE_LIST + r'(?:/|\bor\b)\s*(?:(?:anywhere|elsewhere)\s+(?:else\s+)?in\s+)?(?:the\s+)?' + _ELIGIBLE_REGION
+    + r'|(?:the\s+)?(?:uk|united\s+kingdom)\s*(?:and|&)\s*(?:the\s+)?' + _ELIGIBLE_REGION + r')'
+)
+_WIDER_SCOPE = (
+    r'(?:ireland|dublin|cork|galway|limerick|waterford|kerry|europe|european\s+(?:union|economic\s+area)|eu|eea|emea'
+    r'|worldwide|global|anywhere)'
+)
+
 # Stop-phrases in description indicating regional restriction incompatible with Europe/Ireland
 LINKEDIN_DESCRIPTION_STOP_PATTERNS = [
     # Explicit domestic role/candidate location restrictions (e.g. Jobgether country-specific clones, Expleo PT only, etc.)
     # A country-only Locations list is an eligibility restriction, not proof of Europe-wide remote work.
-    # A bare "Location: Remote" names no country, so it passes when the value ends there or the next label starts.
+    # "Location: Remote" passes unless a place follows it, and so does a sentence about remote work that names no country.
     r'\b(?:eligible\s+)?locations?\s*:'
-    r'(?!\s*(?:(?:100\s*%|fully|completely|entirely)[\s-]*)?remote\s*'
-    r'(?:$|[.;\n]|(?:employment|contract|compensation|salary|department|team|schedule|start|duration|type|reports?)\b[^.;:\n]{0,20}:))'
-    r'\s*(?![^.;\n]{0,160}\b(?:ireland|europe|european\s+union|eu|emea|worldwide|global|anywhere)\b)[^.;\n]{1,160}',
-    r'\blooking\s+for\s+(?:an?|the)\s+.*?\s+(?:based|living|residing|located)\s+in\s+(?!ireland|europe|the\s+eu\b|eu\b)(?:the\s+)?[a-z]{2,}(?:\s+[a-z]+)?\b',
-    r'\b(?:role|position|job|engineer|tester|sdet|developer|candidate|applicant|someone|you|individual|person)\b[^\.\n;]{0,40}\b(?:based|living|residing|located|resident)\s+in\s+(?!ireland|europe|the\s+eu\b|eu\b)(?:the\s+)?[a-z]{2,}(?:\s+[a-z]+)?\b',
-    r'\b(?:must|should|need\s+to|required\s+to)\s+(?:already\s+|currently\s+)?(?:be\s+)?(?:based|located|resident|living|residing|live|reside)\s+in\s+(?!ireland|europe|the\s+eu\b|eu\b)(?:the\s+)?[a-z]{2,}(?:\s+[a-z]+)?\b',
-    r'(?:^|[.;:\n]\s*)(?:must\s+be\s+)?(?:currently\s+)?(?:resident|residing)\s+in\s+(?!ireland|europe|the\s+eu\b|eu\b|the\s+european\s+union\b|emea\b)(?:the\s+)?[a-z]{2,}(?:\s+[a-z]+)?\b',
-    r'\b(?:remotely|remote[\s,-]+)\s*(?:based|located)\s+in\s+(?!ireland|europe|the\s+eu\b|eu\b)(?:the\s+)?[a-z]{2,}(?:\s+[a-z]+)?\b',
+    r'(?!\s*(?:(?:100\s*%|fully|completely|entirely|globally)[\s-]*)?remote\b'
+    r'(?!\s*(?:[,(/|–—-](?!\s*(?:(?:full|part)[\s-]time|contract|permanent|freelance|b2b)\b)|(?:in|from|within|across|only|based|us)\b)'
+    r'|[^.;:\n]{0,60}\b' + FOREIGN_COUNTRY_NAMES + r'\b))'
+    r'(?!\s*(?![^.;\n]{0,200}\b(?:the\s+us|us\s+only|' + FOREIGN_COUNTRY_NAMES + r')\b)'
+    r'(?:this|we|our|you|all)\b[^.;\n]{0,160}\bremote\b)'
+    r'\s*(?![^.;\n]{0,160}\b' + _WIDER_SCOPE + r'\b)[^.;\n]{1,160}',
+    r'\bcountries\s+(?:that\s+)?we\s+(?:are\s+|can\s+)?(?:consider|hir|accept)\w*(?:\s+(?:in|from))?\s*(?:consist\s+of|include|are|:)'
+    r'(?![^.;\n]{0,400}\b' + _WIDER_SCOPE + r'\b)[^.;\n]{0,400}\b' + FOREIGN_COUNTRY_NAMES + r'\b',
+    # Bounded to one sentence: a company office or team location elsewhere in the text is not a requirement.
+    r'\blooking\s+for\s+(?:an?|the)\s+[^.;\n]{0,160}?\s*\b(?:based|living|residing|located)\s+in\s+' + ELIGIBLE_PLACE_GUARD + r'(?:the\s+)?[a-z]{2,}(?:\s+[a-z]+)?\b',
+    r'\blooking\s+for\s+(?:an?|the)\s+[^.;\n]{0,80}?\b(?:engineer|tester|sdet|qa|analyst|lead)\s+in\s+' + ELIGIBLE_PLACE_GUARD + r'(?:the\s+)?' + FOREIGN_COUNTRY_NAMES + r'\b',
+    r'\bremote(?:ly)?\s+from\s+' + ELIGIBLE_PLACE_GUARD + r'(?:the\s+)?' + FOREIGN_COUNTRY_NAMES + r'\b',
+    r'\b(?:role|position|job|engineer|tester|sdet|developer|candidate|applicant|someone|you|individual|person)\b[^\.\n;]{0,40}\b(?:based|living|residing|located|resident)\s+in\s+' + ELIGIBLE_PLACE_GUARD + r'(?:the\s+)?[a-z]{2,}(?:\s+[a-z]+)?\b',
+    r'\b(?:must|should|need\s+to|required\s+to)\s+(?:already\s+|currently\s+)?(?:be\s+)?(?:based|located|resident|living|residing|live|reside)\s+in\s+' + ELIGIBLE_PLACE_GUARD + r'(?:the\s+)?[a-z]{2,}(?:\s+[a-z]+)?\b',
+    r'(?:^|[.;:\n]\s*)(?:must\s+be\s+)?(?:currently\s+)?(?:resident|residing)\s+in\s+' + ELIGIBLE_PLACE_GUARD + r'(?:the\s+)?[a-z]{2,}(?:\s+[a-z]+)?\b',
+    r'\b(?:remotely|remote[\s,-]+)\s*(?:based|located)\s+in\s+' + ELIGIBLE_PLACE_GUARD + r'(?:the\s+)?[a-z]{2,}(?:\s+[a-z]+)?\b',
     r'\bbased\s+in\s+(?:germany|netherlands|romania|united\s+kingdom|uk\b|poland|france|spain|italy|portugal|sweden|denmark|norway|finland|austria|switzerland|belgium|czech(?:\s+republic)?|hungary|bulgaria|croatia|greece|slovakia)\s*[\(\[]?\s*remote',
     r'\b(?:uk|united kingdom|england|scotland|wales|northern ireland)[\s-]+only\b',
     r'\b(?:uk|united kingdom|england|scotland|wales|northern ireland)\s+(?:based\s+)?(?:candidates?|applicants?|residents?)\s+only\b',
@@ -179,6 +215,7 @@ QA_TITLE_PATTERNS = [
     r'\bquality\s+lead\b',
     r'\bquality\s+manager\b',
     r'\bquality\s+control\b',
+    r'\bquality\s+enablement\s+(?:engineers?|analyst|specialist|lead)\b',
 ]
 
 # Adjacent technical roles matched against the candidate's CV (Python/C#/SQL/APIs,
@@ -281,9 +318,13 @@ NON_SOFTWARE_HEALTHCARE_ROLE_PATTERNS = [
 # Two compact boolean groups cover all SDET/Automation and QA/Tester roles (including
 # contracts, which are a subset of these broad queries). With LINKEDIN_REGION_SCHEDULE they
 # form a 12-slot rotation (~6 hours at 30-min intervals).
+# The guest search ignores the f_WT remote filter: "remote" and "on-site" return the same cards. The remote
+# phrases are a ranking hint, not a strict filter: they surface cards located in "European Union" / "EEA"
+# that the plain query misses, so local workplace checks still decide.
+LINKEDIN_REMOTE_PHRASES = '("fully remote" OR "remote position" OR "remote role" OR "work from anywhere")'
 SEARCH_KEYWORDS = [
-    '("SDET" OR "QA Automation" OR "Automation QA" OR "Test Automation")',
-    '("QA Engineer" OR "Manual QA" OR "QA Tester" OR "Software Tester")',
+    f'("SDET" OR "QA Automation" OR "Automation QA" OR "Test Automation") AND {LINKEDIN_REMOTE_PHRASES}',
+    f'("QA Engineer" OR "Manual QA" OR "QA Tester" OR "Software Tester") AND {LINKEDIN_REMOTE_PHRASES}',
 ]
 
 # Djinni.co Settings (Официальные категории Djinni для QA)
@@ -580,8 +621,34 @@ NON_ALLOWED_LANGUAGE_NAMES = [
 ]
 
 
+# "German is a plus", "Spanish would be an advantage" - but not "German is a must, English is a plus".
+_OPTIONAL_LANGUAGE_AFTER = re.compile(
+    r"(?:(?!\b(?:must|required|mandatory|english)\b)[^.;\n]){0,40}?"
+    r"\b(?:plus|bonus|advantage|asset|nice[\s-]to[\s-]have|not\s+(?:required|mandatory)|optional|beneficial|desirable)\b",
+    re.IGNORECASE,
+)
+_OPTIONAL_SECTION = re.compile(
+    r"(?<!is\s)(?<!are\s)(?<!be\s)\b(?i:nice[\s-]to[\s-]haves?|good\s+to\s+have|bonus\s+points|what\s+makes\s+you\s+stand\s+out)"
+    r"(?:\s*[:•*–-]|\s+(?=[A-Z0-9]))"
+)
+_REQUIRED_SECTION = re.compile(
+    r"\b(?:must[\s-]haves?|requirements?|required|mandatory|responsibilities|qualifications|languages?\s*:"
+    r"|what\s+you\W{0,2}(?:ll|\s?will)?\s+(?:bring|need|do))\b",
+    re.IGNORECASE,
+)
+
+
+def _is_optional_language(text: str, start: int, end: int) -> bool:
+    """True when the language at text[start:end] is a nice-to-have rather than a requirement."""
+    if _OPTIONAL_LANGUAGE_AFTER.match(text, end):
+        return True
+    before = text[max(0, start - 600):start]
+    sections = list(_OPTIONAL_SECTION.finditer(before))
+    return bool(sections) and not _REQUIRED_SECTION.search(before, sections[-1].end())
+
+
 def has_non_allowed_language_requirement(text: str) -> bool:
-    """Return True when a non-English language is explicitly part of the role."""
+    """Return True when a non-English language is explicitly required, not just a plus."""
     if not text:
         return False
     # Catch non-English localization QA roles even if the language name isn't listed below.
@@ -595,17 +662,15 @@ def has_non_allowed_language_requirement(text: str) -> bool:
         return True
     requirement = r"speakers?|speaking|fluent|native|linguistic|language|locali[sz]ation|proficiency|fluency|proficient"
     for language in NON_ALLOWED_LANGUAGE_NAMES:
-        language_pattern = re.escape(language)
-        if re.search(rf"\b{language_pattern}\b.{{0,40}}\b(?:{requirement})\b", text, re.IGNORECASE):
-            return True
-        if re.search(rf"\b(?:{requirement})\b.{{0,40}}\b{language_pattern}\b", text, re.IGNORECASE):
-            return True
-        if re.search(
-            rf"\bcommunication(?:\s+skills)?\s+in\s+(?:[^.\n;]{{0,25}}\b)?{language_pattern}\b",
-            text,
-            re.IGNORECASE,
+        name = rf"\b(?P<name>{re.escape(language)})\b"
+        for pattern in (
+            rf"{name}.{{0,40}}\b(?:{requirement})\b",
+            rf"\b(?:{requirement})\b.{{0,40}}{name}",
+            rf"\bcommunication(?:\s+skills)?\s+in\s+(?:[^.\n;]{{0,25}}\b)?{name}",
         ):
-            return True
+            for match in re.finditer(pattern, text, re.IGNORECASE):
+                if not _is_optional_language(text, *match.span("name")):
+                    return True
     return False
 
 # Polish Domestic Role & Language Filtering (отсекаем вакансии, требующие польский язык или локальный рынок)

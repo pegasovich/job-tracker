@@ -147,7 +147,8 @@ class GreenhouseJobScraper:
 
         # Content cleaning
         raw_content = job.get("content") or ""
-        clean_desc = html.unescape(re.sub(r"<[^>]+>", " ", raw_content))
+        # The API returns escaped HTML ("&lt;p&gt;"), so unescape before removing tags.
+        clean_desc = html.unescape(re.sub(r"<[^>]+>", " ", html.unescape(raw_content)))
         clean_desc = re.sub(r"\s+", " ", clean_desc).strip()
 
         # Reject jobs with domestic US/foreign regional restrictions in description

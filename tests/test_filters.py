@@ -788,6 +788,98 @@ class TestDescriptionStopPatterns:
         """Naming an ineligible country after the remote label still blocks the role."""
         assert linkedin_scraper.is_description_blocked(text) is True
 
+    @pytest.mark.parametrize(
+        "text",
+        [
+            "Candidates must be based in the European Union.",
+            "You must be located in the EEA.",
+            "You must be based in an EU country.",
+            "You must be based in EMEA.",
+            "Candidates must be based in Cork, Ireland.",
+            "This role is based in the Republic of Ireland.",
+            "You must be based in the UK or Ireland.",
+            "Must currently reside in Australia, Canada, Ireland or New Zealand.",
+            "You must be based in the UK or EU.",
+            "Location: Remote Responsibilities - Design and maintain automated tests",
+            "Location: Remote Time Zone: 4 hours daily overlap",
+            "Location: Remote - Full-time contract",
+            "Location: This is a globally remote role. The role entails",
+            "Location: This is a remote role, we have teams in all time zones.",
+            "Location : This job ad is open to candidates in select countries who are comfortable in a fully remote "
+            "setup. Countries we are considering consist of Argentina, Brazil, Canada, India, Ireland or Spain.",
+            "We are looking for a Senior QA Engineer for full-time remote work. We build products. "
+            "Our team includes people living in different countries.",
+            "We are looking for a QA Engineer. Our headquarters is located in the San Francisco Bay Area.",
+        ],
+    )
+    def test_eligible_places_and_company_facts_are_not_foreign_restrictions(self, linkedin_scraper, text):
+        """Ireland, EU-wide scopes, bare remote labels and company locations must not hide a role."""
+        assert linkedin_scraper.is_description_blocked(text) is False
+        assert linkedin_scraper.detect_workplace_type("QA Engineer", "Europe", f"Fully remote. {text}") == "remote"
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            "You must be based in the UK.",
+            "Candidates must be based in Northern Ireland.",
+            "Are you a tester based in Central or Eastern Europe?",
+            "You must be based in Germany and able to travel across Europe.",
+            "You must be based in Poland and EU work rights are required.",
+            "The position is open to candidates currently based in Poland",
+            "We are looking for a Senior Application Tester – Selenium & Katalon based in Switzerland.",
+            "We are looking for a Middle Test Engineer in Ukraine.",
+            "Full-time, full remote from Ukraine or Poland, Central European working hours.",
+            "Location: This is a remote role in Germany.",
+            "Location : This job is open to candidates in select countries in a fully remote setup. "
+            "Countries we are considering consist of Argentina, Brazil, Poland or Spain.",
+        ],
+    )
+    def test_foreign_only_restrictions_still_block(self, linkedin_scraper, text):
+        assert linkedin_scraper.is_description_blocked(text) is True
+
+    @pytest.mark.parametrize(
+        "title,location,description,expected",
+        [
+            ("QA Tester", "European Economic Area", "A remote and flexible working schedule.", "remote"),
+            ("Test Engineer (Remote)", "Home Based - Americas; Home based - EMEA",
+             "Colleagues in 75+ countries and very few office-based roles.", "remote"),
+            ("Data QA Engineer (Remote)", "Europe", "You will review hybrid AI-human projects.", "remote"),
+            ("QA Engineer (Remote)", "Europe", "You will test hybrid cloud products.", "remote"),
+            ("Lead Hybrid QA Engineer", "European Union",
+             "A remote first company. You act as a Hybrid QA Lead with skills in both Manual and Automation.", "remote"),
+            ("QA Engineer", "Europe", "Fully remote. You own quality not only in testing but also in delivery.", "remote"),
+            ("QA Engineer", "Europe", "Fully remote from anywhere in Europe.", "remote"),
+            ("Hybrid QA Engineer", "European Union", "Remote-friendly, manual testing.", "hybrid"),
+            ("QA Engineer", "Ireland", "This is an office-based role in Dublin.", "onsite"),
+            ("QA Engineer", "Europe", "Fully remote, only in Germany.", "onsite"),
+        ],
+    )
+    def test_office_and_hybrid_words_outside_the_work_format(
+        self, linkedin_scraper, title, location, description, expected
+    ):
+        assert linkedin_scraper.detect_workplace_type(title, location, description) == expected
+
+    @pytest.mark.parametrize(
+        "text,expected",
+        [
+            ("Nice to have: IoT experience. Degree in Engineering. German language skills. AWS", False),
+            ("What makes you stand out Unreal Engine experience German language skills for localisation testing", False),
+            ("Fluent English (Lithuanian language is a plus)", False),
+            ("Speaking German would be an advantage.", False),
+            ("Fluent German is a must, English is a plus.", True),
+            ("Playwright is nice to have. Fluent German.", True),
+            ("Nice to have: Docker. Requirements: fluent German", True),
+            ("German is a plus. Native Polish speaker.", True),
+            ("Proficient in Arabic and English. Nice to have ISTQB certification.", True),
+        ],
+    )
+    def test_optional_language_is_not_a_requirement(self, text, expected):
+        assert config.has_non_allowed_language_requirement(text) is expected
+
+    def test_quality_enablement_engineer_is_a_qa_title(self, linkedin_scraper):
+        assert linkedin_scraper.is_qa_title("Quality Enablement Engineer") is True
+        assert linkedin_scraper.is_qa_title("Sales Enablement Specialist") is False
+
 
 class TestLinkedInRotationAndDetailGuards:
     """Tests interleaved rotation ordering and 429 / cap guards on detail fetches."""
@@ -832,6 +924,8 @@ class TestLinkedInRotationAndDetailGuards:
         assert len(config.SEARCH_KEYWORDS) == 2
         assert any("SDET" in kw and "QA Automation" in kw for kw in config.SEARCH_KEYWORDS)
         assert any("QA Engineer" in kw and "Software Tester" in kw for kw in config.SEARCH_KEYWORDS)
+        # The guest search ignores f_WT, so every query must ask for remote work in words.
+        assert all(kw.endswith(f" AND {config.LINKEDIN_REMOTE_PHRASES}") for kw in config.SEARCH_KEYWORDS)
         for companies in (
             config.LEVER_COMPANIES,
             config.ASHBY_COMPANIES,

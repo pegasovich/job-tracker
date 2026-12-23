@@ -122,10 +122,12 @@ Stores processed IDs in SQLite (`jobs_seen.db`). Duplicate items trigger `INSERT
   * Domestic work authorization mandates (*"authorized to work in the US"*, *"remote within the US only"*).
   * U.S.-person requirements, including roles requiring a U.S. Person, U.S. citizenship, or U.S. lawful permanent residency, even when an aggregator labels the role worldwide.
   * Foreign country residency locked clauses (*"must be resident in Germany"*, *"looking for an SDET based in Poland"*).
+* Clauses that include Ireland pass: *"must be based in the European Union"*, *"based in Cork, Ireland"*, *"the UK or Ireland"*, or a country list with Ireland in it. A company's office or team location is not treated as a candidate requirement.
 
 ### 5. Level 3.5: Polish Domestic & Language Filtering
 * **No Fluff Jobs:** Rejects offers tagged with `pl` / `jobLanguage: pl` requirements.
 * **JustJoin.it:** Rejects offers requiring Polish language (`code: pl`).
+* **Required vs. nice-to-have languages:** Rejects roles that require a language other than English, but keeps roles where it is only a plus.
 * **Title Filtering:** Drops Polish-domestic titles (`Tester Manualny`, `Tester Automatyzujący`, `Specjalista ds. Testów`, and gender parity markers `(k/m)`, `(m/k)`).
 * **Benefit:** Eliminates 80-90% of Poland-locked internal noise, forwarding only genuine English-language international contracts.
 
@@ -305,6 +307,7 @@ The platform includes an automated cloud workflow (`.github/workflows/tracker_cr
 4. **Cloud-Optimized Rate Limiting:**
    * Unlike residential home IPs, cloud data centers (e.g. GitHub/Azure) encounter aggressive `429 Too Many Requests` thresholds from LinkedIn's guest API.
    * Each half-hour Actions run queries one LinkedIn rotation slot (up to 2 pages / 20 cards over the past 24 hours via `r86400`) following `LINKEDIN_REGION_SCHEDULE`: of every 6 runs, 3 search Ireland, 2 Europe and 1 Worldwide. Each region alternates between 2 broad boolean keyword groups, so the full 12-slot rotation takes about 6 hours. Ireland is searched every ~1 hour. GitHub Actions picks the slot from the clock; local runs use a cursor stored in `jobs_seen.db`.
+   * LinkedIn's guest search ignores its remote-only filter, so queries also ask for remote work in words (`LINKEDIN_REMOTE_PHRASES`), and each card is still checked locally.
    * LinkedIn pagination is capped at two pages per run (`LINKEDIN_MAX_PAGES=2`, `LINKEDIN_SEARCH_LIMIT=20`; `1` in `--test`). Detail requests for unseen candidates are capped at `LINKEDIN_MAX_DETAIL_FETCHES=8` per run after free local title/geo filtering. Each search page request uses one retry (`LINKEDIN_MAX_RETRIES=1`, `LINKEDIN_RETRY_BASE_WAIT=10s`); if page 2 fails with 429, page 1 cards are still processed, and after a page-1 429 the rotation moves on and retries that pair in the next cycle.
    * A detail fetch that fails with 429 stops further detail fetches in that run and leaves deferred jobs unseen so they can be retried in the next cycle. The other job sources run before LinkedIn, so a LinkedIn backoff does not postpone their alerts.
 5. **Repository Secrets:** Add your credentials under **Settings ➔ Secrets and variables ➔ Actions ➔ New repository secret**:

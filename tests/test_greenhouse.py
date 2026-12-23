@@ -49,6 +49,22 @@ class TestGreenhouseScraper:
         assert parsed["source"] == "Greenhouse"
         assert parsed["workplace_type"] == "remote"
 
+    def test_escaped_html_tags_do_not_reach_the_location_filter(self):
+        """The live API returns escaped HTML; tags after "Location:" used to look like a foreign place."""
+        job_raw = dict(
+            SAMPLE_GREENHOUSE_RESPONSE["jobs"][0],
+            title="Software Support Engineer",
+            location={"name": "Home based - Worldwide"},
+            content="&lt;p&gt;&lt;strong&gt;Location:&lt;/strong&gt; This is a remote role, we have teams "
+            "in all time zones.&lt;/p&gt; &lt;p&gt;Very few office-based roles &amp;amp; two meetings a year.&lt;/p&gt;",
+        )
+        parsed = GreenhouseJobScraper(companies=["canonical"])._parse_single_job(
+            job_raw, company_fallback="canonical", remote_only=True
+        )
+        assert parsed is not None
+        assert parsed["workplace_type"] == "remote"
+        assert "<" not in parsed["description"] and "& two meetings" in parsed["description"]
+
     def test_search_jobs_remote_only_filters_out_onsite(self):
         scraper = GreenhouseJobScraper(companies=["canonical"])
         with patch.object(scraper, "_fetch_company_jobs", return_value=SAMPLE_GREENHOUSE_RESPONSE):

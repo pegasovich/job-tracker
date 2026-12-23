@@ -390,20 +390,36 @@ class LinkedInJobScraper:
         loc = location.lower()
         d = description.lower()
 
+        # "Hybrid QA" can mean manual plus automated testing, not a work arrangement.
+        if re.search(r'\bhybrid\s+(?:qa|sdet|test(?:er)?)\b[^.\n]{0,160}\b(?:both\s+manual|manual\s*(?:and|&|\+|/)\s*auto)', d):
+            t = re.sub(r'\bhybrid\s+(?=(?:qa|sdet|test))', '', t)
+            d = re.sub(r'\bhybrid\s+(?=(?:qa|sdet|test))', '', d)
+        # Technology and company wording that contains "hybrid" or "office" but says nothing about this role.
+        d = re.sub(
+            r'\bhybrid[\s-]+(?:ai\b|human\b|(?:multi[\s-]?)?cloud\b|(?:mobile\s+)?apps?\b|mobile\s+app\w*|(?:test\s+)?(?:automation\s+)?frameworks?\b)'
+            r'|\b(?:very\s+)?few\s+office[\s-]based\s+roles?\b',
+            ' ',
+            d,
+        )
+
         # 0. Check against explicit blocked location first
         if self.is_location_blocked(location):
             return "onsite"  # Blocked region -> unusable for candidate in Ireland
 
         # 1. Domestic & Regional Remote Restrictions (must be checked early!)
         # E.g. "for Latam", "US only", "only within Germany", "must reside in Poland", "residents of UK only"
+        # The guard skips Ireland, Europe/EU/EEA/EMEA and lists such as "the UK or Ireland".
+        guard = getattr(config, "ELIGIBLE_PLACE_GUARD", "") if config else ""
+        guard = guard or r'(?!ireland|europe|eu\b|the\s+eu\b)'
+        place = r'(?:the\s+)?[a-z]{2,}(?:\s+[a-z]+)?\b'
         domestic_restrictions = [
             r'nur\s+innerhalb\s+(?!irland|europa|eu\b)',
-            r'only\s+(?:available\s+)?(?:within|in)\s+(?!ireland|europe|eu\b|the\s+eu\b)(?:the\s+)?[a-z]{2,}(?:\s+[a-z]+)?\b',
-            r'must\s+(?:already\s+|currently\s+)?(?:be\s+)?(?:living|live|residing|reside|located|based|resident)\s+in\s+(?!ireland|europe\b|eu\b|the\s+eu\b)(?:the\s+)?[a-z]{2,}(?:\s+[a-z]+)?\b',
-            r'residents?\s+of\s+(?!ireland|europe|eu\b|the\s+eu\b)(?:the\s+)?[a-z]{2,}(?:\s+[a-z]+)?\s+only\b',
-            r'tax\s+residen(?:cy|t)\s+in\s+(?!ireland|europe|eu\b)(?:the\s+)?[a-z]{2,}(?:\s+[a-z]+)?\b',
-            r'remote\s+(?:work\s+)?is\s+only\s+(?:possible|permitted|allowed)\s+(?:within|in)',
-            r'remote\s+(?:within|from)\s+(?!ireland|europe|eu\b)(?:the\s+)?[a-z]{2,}(?:\s+[a-z]+)?\b',
+            r'(?<!not\s)\bonly\s+(?:available\s+)?(?:within|in)\s+' + guard + place,
+            r'must\s+(?:already\s+|currently\s+)?(?:be\s+)?(?:living|live|residing|reside|located|based|resident)\s+in\s+' + guard + place,
+            r'residents?\s+of\s+' + guard + r'(?:the\s+)?[a-z]{2,}(?:\s+[a-z]+)?\s+only\b',
+            r'tax\s+residen(?:cy|t)\s+in\s+' + guard + place,
+            r'remote\s+(?:work\s+)?is\s+only\s+(?:possible|permitted|allowed)\s+(?:within|in)\s+' + guard,
+            r'remote\s+(?:within|from)\s+(?!anywhere\b|any\s|home\b|day\s+(?:one|1)\b|the\s+(?:start|beginning)\b)' + guard + place,
         ]
         config_patterns = getattr(config, "LINKEDIN_DESCRIPTION_STOP_PATTERNS", []) if config else []
         for pattern in domestic_restrictions + config_patterns:
@@ -548,10 +564,13 @@ class LinkedInJobScraper:
         # 7. Decision logic considering location and candidate in Ireland
         loc_clean = re.sub(r'\(?\s*(?:remote|home[\s-]+based)\s*\)?', '', loc, flags=re.IGNORECASE).strip(' ,-')
         loc_clean_no_ni = loc_clean.replace("northern ireland", "").strip(' ,-')
-        is_generic_remote = loc_clean in [
+        generic_scopes = {
             "", "remote", "worldwide", "anywhere", "global",
             "europe", "european union", "eu", "emea", "europe, middle east and africa",
-        ]
+            "european economic area", "eea", "eu/eea",
+        }
+        # "Home based - Americas; Home based - EMEA" is open to EMEA even though it also lists the Americas.
+        is_generic_remote = any(part.strip(" ,-") in generic_scopes for part in loc_clean.split(";"))
         is_ireland_generic = (loc_clean == "ireland")
         is_irish_city = bool("ireland" in loc_clean_no_ni and loc_clean_no_ni != "ireland")
 
