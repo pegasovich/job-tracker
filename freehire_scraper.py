@@ -159,7 +159,8 @@ class FreeHireScraper:
             slug = str(item.get("public_slug") or "").strip()
             location = str(item.get("location") or "").strip()
             if not location:
-                location = "Remote (Ireland)"
+                # The API's country list is a broad guess, so do not present it as a confirmed Ireland scope.
+                location = "Remote (страна не указана)"
 
             job: Dict[str, Any] = {
                 "id": f"freehire_{slug}",

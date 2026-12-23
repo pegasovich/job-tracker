@@ -810,6 +810,11 @@ class TestDescriptionStopPatterns:
             "We are looking for a Senior QA Engineer for full-time remote work. We build products. "
             "Our team includes people living in different countries.",
             "We are looking for a QA Engineer. Our headquarters is located in the San Francisco Bay Area.",
+            "The offer is available from: Europe, European Union, EMEA This is a remote position",
+            "The offer is available from: Europe, European Union, EMEA, Ireland We are hiring",
+            "The offer is available from: Europe, European Union, EMEA, Germany, Ireland We are hiring",
+            "The offer is available from: European Union, United Kingdom We are hiring",
+            "The offer is available from: Europe, EMEA, Latin America We are hiring",
         ],
     )
     def test_eligible_places_and_company_facts_are_not_foreign_restrictions(self, linkedin_scraper, text):
@@ -828,6 +833,8 @@ class TestDescriptionStopPatterns:
             "The position is open to candidates currently based in Poland",
             "We are looking for a Senior Application Tester – Selenium & Katalon based in Switzerland.",
             "We are looking for a Middle Test Engineer in Ukraine.",
+            "This a Full Remote job, the offer is available from: Europe, European Union, EMEA, Germany Companion Group is",
+            "The offer is available from: Europe, EMEA, United Kingdom We are hiring",
             "Full-time, full remote from Ukraine or Poland, Central European working hours.",
             "Location: This is a remote role in Germany.",
             "Location : This job is open to candidates in select countries in a fully remote setup. "

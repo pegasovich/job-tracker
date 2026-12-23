@@ -3,6 +3,7 @@
 from unittest.mock import patch
 
 from freehire_scraper import FreeHireScraper, is_freehire_eligible
+from linkedin_scraper import LinkedInJobScraper
 from telegram_notifier import _resolve_source_presentation
 
 
@@ -61,6 +62,12 @@ def test_is_freehire_eligible_filters_invalid_records():
     assert is_freehire_eligible(_sample_item(title="Backend Software Engineer")) is False
     assert is_freehire_eligible(_sample_item(url="javascript:alert(1)", apply_url="")) is False
     assert is_freehire_eligible(_sample_item(public_slug="")) is False
+
+
+def test_missing_location_is_not_presented_as_ireland():
+    job = FreeHireScraper.parse_items([_sample_item(location="")])[0]
+    assert job["location"] == "Remote (страна не указана)"
+    assert LinkedInJobScraper.is_location_blocked(job["location"]) is False
 
 
 def test_parse_items_falls_back_to_apply_url_and_cleans_html():

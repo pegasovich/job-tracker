@@ -11,6 +11,7 @@ Notable project changes are recorded here.
 
 ### Fixed
 
+- Stop labelling FreeHire jobs without a location as `Remote (Ireland)`; the card now says the country is not specified (`freehire_scraper.py`). Reject the Jobgether template "available from: Europe, European Union, EMEA, <one European country>" unless that country is Ireland (`config.py`).
 - Recognize Ukrainian remote wording such as "віддалена робота" on Djinni (`djinni_scraper.py`), and software QC titles such as "Lead Automation QC" or "QC Engineer" (`config.py`). Negated, partial or hybrid wording and lab, "QC Analyst" or Quebec "QC" titles stay rejected.
 - Stop rejecting suitable roles because of misread text (`config.py`, `linkedin_scraper.py`, `greenhouse_scraper.py`, `tests/test_filters.py`, `tests/test_greenhouse.py`):
   - "based in the European Union / EEA / EMEA / Cork, Ireland / the UK or Ireland" and country lists that include Ireland are no longer foreign-country restrictions.

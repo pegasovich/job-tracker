@@ -188,6 +188,13 @@ US_WORKING_HOURS_PATTERNS = [
 
 # Stop-phrases in description indicating regional restriction incompatible with Europe/Ireland
 LINKEDIN_DESCRIPTION_STOP_PATTERNS = [
+    # "available from: Europe, European Union, EMEA, Germany" (Jobgether template): several region labels in a row are
+    # derived from the one European country that follows. "European Union, United Kingdom" or "Europe, Latin America"
+    # and lists that go on to a second place are real scopes and pass.
+    r'\bavailable\s+from\s*:\s*(?:(?:europe|european\s+union|eu|eea|emea)\s*,\s*){2,}'
+    r'(?!usa|united\s+states|canada|mexico|brazil|argentina|colombia|chile|peru|latam|latin|north\s+america|south\s+america'
+    r'|india|pakistan|philippines|vietnam|indonesia|malaysia|singapore|china|japan|australia|new\s+zealand|apac)'
+    + FOREIGN_COUNTRY_NAMES + r'\b(?!\s*(?:,|/|&|\bor\b|\band\b)\s*(?:the\s+)?(?:' + FOREIGN_COUNTRY_NAMES + '|' + _WIDER_SCOPE + r')\b)',
     # Explicit domestic role/candidate location restrictions (e.g. Jobgether country-specific clones, Expleo PT only, etc.)
     # A country-only Locations list is an eligibility restriction, not proof of Europe-wide remote work.
     # "Location: Remote" passes unless a place follows it, and so does a sentence about remote work that names no country.
