@@ -3,6 +3,7 @@ Telegram notification module for LinkedIn Job Tracker.
 Sends formatted alerts via Telegram Bot API.
 """
 
+import urllib.error
 import urllib.request
 import urllib.parse
 import json
@@ -11,6 +12,7 @@ import logging
 from typing import Dict, Any, List, Optional
 
 from scraper_utils import is_safe_http_url
+from telegram_responses import response_keyboard
 
 logger = logging.getLogger(__name__)
 
@@ -60,15 +62,39 @@ def _resolve_source_presentation(source: str) -> tuple[str, str]:
 
 
 class TelegramNotifier:
-    def __init__(self, bot_token: Optional[str], chat_id: Optional[str]):
+    def __init__(self, bot_token: Optional[str], chat_id: Optional[str], answer_buttons: bool = False):
         self.bot_token = bot_token
         self.chat_id = chat_id
+        self.answer_buttons = answer_buttons
 
     @property
     def is_configured(self) -> bool:
         return bool(self.bot_token and self.chat_id)
 
-    def send_message(self, text: str, parse_mode: str = "HTML", disable_preview: bool = False) -> bool:
+    def call_api(self, method: str, payload: Dict[str, Any]) -> Dict[str, Any]:
+        """Call a Bot API method and return its response, or {"ok": False} if Telegram is unreachable."""
+        req = urllib.request.Request(
+            f"https://api.telegram.org/bot{self.bot_token}/{method}",
+            data=json.dumps(payload).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+        )
+        try:
+            try:
+                with urllib.request.urlopen(req, timeout=10) as resp:
+                    return json.loads(resp.read())
+            except urllib.error.HTTPError as error:
+                return json.loads(error.read())
+        except (OSError, ValueError) as exc:
+            logger.warning("Telegram %s failed: %s", method, type(exc).__name__)
+            return {"ok": False}
+
+    def send_message(
+        self,
+        text: str,
+        parse_mode: str = "HTML",
+        disable_preview: bool = False,
+        reply_markup: Optional[Dict[str, Any]] = None,
+    ) -> bool:
         if not self.is_configured:
             logger.warning("Telegram notifier is not configured (missing token or chat_id).")
             return False
@@ -80,6 +106,8 @@ class TelegramNotifier:
             "parse_mode": parse_mode,
             "disable_web_page_preview": disable_preview,
         }
+        if reply_markup:
+            payload["reply_markup"] = reply_markup
         data = json.dumps(payload).encode("utf-8")
         headers = {"Content-Type": "application/json"}
 
@@ -219,4 +247,6 @@ class TelegramNotifier:
             safe_url = html.escape(raw_url, quote=True)
             msg += f'\n🔗 <a href="{safe_url}">{link_text}</a>'
 
+        if self.answer_buttons:
+            return self.send_message(msg, reply_markup=response_keyboard(job["id"]))
         return self.send_message(msg)

@@ -227,6 +227,11 @@ class JobDatabase:
             cursor.execute("SELECT 1 FROM seen_jobs WHERE job_id = ?", (job_id,))
             return cursor.fetchone() is not None
 
+    def get_seen_jobs(self) -> list[Dict[str, Any]]:
+        with self._session() as conn:
+            rows = conn.execute("SELECT job_id, title, company, url FROM seen_jobs").fetchall()
+        return [dict(zip(("id", "title", "company", "url"), row)) for row in rows]
+
     def _delivered_fingerprints_for_check(self, job: Dict[str, Any], description: str = "") -> list[str]:
         keys = [compute_job_fingerprint(job, description)]
         tc_key = compute_title_company_fingerprint(job)

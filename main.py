@@ -78,6 +78,7 @@ from description_archive import JobDescriptionArchive
 from job_scorer import score_job
 from source_monitor import SourceErrorCapture, report_source_problems, source_error
 from telegram_notifier import TelegramNotifier
+from telegram_responses import ResponseStore, collect_responses
 
 log_handlers = [
     logging.FileHandler(Path(__file__).parent / "tracker.log", encoding="utf-8")
@@ -513,7 +514,9 @@ def run_tracker(dry_run: bool = False, test_mode: bool = False):
             archive = JobDescriptionArchive(config.JOB_ARCHIVE_FILE)
         except Exception as exc:
             logger.warning("Не удалось инициализировать локальный архив описаний: %s", exc)
-    notifier = TelegramNotifier(config.TELEGRAM_BOT_TOKEN, config.TELEGRAM_CHAT_ID)
+    notifier = TelegramNotifier(
+        config.TELEGRAM_BOT_TOKEN, config.TELEGRAM_CHAT_ID, answer_buttons=config.ENABLE_ANSWER_BUTTONS
+    )
 
     if not dry_run and not notifier.is_configured:
         logger.warning(
@@ -521,6 +524,14 @@ def run_tracker(dry_run: bool = False, test_mode: bool = False):
         )
         logger.warning("Запуск переведён в режим --dry-run (вывод только в консоль).")
         dry_run = True
+
+    if config.ENABLE_ANSWER_BUTTONS and not dry_run:
+        try:
+            store = ResponseStore(config.JOB_ARCHIVE_FILE, config.TELEGRAM_BOT_TOKEN)
+            answers = collect_responses(notifier, db, store)
+            logger.info("Ответов под карточками получено: %s", answers)
+        except Exception as exc:
+            logger.warning("Не удалось получить ответы под карточками: %s", type(exc).__name__)
 
     total_scanned = 0
     total_already_seen = 0

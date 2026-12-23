@@ -168,6 +168,8 @@ job-tracker/
 ├── CHANGELOG.md               # Notable project updates
 ├── description_archive.py     # Local SQLite archive for delivered job descriptions & Telegram exports
 ├── job_scorer.py              # Rule-based 0-100 match scorer using QA Skills Atlas taxonomy
+├── telegram_responses.py      # Answer buttons under Telegram job cards
+├── applications_to_jira.py    # Jira cards for jobs marked as applied in Telegram
 ├── gmail_jira_sync.py         # Gmail -> Jira application update & PDF evidence sync
 ├── knowledge-base/            # QA Skills Atlas viewer, Jira/Telegram sync & graph builder
 ├── promo-video/               # Remotion 2K/60fps full walkthrough + 96-second highlights video source
@@ -214,6 +216,10 @@ Every `git push` and Pull Request automatically triggers the test pipeline:
 2. Installs runtime and testing dependencies with pip caching.
 3. Runs the Python test suite with coverage (`pytest --cov=. --cov-report=term-missing`) and Chrome extension tests with Node.js.
 4. Enforces the Quality Gate before merging.
+
+### Telegram Answer Buttons
+
+Each job card has buttons for the candidate's decision: «Откликнулся», «Не тот стек», «Не та страна», «Мало платят» and «Другое». No server is needed: the next cloud run (up to 30 minutes later) reads the press and replaces the buttons with a mark such as «✅ Отклик 23 декабря». An application is added to Jira as `Applied / Waiting`, unless the employer's email has already created that card. Reasons are stored encrypted for later analysis and do not change filtering.
 
 ### Gmail → Jira Application Updates
 
