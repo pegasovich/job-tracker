@@ -1366,6 +1366,10 @@ class TestLinkedInRotationAndDetailGuards:
             ("Uzbek Localization QA Engineer", True),
             ("English Localization QA Tester", False),
             ("Software Localization QA Engineer", False),
+            ("UZBEK LOCALIZATION QA ENGINEER", True),
+            ("Knowledge of UAT, usability, and localization testing", False),
+            ("Website Localization Testing experience", False),
+            ("UI localization testing", False),
             ("Senior QA Automation Engineer", False),
         ],
     )

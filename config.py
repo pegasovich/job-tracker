@@ -585,11 +585,12 @@ def has_non_allowed_language_requirement(text: str) -> bool:
     if not text:
         return False
     # Catch non-English localization QA roles even if the language name isn't listed below.
+    # Language names are capitalized, so "usability and localization testing" is a skill, not a language.
     if re.search(
-        r"\b(?!english\b|ukrainian\b|russian\b|software\b|game\b|web\b|mobile\b|product\b|global\b|digital\b)"
-        r"[a-z]+\s+locali[sz]ation\s+(?:qa|qe|tester|testing|engineer|specialist)\b",
+        r"\b(?!(?i:english|ukrainian|russian|software|games?|website|mobile|product|global|digital"
+        r"|content|manual|functional|including|with|senior|junior|lead)\b)"
+        r"[A-Z][A-Za-z]{3,}\s+(?i:locali[sz]ation\s+(?:qa|qe|tester|testing|engineer|specialist))\b",
         text,
-        re.IGNORECASE,
     ):
         return True
     requirement = r"speakers?|speaking|fluent|native|linguistic|language|locali[sz]ation|proficiency|fluency|proficient"

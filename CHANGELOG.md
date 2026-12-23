@@ -11,6 +11,7 @@ Notable project changes are recorded here.
 
 ### Fixed
 
+- Stop the language filter from reading an ordinary word before "localization testing" (for example, "usability, and localization testing") as a required language; roles such as `Uzbek Localization QA` are still rejected (`config.py`, `tests/test_filters.py`).
 - Stop treating a bare `Location: Remote` / `Location: Fully Remote` label in a job description as a foreign-country restriction; labels that name an ineligible country still block the role (`config.py`, `tests/test_filters.py`).
 
 ### Changed

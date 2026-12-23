@@ -13,7 +13,7 @@ This file gives coding agents (Codex, Antigravity, Cursor, Claude Code, Copilot)
   - `Ireland`, pan-European (`Europe`, `EU`, `EMEA`), or `Worldwide` / `Anywhere`.
   - Rejects `UK-only`, `US-only` (including full 50 US state names and case-sensitive 2-letter postal state codes excluding `DE`), `Canada`, `Latam`, `APAC`, and country-locked European roles excluding Ireland (e.g., `"must reside in Germany"`, `"Locations: Poland, Portugal"`, US salary range tables, or a requirement to be a `U.S. Person`) via `is_location_blocked`, `is_description_blocked`, `detect_workplace_type`, and source-specific checks. Description-level U.S. Person requirements override aggregator-wide labels such as `Worldwide`. A bare `Location: Remote` label names no country and must not block a role; `Location: Remote, US` still must.
   - Rejects `onsite` (`ALLOW_ONSITE = False`) and `hybrid` (`ALLOW_HYBRID = False`) **unless** `hybrid` is within commuting distance of Co. Kerry (`HYBRID_ALLOWED_LOCATIONS` in `config.py` / `is_hybrid_nearby` in `main.py`).
-- **Language filter:** English-only (`config.has_non_allowed_language_requirement` and `config.is_polish_domestic_title`).
+- **Language filter:** English-only (`config.has_non_allowed_language_requirement` and `config.is_polish_domestic_title`). Pass text in its original case: unlisted languages before "localization QA/testing" are recognized by their capital letter.
 
 ---
 
