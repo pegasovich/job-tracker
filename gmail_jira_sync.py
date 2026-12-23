@@ -1389,6 +1389,35 @@ def _classify_body_variant(
     return reply_body, linkedin_kind, is_linkedin_msg, djinni_kind, is_djinni_msg, dou_kind, ignored, event
 
 
+def gmail_link(rfc822_message_id: str, thread_id: str) -> str:
+    """Build a link that finds the email in any mailbox holding a copy of it.
+
+    Gmail API thread IDs belong to the mailbox the sync reads, which may not be
+    the one open in the browser. A forwarded copy has its own thread ID, so
+    search by the Message-ID header instead.
+    """
+    header_id = rfc822_message_id.strip().strip("<>").strip()
+    if header_id and not re.search(r"\s", header_id):
+        return "https://mail.google.com/mail/u/0/#search/" + urllib.parse.quote(f"rfc822msgid:{header_id}", safe="")
+    return f"https://mail.google.com/mail/u/0/#all/{thread_id}" if thread_id else ""
+
+
+def message_marker(email: dict[str, Any]) -> str:
+    """Record the message and thread IDs used to match later emails.
+
+    Keep both on one line: the public graph drops any string containing
+    "Gmail message ID:", so the thread ID is removed with it.
+    """
+    thread_id = str(email.get("thread_id") or "")
+    return f"Gmail message ID: {email['id']}" + (f" (thread {thread_id})" if thread_id else "")
+
+
+def mentions_thread(text: str, email: dict[str, Any]) -> bool:
+    """Find the thread ID in a marker line or in an older ``#all/<thread>`` link."""
+    thread_id = str(email.get("thread_id") or "")
+    return bool(thread_id) and re.search(rf"(?<![\w-]){re.escape(thread_id)}(?![\w-])", text) is not None
+
+
 def email_match_data(message: dict[str, Any]) -> dict[str, Any]:
     headers = email_headers(message)
     subject = headers.get("subject", "(no subject)")
@@ -1409,7 +1438,7 @@ def email_match_data(message: dict[str, Any]) -> dict[str, Any]:
         if not html_result[6] and html_result[7] is not None:
             body = html_text
             reply_body, linkedin_kind, is_linkedin_msg, djinni_kind, is_djinni_msg, dou_kind, ignored, event = html_result
-    link = f"https://mail.google.com/mail/u/0/#all/{thread_id}" if thread_id else ""
+    link = gmail_link(headers.get("message-id", ""), thread_id)
     # Djinni subjects like "Повідомлення від Viktoria, Dream Play" encode
     # the company after the last comma.  Extract before generic find_company
     # so the company name is authoritative even without Jira matches.
@@ -1547,7 +1576,6 @@ def _is_rejected_issue(issue: dict[str, Any]) -> bool:
 
 def select_issue(email: dict[str, Any], issues: list[dict[str, Any]]) -> dict[str, Any] | None:
     message_id = email["id"]
-    gmail_url = email["gmail_url"]
     is_linkedin_message = bool(email.get("is_linkedin_message"))
     exact = [
         issue
@@ -1574,8 +1602,7 @@ def select_issue(email: dict[str, Any], issues: list[dict[str, Any]]) -> dict[st
     thread_matches = [
         issue
         for issue in issues
-        if gmail_url
-        and gmail_url in issue_text(issue)
+        if mentions_thread(issue_text(issue), email)
         and summary_matches_company(str(issue.get("fields", {}).get("summary", "")), company)
     ]
     if len(thread_matches) == 1:
@@ -1750,7 +1777,7 @@ def build_pdf(email: dict[str, Any], event: EmailEvent) -> bytes:
 
 
 def add_comment(base: str, auth: dict[str, str], issue_key: str, email: dict[str, Any], event: EmailEvent, status_changed: bool) -> dict[str, Any]:
-    marker = f"Gmail message ID: {email['id']}"
+    marker = message_marker(email)
     rows = [
         [text_node(f"Email update: {event.event_name}")],
         [text_node(f"Received: {email['date'].strftime('%d %b %Y %H:%M UTC')}")],
@@ -1833,7 +1860,7 @@ def create_issue(
         f"Role: {email['role'] or 'Not stated in the employer email; not inferred.'}",
         f"Email event: {event.event_name}",
         f"Received: {email['date'].strftime('%Y-%m-%d %H:%M UTC')}",
-        f"Gmail message ID: {email['id']}",
+        message_marker(email),
     ]
     if is_linkedin_msg and recruiter:
         description_lines.insert(2, f"LinkedIn contact: {recruiter}")
@@ -1872,7 +1899,7 @@ def issue_has_message(issue: dict[str, Any], comments: list[dict[str, Any]], ema
         comment_text = adf_to_text(comment.get("body", {}))
         if message_id and message_id in comment_text:
             return True
-        if "gmail message id:" not in comment_text.casefold() and email["gmail_url"] and email["gmail_url"] in comment_text:
+        if "gmail message id:" not in comment_text.casefold() and mentions_thread(comment_text, email):
             same_subject = bool(norm_subject) and norm_subject in normalize(comment_text)
             date_tokens = (email["date"].strftime("%Y-%m-%d"), email["date"].strftime("%d %b %Y"))
             same_date = any(token in comment_text for token in date_tokens)

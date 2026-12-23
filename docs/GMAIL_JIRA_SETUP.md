@@ -23,7 +23,7 @@ Direct Telegram bot chats outside email notifications remain manual. Continue mo
 
 The workflow writes Jira `Task` issues to project `JA`. It does not create the Jira project, board, workflow, or board columns. The Jira board displays whatever columns are mapped to the project's statuses in Jira settings.
 
-For application emails that match an existing employer and role safely, the workflow adds a comment with the event, date, status rationale, and direct Gmail thread link, then attaches a PDF export of the email. When the message clearly indicates a new stage, the issue status can move to `Applied / Waiting`, `Screening`, `Interview`, `Assessment`, `Offer`, or `Rejected`. Known statuses do not move backward; `Rejected` can replace any earlier stage. `Interview` and `Assessment` are treated as the same progression rank.
+For application emails that match an existing employer and role safely, the workflow adds a comment with the event, date, status rationale, and a Gmail link that finds the email by its `Message-ID` header, then attaches a PDF export of the email. When the message clearly indicates a new stage, the issue status can move to `Applied / Waiting`, `Screening`, `Interview`, `Assessment`, `Offer`, or `Rejected`. Known statuses do not move backward; `Rejected` can replace any earlier stage. `Interview` and `Assessment` are treated as the same progression rank.
 
 Messages that become new issues use Jira issue type `Task`. Summaries include the employer and role when known; descriptions include the email event, received date, and evidence link. The sync uses these labels to distinguish review paths:
 

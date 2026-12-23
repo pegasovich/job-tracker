@@ -327,6 +327,7 @@ def test_select_issue_uses_word_boundaries_and_does_not_guess_on_role_tie():
 def test_issue_has_message_distinguishes_multiple_emails_in_same_thread_same_day():
     email_2 = {
         "id": "msg-2",
+        "thread_id": "thread-1",
         "subject": "Re: QA Engineer at Acme",
         "date": datetime(2026, 11, 28, 14, 0, tzinfo=timezone.utc),
         "gmail_url": "https://mail.google.com/mail/u/0/#all/thread-1",
@@ -350,6 +351,52 @@ def test_issue_has_message_distinguishes_multiple_emails_in_same_thread_same_day
     assert not sync.issue_has_message({}, recorded_msg_1, email_2)
     assert sync.issue_has_message({}, legacy_comment, email_2)
     assert sync.issue_has_message({}, recorded_msg_1, {**email_2, "id": "msg-1"})
+
+
+def test_gmail_link_searches_by_message_id_header():
+    assert sync.gmail_link("<a+b/c=@mail.example.com>", "t1") == (
+        "https://mail.google.com/mail/u/0/#search/rfc822msgid%3Aa%2Bb%2Fc%3D%40mail.example.com"
+    )
+    assert sync.gmail_link("", "t1") == "https://mail.google.com/mail/u/0/#all/t1"
+    assert sync.gmail_link("", "") == ""
+
+
+def test_thread_matching_works_for_old_links_and_new_markers():
+    def raw(message_id: str) -> dict:
+        return {
+            "id": message_id,
+            "threadId": "thr-77",
+            "labelIds": ["INBOX"],
+            "payload": {
+                "headers": [
+                    {"name": "Subject", "value": "Your application"},
+                    {"name": "From", "value": "Acme <jobs@acme.com>"},
+                    {"name": "Message-ID", "value": f"<{message_id}@acme.com>"},
+                ],
+                "mimeType": "text/plain",
+                "body": {"data": _b64("Thank you for applying to Acme.")},
+            },
+        }
+
+    def card(key: str, *line: dict) -> dict:
+        return {
+            "key": key,
+            "fields": {"summary": f"Acme — Role {key}", "description": sync.make_adf([list(line)]), "comment": {"comments": []}},
+        }
+
+    first = sync.email_match_data(raw("msg-a"))
+    reply = {**sync.email_match_data(raw("msg-b")), "company": "Acme", "role": ""}
+    assert "rfc822msgid" in first["gmail_url"]
+
+    unrelated = card("JA-2", sync.text_node("Gmail message ID: other (thread thr-770)"))
+    old_card = card("JA-1", sync.text_node("Open email in Gmail", "https://mail.google.com/mail/u/0/#all/thr-77"))
+    new_card = card("JA-3", sync.text_node(sync.message_marker(first)))
+
+    assert sync.select_issue(reply, [unrelated, old_card])["key"] == "JA-1"
+    assert sync.select_issue(reply, [unrelated, new_card])["key"] == "JA-3"
+    comment = [{"body": sync.make_adf([[sync.text_node(sync.message_marker(first))]])}]
+    assert sync.issue_has_message({}, comment, first)
+    assert not sync.issue_has_message({}, comment, reply)
 
 
 def test_can_transition_status_prevents_backward_downgrade():
