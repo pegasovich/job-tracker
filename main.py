@@ -328,8 +328,18 @@ def process_remote_feed_jobs(source_name: str, jobs: List[Dict], db: JobDatabase
 
 
 def build_linkedin_rotation_queries(locations: List[str], keywords: List[str]) -> List[tuple[str, str]]:
-    """Interleave regions across keyword groups so every region is polled evenly."""
-    return [(loc, kw) for kw in keywords for loc in locations]
+    """Repeat the region order once per keyword group, moving each region to its next group on every visit.
+
+    A region may appear several times in *locations* to be searched more often; it still
+    covers every keyword group within one full rotation.
+    """
+    queries: List[tuple[str, str]] = []
+    visits: Dict[str, int] = {}
+    for loc in locations * len(keywords):
+        visit = visits.get(loc, 0)
+        queries.append((loc, keywords[visit % len(keywords)]))
+        visits[loc] = visit + 1
+    return queries
 
 
 def process_linkedin_jobs(
@@ -908,7 +918,8 @@ def run_tracker(dry_run: bool = False, test_mode: bool = False):
         collect_and_process(label, jobs, allow_nearby_hybrid=True)
 
     # --- One LinkedIn query per scheduled run; rotate across keyword groups and regions ---
-    linkedin_queries = build_linkedin_rotation_queries(locations, keywords)
+    linkedin_schedule = getattr(config, "LINKEDIN_REGION_SCHEDULE", locations) if not test_mode else locations
+    linkedin_queries = build_linkedin_rotation_queries(linkedin_schedule, keywords)
     if linkedin_queries:
         if test_mode:
             query_index = 0

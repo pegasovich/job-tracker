@@ -776,14 +776,23 @@ class TestLinkedInRotationAndDetailGuards:
             ("Worldwide", "kw2"),
         ]
 
-    def test_configured_linkedin_rotation_is_compact_six_slots(self):
+    def test_configured_linkedin_rotation_favours_ireland_and_europe(self):
+        from collections import Counter
+
         from main import build_linkedin_rotation_queries
 
         queries = build_linkedin_rotation_queries(
-            config.TARGET_LOCATIONS,
+            config.LINKEDIN_REGION_SCHEDULE,
             config.SEARCH_KEYWORDS,
         )
-        assert len(queries) == 6
+        assert len(queries) == 12
+        for half in (queries[:6], queries[6:]):
+            assert Counter(loc for loc, _ in half) == {"Ireland": 3, "Europe": 2, "Worldwide": 1}
+        assert set(config.LINKEDIN_REGION_SCHEDULE) == set(config.TARGET_LOCATIONS)
+        # Every region still searches both keyword groups equally often.
+        per_query = Counter(queries)
+        for region, count in (("Ireland", 3), ("Europe", 2), ("Worldwide", 1)):
+            assert [per_query[(region, kw)] for kw in config.SEARCH_KEYWORDS] == [count, count]
         assert config.LINKEDIN_TIME_FILTER == "r86400"
         assert config.LINKEDIN_SEARCH_LIMIT == 20
         assert config.LINKEDIN_MAX_PAGES == 2

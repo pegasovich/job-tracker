@@ -54,7 +54,7 @@ This file gives coding agents (Codex, Antigravity, Cursor, Claude Code, Copilot)
 2. **LinkedIn Cloud Rotation & `429` Protection (`config.py`, `main.py`, `database.py`):**
    - GitHub Actions `ubuntu-latest` IPs are heavily rate-limited by LinkedIn Guest API.
    - `SEARCH_KEYWORDS` has **2 compact boolean groups** (<= 4 phrases each) across **3 regions** (`TARGET_LOCATIONS = ["Ireland", "Europe", "Worldwide"]`).
-   - `build_linkedin_rotation_queries()` interleaves regions across keyword groups (`[(loc, kw) for kw in keywords for loc in locations]`) -> **6 slots total** (~3-hour full cycle at 30-min Actions schedule; each region polled every ~1 hour).
+   - `build_linkedin_rotation_queries()` walks `LINKEDIN_REGION_SCHEDULE` (Ireland 3, Europe 2, Worldwide 1 of every 6 runs) once per keyword group and moves each region to its next group on every visit -> **12 slots total** (~6-hour full cycle at 30-min Actions schedule; Ireland polled every ~1 hour). Still one main search per run: change the order, not the request count. `--test` uses `TARGET_LOCATIONS[0]`.
    - Each scheduled run fetches up to **2 search pages** (`LINKEDIN_MAX_PAGES=2`, `LINKEDIN_SEARCH_LIMIT=20`, `LINKEDIN_TIME_FILTER="r86400"` — 24h window so fresh postings are not crowded out by week-old cards; `1` page / `1` card in `--test`) advancing `rotation_state` in `jobs_seen.db`.
    - Local filters (`db.is_seen`, `is_qa_title`, `is_location_blocked`) execute **before** `get_job_description()`.
    - Detail HTTP requests are capped (`LINKEDIN_MAX_DETAIL_FETCHES=8`, `1` in `--test`) and **halt immediately** (`detail_rate_limited = True`) on any exhausted `429`, leaving remaining candidates unseen rather than hammering LinkedIn.

@@ -25,6 +25,8 @@ TARGET_LOCATIONS = [
     "Europe",
     "Worldwide",
 ]
+# Region order for the single LinkedIn search made per run: Ireland 3, Europe 2, Worldwide 1 of every 6 runs
+LINKEDIN_REGION_SCHEDULE = ["Ireland", "Europe", "Ireland", "Worldwide", "Ireland", "Europe"]
 REMOTE_ONLY = True  # LinkedIn filter f_WT=2
 
 # LinkedIn Search Time & Sort Settings
@@ -62,7 +64,7 @@ HYBRID_ALLOWED_LOCATIONS = [
 ]
 
 # Dedicated hourly LinkedIn pass for Co. Kerry hybrid roles (f_WT=3,2).
-# Runs after the main 6-slot remote rotation and skips if the main pass hit 429.
+# Runs after the main remote rotation and skips if the main pass hit 429.
 ENABLE_LINKEDIN_KERRY_HYBRID = True
 LINKEDIN_KERRY_LOCATION = "County Kerry, Ireland"
 LINKEDIN_KERRY_KEYWORDS = [
@@ -273,8 +275,8 @@ NON_SOFTWARE_HEALTHCARE_ROLE_PATTERNS = [
 
 # Target keywords to monitor for QA/SDET (Manual & Automation)
 # Two compact boolean groups cover all SDET/Automation and QA/Tester roles (including
-# contracts, which are a subset of these broad queries), shrinking the 3-region
-# rotation to 6 slots (~3 hours at 30-min intervals, ~1 hour per region).
+# contracts, which are a subset of these broad queries). With LINKEDIN_REGION_SCHEDULE they
+# form a 12-slot rotation (~6 hours at 30-min intervals).
 SEARCH_KEYWORDS = [
     '("SDET" OR "QA Automation" OR "Automation QA" OR "Test Automation")',
     '("QA Engineer" OR "Manual QA" OR "QA Tester" OR "Software Tester")',
