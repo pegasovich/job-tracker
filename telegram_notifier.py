@@ -8,11 +8,14 @@ import urllib.parse
 import json
 import html
 import logging
-from typing import Dict, Any, Optional
+from typing import Dict, Any, List, Optional
 
 from scraper_utils import is_safe_http_url
 
 logger = logging.getLogger(__name__)
+
+# Telegram rejects messages over 4096 characters.
+TELEGRAM_MESSAGE_LIMIT = 4000
 
 
 _SOURCE_PRESENTATIONS = (
@@ -65,7 +68,7 @@ class TelegramNotifier:
     def is_configured(self) -> bool:
         return bool(self.bot_token and self.chat_id)
 
-    def send_message(self, text: str, parse_mode: str = "HTML") -> bool:
+    def send_message(self, text: str, parse_mode: str = "HTML", disable_preview: bool = False) -> bool:
         if not self.is_configured:
             logger.warning("Telegram notifier is not configured (missing token or chat_id).")
             return False
@@ -75,7 +78,7 @@ class TelegramNotifier:
             "chat_id": self.chat_id,
             "text": text,
             "parse_mode": parse_mode,
-            "disable_web_page_preview": False,
+            "disable_web_page_preview": disable_preview,
         }
         data = json.dumps(payload).encode("utf-8")
         headers = {"Content-Type": "application/json"}
@@ -89,6 +92,34 @@ class TelegramNotifier:
         except Exception as e:
             logger.error(f"Failed to send Telegram message: {e}")
         return False
+
+    def send_skip_digest(self, jobs: List[Dict[str, Any]]) -> List[str]:
+        """Send low-match jobs as compact lists. Returns the IDs that were delivered."""
+        header = f"⚪ <b>Слабые совпадения за день: {len(jobs)}</b>\n"
+        batches: List[tuple[str, List[str]]] = []
+        text, ids = header, []
+        for job in jobs:
+            title = html.escape(str(job.get("title") or "Untitled")[:150])
+            company = html.escape(str(job.get("company") or "Unknown Company")[:80])
+            url = str(job.get("url") or "").strip()
+            if is_safe_http_url(url):
+                title = f'<a href="{html.escape(url, quote=True)}">{title}</a>'
+            score = f"{job['score']}/100 · " if job.get("score") is not None else ""
+            line = f"\n• {score}{title} — {company}"
+            if ids and len(text) + len(line) > TELEGRAM_MESSAGE_LIMIT:
+                batches.append((text, ids))
+                text, ids = header, []
+            text += line
+            ids.append(job["id"])
+        if ids:
+            batches.append((text, ids))
+
+        delivered: List[str] = []
+        for text, ids in batches:
+            if not self.send_message(text, disable_preview=True):
+                break
+            delivered += ids
+        return delivered
 
     def send_job_alert(self, job: Dict[str, Any], snippet: str = "", workplace_type: str = "remote") -> bool:
         """Formats and sends a single job alert."""

@@ -3,6 +3,7 @@ Main Runner for LinkedIn Remote QA/SDET Job Tracker (Ireland).
 """
 
 import argparse
+import datetime
 import sys
 import io
 import time
@@ -75,6 +76,7 @@ from smartrecruiters_scraper import SmartRecruitersJobScraper
 from database import JobDatabase
 from description_archive import JobDescriptionArchive
 from job_scorer import score_job
+from source_monitor import SourceErrorCapture, report_source_problems, source_error
 from telegram_notifier import TelegramNotifier
 
 log_handlers = [
@@ -101,6 +103,26 @@ def is_hybrid_nearby(job_location: str) -> bool:
         if pattern in loc_lower:
             return True
     return False
+
+
+_source_errors = SourceErrorCapture()
+
+
+def send_due_skip_digest(
+    db: JobDatabase, notifier: TelegramNotifier, now: Optional[datetime.datetime] = None
+) -> int:
+    """Send the daily list of low-match jobs once the configured hour has passed."""
+    now = now or datetime.datetime.now(datetime.timezone.utc)
+    if now.hour < getattr(config, "SKIP_DIGEST_HOUR_UTC", 18):
+        return 0
+    if db.last_skip_digest_at()[:10] == now.date().isoformat():
+        return 0
+    pending = db.get_pending_skip_jobs()
+    if not pending:
+        return 0
+    delivered = notifier.send_skip_digest(pending)
+    db.mark_skip_jobs_sent(delivered)
+    return len(delivered)
 
 
 def log_and_track_batch(source_name: str, jobs: List[Dict], db: JobDatabase) -> tuple[int, int]:
@@ -185,6 +207,14 @@ def _deliver_job_alert(
         if snippet:
             print(f"Фрагмент описания: {snippet[:200]}...")
         print("=" * 60 + "\n")
+        db.add_job(job)
+        db.mark_delivered(job, desc_for_fingerprint)
+        _archive_delivered()
+        return True
+
+    if getattr(config, "ENABLE_SKIP_DIGEST", True) and alert_job.get("match_verdict") == "Skip":
+        db.queue_skip_job(job, alert_job.get("match_score"))
+        logger.info("⚪ Отложено в ежедневную сводку: %s", job["id"])
         db.add_job(job)
         db.mark_delivered(job, desc_for_fingerprint)
         _archive_delivered()
@@ -487,10 +517,14 @@ def run_tracker(dry_run: bool = False, test_mode: bool = False):
     total_filtered = 0
     total_new = 0
     source_stats: List[tuple[str, int, int, int, int]] = []
+    source_failures: Dict[str, str] = {}
+    logging.getLogger().addHandler(_source_errors)
+    _source_errors.drain()
     keywords = config.SEARCH_KEYWORDS if not test_mode else [config.SEARCH_KEYWORDS[0]]
 
-    def collect_and_process(source_name: str, jobs: List[Dict], **process_kwargs):
+    def collect_and_process(source_name: str, jobs: List[Dict], min_failures: int = 1, **process_kwargs):
         nonlocal total_scanned, total_already_seen, total_new, total_filtered
+        source_failures[source_name] = source_error(len(jobs), _source_errors.drain(), min_failures)
         seen_cnt, _ = log_and_track_batch(source_name, jobs, db)
         total_scanned += len(jobs)
         total_already_seen += seen_cnt
@@ -620,7 +654,7 @@ def run_tracker(dry_run: bool = False, test_mode: bool = False):
         logger.info(f"🌱 Поиск в Greenhouse ATS (Компаний: {len(target_comps)}, Remote={gh_remote})...")
         greenhouse = GreenhouseJobScraper(companies=target_comps)
         gh_jobs = greenhouse.search_jobs(remote_only=gh_remote, limit_per_company=gh_limit)
-        collect_and_process("Greenhouse", gh_jobs)
+        collect_and_process("Greenhouse", gh_jobs, min_failures=len(target_comps))
 
     # --- Lever (Direct Company ATS) ---
     if getattr(config, "ENABLE_LEVER", True):
@@ -631,7 +665,7 @@ def run_tracker(dry_run: bool = False, test_mode: bool = False):
         logger.info(f"⚡ Поиск в Lever ATS (Компаний: {len(target_lever_comps)}, Remote={lever_remote})...")
         lever = LeverJobScraper(companies=target_lever_comps)
         lever_jobs = lever.search_jobs(remote_only=lever_remote, limit_per_company=lever_limit)
-        collect_and_process("Lever", lever_jobs)
+        collect_and_process("Lever", lever_jobs, min_failures=len(target_lever_comps))
 
     # --- Ashby (Direct Company ATS) ---
     if getattr(config, "ENABLE_ASHBY", True):
@@ -642,7 +676,7 @@ def run_tracker(dry_run: bool = False, test_mode: bool = False):
         logger.info(f"🪐 Поиск в Ashby ATS (Компаний: {len(target_ashby_comps)}, Remote={ashby_remote})...")
         ashby = AshbyJobScraper(companies=target_ashby_comps)
         ashby_jobs = ashby.search_jobs(remote_only=ashby_remote, limit_per_company=ashby_limit)
-        collect_and_process("Ashby", ashby_jobs)
+        collect_and_process("Ashby", ashby_jobs, min_failures=len(target_ashby_comps))
 
     # --- Workable (Direct Company ATS) ---
     if getattr(config, "ENABLE_WORKABLE", True):
@@ -653,7 +687,7 @@ def run_tracker(dry_run: bool = False, test_mode: bool = False):
         logger.info(f"🧩 Поиск в Workable ATS (Компаний: {len(target_workable_comps)}, Remote={workable_remote})...")
         workable = WorkableJobScraper(companies=target_workable_comps)
         workable_jobs = workable.search_jobs(remote_only=workable_remote, limit_per_company=workable_limit)
-        collect_and_process("Workable", workable_jobs)
+        collect_and_process("Workable", workable_jobs, min_failures=len(target_workable_comps))
 
     # --- SmartRecruiters (Direct Company ATS, hourly polled) ---
     if getattr(config, "ENABLE_SMARTRECRUITERS", True):
@@ -669,7 +703,9 @@ def run_tracker(dry_run: bool = False, test_mode: bool = False):
             logger.info(f"🏢 Поиск в SmartRecruiters ATS (Компаний: {len(target_sr_comps)}, Remote={sr_remote})...")
             sr = SmartRecruitersJobScraper(companies=target_sr_comps)
             sr_jobs = sr.search_jobs(queries=sr_queries, remote_only=sr_remote, limit_per_company=sr_limit)
-            collect_and_process("SmartRecruiters", sr_jobs)
+            collect_and_process(
+                "SmartRecruiters", sr_jobs, min_failures=len(target_sr_comps) * len(sr_queries)
+            )
         else:
             logger.info("[SmartRecruiters] Пропуск опроса: источник опрашивался менее часа назад.")
 
@@ -908,7 +944,12 @@ def run_tracker(dry_run: bool = False, test_mode: bool = False):
             max_pages = getattr(config, "LINKEDIN_MAX_PAGES", 2) if not test_mode else 1
             max_detail_fetches = getattr(config, "LINKEDIN_MAX_DETAIL_FETCHES", 8) if not test_mode else 1
             logger.info(f"🔍 Поиск в регионе '{loc}' по слову: '{kw}'...")
+            _source_errors.drain()
             jobs = scraper.search_jobs(keyword=kw, limit=search_limit, max_pages=max_pages)
+            linkedin_errors = _source_errors.drain()
+            if scraper.last_hit_rate_limit:
+                linkedin_errors.append("LinkedIn 429: rate limited")
+            source_failures[f"LinkedIn ({loc})"] = source_error(len(jobs), linkedin_errors)
             seen_cnt, _ = log_and_track_batch(f"{loc} / {kw}", jobs, db)
             total_scanned += len(jobs)
             total_already_seen += seen_cnt
@@ -955,7 +996,12 @@ def run_tracker(dry_run: bool = False, test_mode: bool = False):
                 kerry_detail_cap = getattr(config, "LINKEDIN_KERRY_MAX_DETAIL_FETCHES", 5)
                 for kerry_kw in getattr(config, "LINKEDIN_KERRY_KEYWORDS", []):
                     logger.info(f"🚗 Поиск гибридных/удалённых ролей в '{kerry_loc}' по запросу: '{kerry_kw}'...")
+                    _source_errors.drain()
                     kerry_jobs = kerry_scraper.search_jobs(keyword=kerry_kw, limit=kerry_limit, max_pages=kerry_pages)
+                    kerry_errors = _source_errors.drain()
+                    if kerry_scraper.last_hit_rate_limit:
+                        kerry_errors.append("LinkedIn 429: rate limited")
+                    source_failures["LinkedIn (Kerry Hybrid)"] = source_error(len(kerry_jobs), kerry_errors)
                     seen_cnt, _ = log_and_track_batch(f"Kerry / {kerry_kw}", kerry_jobs, db)
                     total_scanned += len(kerry_jobs)
                     total_already_seen += seen_cnt
@@ -983,7 +1029,7 @@ def run_tracker(dry_run: bool = False, test_mode: bool = False):
     logger.info(f"   • Всего карточек просканировано: {total_scanned}")
     logger.info(f"   • Ранее уже были в базе (пропущены без повторного спама): {total_already_seen}")
     logger.info(f"   • Отклонено фильтрами (не QA / Onsite / гео-ограничения): {total_filtered}")
-    logger.info(f"   • Новых вакансий отправлено в Telegram: {total_new}")
+    logger.info(f"   • Новых вакансий отправлено в Telegram или отложено в сводку: {total_new}")
     logger.info(f"   • Всего записей в базе данных jobs_seen.db: {db.count_seen()}")
     active_stats = [
         f"{name}: scan={sc}, seen={se}, filt={fi}, sent={ne}"
@@ -998,9 +1044,24 @@ def run_tracker(dry_run: bool = False, test_mode: bool = False):
     if not test_mode:
         for name, sc, _se, _fi, _ne in source_stats:
             try:
-                db.record_source_health(name, sc)
+                db.record_source_health(name, sc, error=source_failures.get(name, ""))
             except Exception as exc:
                 logger.warning("Не удалось записать health-статус источника %s: %s", name, exc)
+        if not dry_run:
+            try:
+                if getattr(config, "ENABLE_SOURCE_ALERTS", True):
+                    report_source_problems(
+                        db,
+                        notifier,
+                        [name for name, *_ in source_stats],
+                        error_runs=getattr(config, "SOURCE_ALERT_ERROR_RUNS", 3),
+                        silent_days=getattr(config, "SOURCE_ALERT_SILENT_DAYS", 7),
+                    )
+                digest_count = send_due_skip_digest(db, notifier)
+                if digest_count:
+                    logger.info("⚪ Отправлена сводка слабых совпадений: %s", digest_count)
+            except Exception as exc:
+                logger.warning("Не удалось отправить сводку или уведомление об источниках: %s", exc)
         summary_path = os.getenv("GITHUB_STEP_SUMMARY", "").strip()
         if summary_path:
             try:

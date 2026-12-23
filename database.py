@@ -9,7 +9,7 @@ import sqlite3
 import datetime
 import os
 from contextlib import contextmanager
-from typing import Dict, Any
+from typing import Any, Dict, Optional
 
 
 _COMPANY_SUFFIX_RE = re.compile(
@@ -150,6 +150,26 @@ class JobDatabase:
                     last_scanned INTEGER,
                     consecutive_zero_runs INTEGER DEFAULT 0,
                     last_error TEXT DEFAULT ''
+                )
+                """
+            )
+            health_columns = {row[1] for row in cursor.execute("PRAGMA table_info(source_health)")}
+            for column, definition in (
+                ("consecutive_error_runs", "INTEGER DEFAULT 0"),
+                ("alert_kind", "TEXT DEFAULT ''"),
+            ):
+                if column not in health_columns:
+                    cursor.execute(f"ALTER TABLE source_health ADD COLUMN {column} {definition}")
+            cursor.execute(
+                """
+                CREATE TABLE IF NOT EXISTS skip_digest (
+                    job_id TEXT PRIMARY KEY,
+                    title TEXT,
+                    company TEXT,
+                    url TEXT,
+                    score INTEGER,
+                    queued_at TEXT NOT NULL,
+                    sent_at TEXT
                 )
                 """
             )
@@ -298,11 +318,13 @@ class JobDatabase:
         with self._session() as conn:
             conn.execute("BEGIN IMMEDIATE")
             row = conn.execute(
-                "SELECT last_ok_at, consecutive_zero_runs FROM source_health WHERE source = ?",
+                "SELECT last_ok_at, consecutive_zero_runs, consecutive_error_runs "
+                "FROM source_health WHERE source = ?",
                 (source_name,),
             ).fetchone()
             prev_last_ok_at = row[0] if row else None
             prev_zero_runs = int(row[1] or 0) if row else 0
+            error_runs = (int(row[2] or 0) if row else 0) + 1 if err_text else 0
 
             if err_text:
                 last_ok_at = prev_last_ok_at
@@ -320,16 +342,57 @@ class JobDatabase:
             conn.execute(
                 """
                 INSERT INTO source_health (
-                    source, last_run_at, last_ok_at, last_scanned, consecutive_zero_runs, last_error
-                ) VALUES (?, ?, ?, ?, ?, ?)
+                    source, last_run_at, last_ok_at, last_scanned, consecutive_zero_runs, last_error,
+                    consecutive_error_runs
+                ) VALUES (?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT(source) DO UPDATE SET
                     last_run_at = excluded.last_run_at,
                     last_ok_at = excluded.last_ok_at,
                     last_scanned = excluded.last_scanned,
                     consecutive_zero_runs = excluded.consecutive_zero_runs,
-                    last_error = excluded.last_error
+                    last_error = excluded.last_error,
+                    consecutive_error_runs = excluded.consecutive_error_runs
                 """,
-                (source_name, now, last_ok_at, scanned_int, zero_runs, stored_error),
+                (source_name, now, last_ok_at, scanned_int, zero_runs, stored_error, error_runs),
+            )
+            conn.commit()
+
+    def set_source_alert(self, source: str, kind: str) -> None:
+        """Remember which problem was reported for a source ("" once it has recovered)."""
+        with self._session() as conn:
+            conn.execute("UPDATE source_health SET alert_kind = ? WHERE source = ?", (kind, source))
+            conn.commit()
+
+    def queue_skip_job(self, job: Dict[str, Any], score: Optional[int] = None) -> None:
+        """Hold a low-match job for the daily digest."""
+        now = datetime.datetime.now(datetime.timezone.utc).isoformat()
+        with self._session() as conn:
+            conn.execute(
+                "INSERT OR IGNORE INTO skip_digest (job_id, title, company, url, score, queued_at) "
+                "VALUES (?, ?, ?, ?, ?, ?)",
+                (job["id"], job.get("title", ""), job.get("company", ""), job.get("url", ""), score, now),
+            )
+            conn.commit()
+
+    def get_pending_skip_jobs(self) -> list[Dict[str, Any]]:
+        with self._session() as conn:
+            rows = conn.execute(
+                "SELECT job_id, title, company, url, score FROM skip_digest "
+                "WHERE sent_at IS NULL ORDER BY score DESC, queued_at"
+            ).fetchall()
+        return [dict(zip(("id", "title", "company", "url", "score"), row)) for row in rows]
+
+    def last_skip_digest_at(self) -> str:
+        """Return the ISO timestamp of the latest digest, or "" if none was sent."""
+        with self._session() as conn:
+            row = conn.execute("SELECT MAX(sent_at) FROM skip_digest").fetchone()
+        return (row[0] if row else "") or ""
+
+    def mark_skip_jobs_sent(self, job_ids: list[str]) -> None:
+        now = datetime.datetime.now(datetime.timezone.utc).isoformat()
+        with self._session() as conn:
+            conn.executemany(
+                "UPDATE skip_digest SET sent_at = ? WHERE job_id = ?", [(now, job_id) for job_id in job_ids]
             )
             conn.commit()
 
@@ -338,7 +401,8 @@ class JobDatabase:
         with self._session() as conn:
             rows = conn.execute(
                 """
-                SELECT source, last_run_at, last_ok_at, last_scanned, consecutive_zero_runs, last_error
+                SELECT source, last_run_at, last_ok_at, last_scanned, consecutive_zero_runs, last_error,
+                       consecutive_error_runs, alert_kind
                 FROM source_health
                 ORDER BY
                     CASE WHEN COALESCE(last_error, '') != '' THEN 0 ELSE 1 END,
@@ -354,6 +418,8 @@ class JobDatabase:
                 "last_scanned": int(row[3] or 0),
                 "consecutive_zero_runs": int(row[4] or 0),
                 "last_error": row[5] or "",
+                "consecutive_error_runs": int(row[6] or 0),
+                "alert_kind": row[7] or "",
             }
             for row in rows
         ]
@@ -432,14 +498,33 @@ class JobDatabase:
                     FROM source_db.delivered_fingerprints
                     """
                 )
-            if "source_health" in source_tables:
+            if "skip_digest" in source_tables:
+                # Rows are kept after sending so a merge cannot put a sent job back in the queue.
                 conn.execute(
                     """
+                    INSERT INTO skip_digest (job_id, title, company, url, score, queued_at, sent_at)
+                    SELECT job_id, title, company, url, score, queued_at, sent_at
+                    FROM source_db.skip_digest
+                    WHERE 1
+                    ON CONFLICT(job_id) DO UPDATE SET
+                        sent_at = COALESCE(skip_digest.sent_at, excluded.sent_at)
+                    """
+                )
+            if "source_health" in source_tables:
+                source_columns = {
+                    row[1] for row in conn.execute("PRAGMA source_db.table_info(source_health)")
+                }
+                error_runs_sql = "consecutive_error_runs" if "consecutive_error_runs" in source_columns else "0"
+                alert_kind_sql = "alert_kind" if "alert_kind" in source_columns else "''"
+                conn.execute(
+                    f"""
                     INSERT INTO source_health (
-                        source, last_run_at, last_ok_at, last_scanned, consecutive_zero_runs, last_error
+                        source, last_run_at, last_ok_at, last_scanned, consecutive_zero_runs, last_error,
+                        consecutive_error_runs, alert_kind
                     )
                     SELECT
-                        source, last_run_at, last_ok_at, last_scanned, consecutive_zero_runs, last_error
+                        source, last_run_at, last_ok_at, last_scanned, consecutive_zero_runs, last_error,
+                        {error_runs_sql}, {alert_kind_sql}
                     FROM source_db.source_health
                     WHERE 1
                     ON CONFLICT(source) DO UPDATE SET
@@ -457,7 +542,13 @@ class JobDatabase:
                             THEN excluded.consecutive_zero_runs ELSE source_health.consecutive_zero_runs END,
                         last_error = CASE
                             WHEN COALESCE(excluded.last_run_at, '') > COALESCE(source_health.last_run_at, '')
-                            THEN excluded.last_error ELSE source_health.last_error END
+                            THEN excluded.last_error ELSE source_health.last_error END,
+                        consecutive_error_runs = CASE
+                            WHEN COALESCE(excluded.last_run_at, '') > COALESCE(source_health.last_run_at, '')
+                            THEN excluded.consecutive_error_runs ELSE source_health.consecutive_error_runs END,
+                        alert_kind = CASE
+                            WHEN COALESCE(excluded.last_run_at, '') > COALESCE(source_health.last_run_at, '')
+                            THEN excluded.alert_kind ELSE source_health.alert_kind END
                     """
                 )
             conn.commit()

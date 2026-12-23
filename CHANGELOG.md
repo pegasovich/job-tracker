@@ -6,6 +6,7 @@ Notable project changes are recorded here.
 
 ### Removed
 
+- Remove `JobTracker_Portable.zip`, an outdated October copy of the project that contained a `.env` file, and ignore `*.zip`.
 - Permanently remove WeWorkRemotely (`weworkremotely_scraper.py`, `tests/test_weworkremotely.py`, `ENABLE_WEWORKREMOTELY`, `_weworkremotely_scope_filter`, and Telegram source presentation) because standard applications are gated behind a paid WWR Pro subscription; document it as permanently excluded in `AGENTS.md`, `config.py`, and `README.md`.
 
 ### Changed
@@ -16,6 +17,9 @@ Notable project changes are recorded here.
 
 ### Added
 
+- Collect `Skip`-verdict jobs into one daily Telegram digest instead of separate alerts (`ENABLE_SKIP_DIGEST`, `SKIP_DIGEST_HOUR_UTC`; `main.py`, `telegram_notifier.py`, `skip_digest` table in `database.py`).
+- Record scraper failures in `source_health` and send one Telegram notice when a source breaks and one when it recovers (`source_monitor.py`, `ENABLE_SOURCE_ALERTS`).
+- Fail CI when a tracked file or ZIP archive contains a likely secret (`check_secrets.py`, `tests.yml`).
 - Add a `JobTrackerHighlights` Remotion composition: a 96-second visual product reel with directional transitions, faster curated screen captures, per-capture camera focus, and a persistent seven-stage progress rail. Keep the narrated full walkthrough as `JobTrackerShowcase` and document dedicated 720p/1440p highlights render commands (`promo-video/`).
 - Fix `coverageNote` in `knowledge-base/sync_vacancies.py` to count total covered QA Jira cards (including entries inherited from `graph.json`), add `--report-missing` and opt-in `--backfill-graph --fetch-linkedin` modes, and handle 429 rate limits cleanly.
 - Make `QA Skills Atlas` (`knowledge-base/`) fill wide/large monitors automatically (fluid full-width/full-height workspace and `viewportScale` 3D auto-fit projection) and add a **⛶** (`F` / `Esc`) fullscreen graph panel toggle.

@@ -26,6 +26,7 @@ htmlcov/
 .gmail-jira-state/
 
 # Local exports
+*.zip
 *.csv
 *.html
 *Resume*

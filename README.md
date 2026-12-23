@@ -31,7 +31,8 @@ Searching for genuine international remote QA roles is fraught with friction:
 * 🛡 **Applies Multi-Level Quality Filters** (Role Title Validation, Geo Eligibility, Strict Remote vs Commutable Hybrid Heuristics).
 * 💰 **Extracts Transparent Salaries & B2B Rates** directly from structured API payloads and descriptions.
 * 💾 **Deduplicates Across Runs** using an idempotent SQLite storage layer.
-* 📱 **Dispatches Instant Telegram Alerts** with formatted cards, posting date/age, rule-based 0–100 match score + `Apply / Consider / Skip` verdict and freshness/repost flags, tech stack tags, salary badges, and direct links.
+* 📱 **Dispatches Instant Telegram Alerts** with formatted cards, posting date/age, rule-based 0–100 match score + `Apply / Consider / Skip` verdict and freshness/repost flags, tech stack tags, salary badges, and direct links. `Skip` matches arrive as one daily list after 18:00 UTC.
+* 🛠 **Reports Broken Sources** in Telegram: once when a source fails three polls in a row or goes silent for a week, and once when it recovers.
 
 ---
 
@@ -92,7 +93,8 @@ Raw Job from Scraper
 [ Level 3: Country Eligibility ] ──────► (Verify Ireland / EU / Worldwide applicant suitability)
          │
          ▼
-[ Formatting & Telegram Dispatch ] ────► (Send alert card & persist to SQLite with timestamp)
+[ Formatting & Telegram Dispatch ] ────► (Send alert card & persist to SQLite with timestamp;
+                                          Skip verdicts wait for the daily digest)
 ```
 
 ### 1. Level 0: Strict QA Title Validation & Non-QA Overrides
@@ -137,7 +139,7 @@ Web scrapers and regex filters operate in volatile environments where target DOM
 job-tracker/
 ├── .github/workflows/
 │   ├── gmail_jira_sync.yml    # Reusable Gmail -> Jira evidence & status sync (SHA/hash-pinned)
-│   ├── tests.yml              # CI/CD: Pytest + coverage + extension Node tests on push/PR
+│   ├── tests.yml              # CI/CD: Pytest + coverage + extension Node tests + secret check on push/PR
 │   └── tracker_cron.yml       # Scheduled 24/7 cloud execution & jobs_seen.db Git sync
 ├── chrome-extension/          # Manifest V3 AI Job Application Assistant
 │   ├── manifest.json          # Extension manifest (DOU, Djinni, LinkedIn, ATS)
@@ -196,6 +198,8 @@ job-tracker/
 ├── view_db.py                 # Database CLI inspector, source health (--health), search & safe CSV/HTML exporter
 ├── discover_ats_boards.py     # Manual CLI helper to discover verified QA/SDET ATS slugs from jobseek/boards.csv
 ├── telegram_notifier.py       # Telegram Bot API notification engine
+├── source_monitor.py          # Broken/silent source detection & Telegram notices
+├── check_secrets.py           # CI check for secrets in tracked files and ZIP archives
 ├── pytest.ini                 # Pytest configuration & test discovery settings
 ├── requirements-gmail-sync.txt # Hash-pinned ReportLab PDF dependency for Gmail sync
 └── requirements-dev.txt       # Test dependencies (pytest, pytest-cov, flake8)

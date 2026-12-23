@@ -630,5 +630,14 @@ ENABLE_DESCRIPTION_ARCHIVE = True
 # Rule-based 0-100 match scoring shown in Telegram alerts (no LLM calls)
 ENABLE_JOB_SCORING = True
 
+# Send jobs with a Skip verdict as one daily list instead of separate alerts
+ENABLE_SKIP_DIGEST = True
+SKIP_DIGEST_HOUR_UTC = 18  # Sent by the first run at or after this hour
+
+# Telegram notice when a source breaks and when it recovers
+ENABLE_SOURCE_ALERTS = True
+SOURCE_ALERT_ERROR_RUNS = 3    # Failed polls in a row before reporting
+SOURCE_ALERT_SILENT_DAYS = 7   # Days without any card from a source that used to return some
+
 # Fetch full description snippet for Telegram message
 FETCH_SNIPPETS = True
