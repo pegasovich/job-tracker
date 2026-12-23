@@ -1,9 +1,9 @@
 {
   "meta": {
     "generatedAt": "2026-12-23",
-    "vacancyCount": 99,
+    "vacancyCount": 100,
     "requirementCount": 232,
-    "coverageNote": "Auto-sync on 2026-12-23: reviewed 239 cards in Jira project JA; QA candidates: 122; covered in graph: 95 of 122 QA cards (99 unique vacancies and 104 Jira cards total; with requirements: 91; unlinked: 27)."
+    "coverageNote": "Auto-sync on 2026-12-23: reviewed 239 cards in Jira project JA; QA candidates: 122; covered in graph: 95 of 122 QA cards (100 unique vacancies and 104 Jira cards total; with requirements: 92; unlinked: 27)."
   },
   "sources": [
     {
@@ -14759,6 +14759,40 @@
           "description": ""
         }
       ]
+    },
+    {
+      "id": "intec-select-4497659972",
+      "jiraKey": "JA-119",
+      "jiraUrl": "https://pegasovich.atlassian.net/browse/JA-119",
+      "jiraRefs": [
+        {
+          "key": "JA-119",
+          "url": "https://pegasovich.atlassian.net/browse/JA-119"
+        }
+      ],
+      "company": "Intec Select",
+      "title": "Salesforce Developer / Automation Tester",
+      "url": "https://uk.linkedin.com/jobs/view/salesforce-developer-automation-tester-at-intec-select-4497659972",
+      "sourceLinks": [
+        {
+          "url": "https://uk.linkedin.com/jobs/view/salesforce-developer-automation-tester-at-intec-select-4497659972",
+          "label": "LinkedIn"
+        }
+      ],
+      "dedupeKey": "",
+      "location": "United Kingdom",
+      "roleType": "QA Automation",
+      "sourceType": "LinkedIn",
+      "requirements": [
+        {
+          "id": "salesforce",
+          "name": "Salesforce",
+          "category": "domains",
+          "level": "required",
+          "evidence": "Salesforce Developer / Automation Tester",
+          "description": ""
+        }
+      ]
     }
   ],
   "skills": [
@@ -22911,6 +22945,54 @@
       "mentionedCount": 0
     },
     {
+      "id": "salesforce",
+      "name": "Salesforce",
+      "category": "domains",
+      "description": "",
+      "sources": [
+        {
+          "id": "mphasis-ja163",
+          "jiraKey": "JA-163",
+          "level": "preferred",
+          "evidence": "Experience testing Salesforce applications is listed as a plus."
+        },
+        {
+          "id": "technohana-salesforce-ja113",
+          "jiraKey": "JA-113",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "influ2-ja37",
+          "jiraKey": "JA-37",
+          "level": "preferred",
+          "evidence": "Marked in the posting as preferred experience or an added advantage."
+        },
+        {
+          "id": "intec-salesforce-ja119",
+          "jiraKey": "JA-119",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "grafana-labs-ja254",
+          "jiraKey": "JA-254",
+          "level": "mentioned",
+          "evidence": "Customers, including Anthropic, Bloomberg, NVIDIA, Microsoft, and Salesforce, rely on Grafana Labs."
+        },
+        {
+          "id": "intec-select-4497659972",
+          "jiraKey": "JA-119",
+          "level": "required",
+          "evidence": "Salesforce Developer / Automation Tester"
+        }
+      ],
+      "sourceCount": 6,
+      "requiredCount": 3,
+      "preferredCount": 2,
+      "mentionedCount": 1
+    },
+    {
       "id": "uat",
       "name": "UAT",
       "category": "testing",
@@ -23251,48 +23333,6 @@
       "requiredCount": 5,
       "preferredCount": 0,
       "mentionedCount": 0
-    },
-    {
-      "id": "salesforce",
-      "name": "Salesforce",
-      "category": "domains",
-      "description": "",
-      "sources": [
-        {
-          "id": "mphasis-ja163",
-          "jiraKey": "JA-163",
-          "level": "preferred",
-          "evidence": "Experience testing Salesforce applications is listed as a plus."
-        },
-        {
-          "id": "technohana-salesforce-ja113",
-          "jiraKey": "JA-113",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        },
-        {
-          "id": "influ2-ja37",
-          "jiraKey": "JA-37",
-          "level": "preferred",
-          "evidence": "Marked in the posting as preferred experience or an added advantage."
-        },
-        {
-          "id": "intec-salesforce-ja119",
-          "jiraKey": "JA-119",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        },
-        {
-          "id": "grafana-labs-ja254",
-          "jiraKey": "JA-254",
-          "level": "mentioned",
-          "evidence": "Customers, including Anthropic, Bloomberg, NVIDIA, Microsoft, and Salesforce, rely on Grafana Labs."
-        }
-      ],
-      "sourceCount": 5,
-      "requiredCount": 2,
-      "preferredCount": 2,
-      "mentionedCount": 1
     },
     {
       "id": "software_validation",
