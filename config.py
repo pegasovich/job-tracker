@@ -257,6 +257,9 @@ QA_TITLE_PATTERNS = [
     r'\bquality\s+manager\b',
     r'\bquality\s+control\b',
     r'\bquality\s+enablement\s+(?:engineers?|analyst|specialist|lead)\b',
+    # Bare "QC" is also Quebec and pharma/lab work, so it needs a software-testing word next to it.
+    r'\b(?:automation|automated|manual|software)[\s/]+qc\b',
+    r'\bqc[\s/]+(?:automation|manual|software|engineers?)\b',
 ]
 
 # Adjacent technical roles matched against the candidate's CV (Python/C#/SQL/APIs,

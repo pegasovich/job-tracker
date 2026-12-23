@@ -2,7 +2,9 @@ import json
 from unittest.mock import patch
 import urllib.error
 
-from djinni_scraper import DjinniJobScraper, is_djinni_country_eligible
+import pytest
+
+from djinni_scraper import DjinniJobScraper, has_ukrainian_remote_phrase, is_djinni_country_eligible
 
 
 def _html_with_jsonld(payload) -> str:
@@ -69,6 +71,36 @@ class TestDjinniScraper:
         hybrid_job = jobs[1]
         assert hybrid_job["id"] == "djinni_860102"
         assert hybrid_job["workplace_type"] == "hybrid"
+
+    @pytest.mark.parametrize(
+        "description,expected",
+        [
+            ("Турбота про твій комфорт: Віддалена робота або можливість працювати з офісу", "remote"),
+            ("Формат роботи: віддалений", "remote"),
+            ("Пропонуємо віддалений формат роботи.", "remote"),
+            ("Віддалена робота або гібрид", "hybrid"),
+            ("Віддалена робота 2 дні на тиждень", "hybrid"),
+            ("Частково віддалена робота", "hybrid"),
+            ("Не передбачає віддаленої роботи", "hybrid"),
+            ("Тестування віддаленого доступу", "hybrid"),
+            ("Віддалена робота. Hybrid setup in Kyiv.", "hybrid"),
+        ],
+    )
+    @patch("djinni_scraper.time.sleep", return_value=None)
+    def test_ukrainian_remote_wording(self, mock_sleep, description, expected):
+        payload = {
+            "@type": "JobPosting",
+            "identifier": "860245",
+            "title": "General QA Engineer",
+            "url": "https://djinni.co/jobs/860245-general-qa/",
+            "description": description,
+        }
+        scraper = DjinniJobScraper()
+        with patch.object(scraper, "_make_request", side_effect=[_html_with_jsonld(payload), None]):
+            jobs = scraper.search_jobs(keyword="QA Manual", max_pages=2, limit=10)
+        assert [job["workplace_type"] for job in jobs] == [expected]
+        if "Hybrid" not in description:
+            assert has_ukrainian_remote_phrase(description) is (expected == "remote")
 
     def test_make_request_handles_network_error(self):
         scraper = DjinniJobScraper()

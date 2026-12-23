@@ -877,6 +877,20 @@ class TestDescriptionStopPatterns:
     def test_optional_language_is_not_a_requirement(self, text, expected):
         assert config.has_non_allowed_language_requirement(text) is expected
 
+    @pytest.mark.parametrize(
+        "title,expected",
+        [
+            ("Lead Automation QC (Java)", True),
+            ("QC Manual Tester", True),
+            ("Junior QC Engineer", True),
+            ("Software Engineer - Montreal, QC", False),
+            ("QC Microbiology Lab Technician", False),
+            ("QC Analyst", False),
+        ],
+    )
+    def test_qc_titles_need_a_software_testing_word(self, linkedin_scraper, title, expected):
+        assert linkedin_scraper.is_qa_title(title) is expected
+
     def test_quality_enablement_engineer_is_a_qa_title(self, linkedin_scraper):
         assert linkedin_scraper.is_qa_title("Quality Enablement Engineer") is True
         assert linkedin_scraper.is_qa_title("Sales Enablement Specialist") is False

@@ -100,7 +100,10 @@ class DjinniJobScraper:
                         )
                         is_remote = (
                             item.get("jobLocationType") == "TELECOMMUTE"
-                            or (has_explicit_remote and not has_onsite_or_hybrid)
+                            or (
+                                (has_explicit_remote or has_ukrainian_remote_phrase(f"{title} {description}"))
+                                and not has_onsite_or_hybrid
+                            )
                         )
 
                         # Region / Countries parsing (safely extract from dict or list)
@@ -172,6 +175,25 @@ class DjinniJobScraper:
             time.sleep(1.0)
 
         return jobs
+
+
+_UKRAINIAN_REMOTE = re.compile(
+    r"\bвіддален\w*\s+(?:робот|формат|режим|співпрац)\w*|\b(?:робота|формат(?:\s+роботи)?)\s*[:—–-]?\s*віддален\w*",
+    re.IGNORECASE,
+)
+_UKRAINIAN_NOT_REMOTE_BEFORE = re.compile(r"\b(?:не|без|немає|частков\w*)\s+(?:\w+\s+)?$", re.IGNORECASE)
+_UKRAINIAN_SOME_DAYS = re.compile(r"[^.;!?]{0,30}\b(?:день|дні|днів|раз|рази|разів)\b", re.IGNORECASE)
+
+
+def has_ukrainian_remote_phrase(text: str) -> bool:
+    """True for "віддалена робота" and similar, unless negated, partial or mentioned next to a hybrid format."""
+    if re.search(r"\bгібрид", text, re.IGNORECASE):
+        return False
+    return any(
+        not _UKRAINIAN_NOT_REMOTE_BEFORE.search(text[max(0, m.start() - 40):m.start()])
+        and not _UKRAINIAN_SOME_DAYS.match(text, m.end())
+        for m in _UKRAINIAN_REMOTE.finditer(text)
+    )
 
 
 def is_djinni_country_eligible(
