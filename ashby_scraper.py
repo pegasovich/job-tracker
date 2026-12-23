@@ -127,7 +127,8 @@ class AshbyJobScraper:
             return None
 
         title = (job.get("title") or "").strip()
-        company = company_fallback.capitalize()
+        names = getattr(config, "ASHBY_COMPANY_NAMES", {}) if config else {}
+        company = names.get(company_fallback) or company_fallback.capitalize()
         loc_name = (job.get("location") or "").strip()
         workplace_type_raw = (job.get("workplaceType") or "").strip().lower()
         is_remote_flag = job.get("isRemote") is True

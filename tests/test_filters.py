@@ -756,6 +756,38 @@ class TestDescriptionStopPatterns:
         """Explicitly eligible Ireland, Europe, EU, or worldwide lists remain candidates for remote work."""
         assert linkedin_scraper.is_description_blocked(f"Locations: {location_list}.") is False
 
+    @pytest.mark.parametrize(
+        "text",
+        [
+            "Location: Remote",
+            "Location: Fully Remote\nNegotiable salary",
+            "Location: 100% remote. We are a distributed team.",
+            "Location:\nRemote\nAbout us",
+            "Job location: Fully remote Employment type: Full-time",
+        ],
+    )
+    def test_bare_remote_location_label_is_not_a_country_restriction(self, linkedin_scraper, text):
+        """A remote label that names no country must not hide the role."""
+        assert linkedin_scraper.is_description_blocked(text) is False
+        assert linkedin_scraper.detect_workplace_type("QA Engineer", "Remote", text) == "remote"
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            "Location: Remote Poland",
+            "Location: Remote, US",
+            "Location: Remote - Germany",
+            "Location: Remote (UK)",
+            "Location: Fully remote US. Apply now",
+            "Location: Remote Poland Employment type: Full-time",
+            "Location: Remote. Must be based in Poland",
+            "Location: Berlin, Germany",
+        ],
+    )
+    def test_remote_location_label_with_a_country_still_blocks(self, linkedin_scraper, text):
+        """Naming an ineligible country after the remote label still blocks the role."""
+        assert linkedin_scraper.is_description_blocked(text) is True
+
 
 class TestLinkedInRotationAndDetailGuards:
     """Tests interleaved rotation ordering and 429 / cap guards on detail fetches."""
@@ -800,7 +832,13 @@ class TestLinkedInRotationAndDetailGuards:
         assert len(config.SEARCH_KEYWORDS) == 2
         assert any("SDET" in kw and "QA Automation" in kw for kw in config.SEARCH_KEYWORDS)
         assert any("QA Engineer" in kw and "Software Tester" in kw for kw in config.SEARCH_KEYWORDS)
-        assert len(config.LEVER_COMPANIES) >= 10
+        for companies in (
+            config.LEVER_COMPANIES,
+            config.ASHBY_COMPANIES,
+            config.WORKABLE_COMPANIES,
+            config.SMARTRECRUITERS_COMPANIES,
+        ):
+            assert companies and len(set(companies)) == len(companies)
 
     def test_run_tracker_passes_configured_linkedin_window_and_pagination(self, tmp_path, monkeypatch):
         import main

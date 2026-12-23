@@ -122,7 +122,11 @@ BLOCKED_DOMESTIC_COUNTRY_CODES = {
 LINKEDIN_DESCRIPTION_STOP_PATTERNS = [
     # Explicit domestic role/candidate location restrictions (e.g. Jobgether country-specific clones, Expleo PT only, etc.)
     # A country-only Locations list is an eligibility restriction, not proof of Europe-wide remote work.
-    r'\b(?:eligible\s+)?locations?\s*:\s*(?![^.;\n]{0,160}\b(?:ireland|europe|european\s+union|eu|emea|worldwide|global|anywhere)\b)[^.;\n]{1,160}',
+    # A bare "Location: Remote" names no country, so it passes when the value ends there or the next label starts.
+    r'\b(?:eligible\s+)?locations?\s*:'
+    r'(?!\s*(?:(?:100\s*%|fully|completely|entirely)[\s-]*)?remote\s*'
+    r'(?:$|[.;\n]|(?:employment|contract|compensation|salary|department|team|schedule|start|duration|type|reports?)\b[^.;:\n]{0,20}:))'
+    r'\s*(?![^.;\n]{0,160}\b(?:ireland|europe|european\s+union|eu|emea|worldwide|global|anywhere)\b)[^.;\n]{1,160}',
     r'\blooking\s+for\s+(?:an?|the)\s+.*?\s+(?:based|living|residing|located)\s+in\s+(?!ireland|europe|the\s+eu\b|eu\b)(?:the\s+)?[a-z]{2,}(?:\s+[a-z]+)?\b',
     r'\b(?:role|position|job|engineer|tester|sdet|developer|candidate|applicant|someone|you|individual|person)\b[^\.\n;]{0,40}\b(?:based|living|residing|located|resident)\s+in\s+(?!ireland|europe|the\s+eu\b|eu\b)(?:the\s+)?[a-z]{2,}(?:\s+[a-z]+)?\b',
     r'\b(?:must|should|need\s+to|required\s+to)\s+(?:already\s+|currently\s+)?(?:be\s+)?(?:based|located|resident|living|residing|live|reside)\s+in\s+(?!ireland|europe|the\s+eu\b|eu\b)(?:the\s+)?[a-z]{2,}(?:\s+[a-z]+)?\b',
@@ -401,17 +405,7 @@ GREENHOUSE_LIMIT_PER_COMPANY = 30
 # Прямые ATS компаний, использующих Lever, с ремоут-ролями
 ENABLE_LEVER = True
 LEVER_COMPANIES = [
-    "palantir",     # Крупный tech / Data / AI
-    "spotify",      # Remote-first / Work From Anywhere policy
-    "wealthfront",  # Финтех / Remote
-    "outreach",     # Sales tech / Remote
-    "glide",        # No-code platform / Remote
-    "sonarsource",  # DevTools / Code Quality (Geneva / Europe / Remote)
-    "binance",      # Crypto / Global Remote
-    "immutable",    # Web3 gaming / Remote
-    "15five",       # HR SaaS / Remote
-    "ro",           # HealthTech
-    "zoox",         # Autonomous Robotics / QA
+    "metabase",     # Open-source BI / Global Remote
 ]
 LEVER_REMOTE_ONLY = True
 LEVER_LIMIT_PER_COMPANY = 30
@@ -424,11 +418,6 @@ WORKABLE_COMPANIES = [
     "tekenable",              # Irish IT consulting / Remote Ireland
     "seeq",                   # Analytics / Remote EMEA & Ireland
     "zyte",                   # Cork-born remote-first data extraction platform
-    "careacross",             # European remote HealthTech
-    "itrex-group",            # Distributed EU/US engineering
-    "libertex-europe",        # European FinTech
-    "talent-voyager",         # European remote software & QA
-    "winthrop-technologies",  # Dublin/EU engineering & data center projects
 ]
 
 # SmartRecruiters ATS Settings (https://api.smartrecruiters.com/v1/companies/{company}/postings)
@@ -440,12 +429,6 @@ SMARTRECRUITERS_QUERIES = ["QA", "SDET", "Test", "Support", "UAT", "Release", "S
 SMARTRECRUITERS_COMPANIES = [
     "Mirantis",               # Cloud / Kubernetes (EU remote)
     "InvisibleTechnologies",  # Global AI Operations / Remote
-    "Wise",                   # European FinTech / EMEA hubs
-    "DeliveryHero",           # European Tech / Berlin & EU hubs
-    "Devoteam",               # European IT Consulting
-    "Experian",               # Global Data & FinTech
-    "WesternDigital",         # Storage / Firmware & Systems
-    "BoschGroup",             # Enterprise Engineering
     "Version1",               # Major Irish IT consultancy (Dublin/Cork/remote IE QA)
 ]
 
@@ -481,20 +464,36 @@ ASHBY_COMPANIES = [
     "linear",
     "synthesia",
     "notion",
-    "ramp",
     "posthog",
-    "snyk",
-    "zapier",
     "vanta",
-    "webflow",
-    "surveymonkey",
-    "replit",
     "openai",
-    "perplexity",
     "wayflyer",     # Irish fintech (Dublin / remote-friendly)
     "cognition",
-    "modal",
+    "cyberhaven",   # EU remote SDET roles
+    "trust-wallet",  # Global remote QA roles
+    "tem",          # UK energy tech, some Europe-remote roles
+    "kraken.com",   # Crypto exchange, remote Ireland / EU
+    "n8n",          # Remote Ireland / EU
+    "supabase",     # Global remote
+    "oyster",       # Remote Ireland / EMEA
+    "elevenlabs",   # Remote Europe
+    "clickup",      # Remote Ireland / EU
+    "coder",        # Remote Ireland / Europe
+    "revenuecat",   # Remote EMEA
+    "paddle",       # Remote Ireland / UK
+    "sanity",       # Remote Europe
 ]
+# Real names for slugs that differ from them, so duplicate detection matches other sources.
+ASHBY_COMPANY_NAMES = {
+    "trust-wallet": "Trust Wallet",
+    "kraken.com": "Kraken",
+    "openai": "OpenAI",
+    "posthog": "PostHog",
+    "n8n": "n8n",
+    "elevenlabs": "ElevenLabs",
+    "clickup": "ClickUp",
+    "revenuecat": "RevenueCat",
+}
 
 # Himalayas Remote Board Settings (https://himalayas.app/jobs/api)
 # Чистый 100% Remote-агрегатор с валидацией региональных и часовых ограничений (UTC+0/+1)

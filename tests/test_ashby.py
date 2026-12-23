@@ -100,6 +100,24 @@ class TestAshbyScraper:
         assert parsed["workplace_type"] == "remote"
         assert parsed["posted_date"] == "2026-11-20"
 
+    @pytest.mark.parametrize("slug, name", [("trust-wallet", "Trust Wallet"), ("kraken.com", "Kraken")])
+    def test_slug_uses_real_company_name_so_duplicates_match_other_sources(self, slug, name):
+        from database import compute_title_company_fingerprint
+
+        job = {
+            "id": "abc",
+            "title": "Senior QA Engineer",
+            "location": "Remote - Global",
+            "isRemote": True,
+            "workplaceType": "Remote",
+            "descriptionPlain": "Test our product.",
+        }
+        parsed = AshbyJobScraper(companies=[slug])._parse_single_job(job, company_fallback=slug)
+        assert parsed["company"] == name
+        assert compute_title_company_fingerprint(parsed) == compute_title_company_fingerprint(
+            {"title": "Senior QA Engineer", "company": name}
+        )
+
     def test_search_jobs_remote_only_filters_out_onsite(self):
         scraper = AshbyJobScraper(companies=["synthesia"])
         with patch.object(scraper, "_fetch_company_jobs", return_value=SAMPLE_ASHBY_RESPONSE):

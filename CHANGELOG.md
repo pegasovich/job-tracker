@@ -9,8 +9,13 @@ Notable project changes are recorded here.
 - Remove `JobTracker_Portable.zip`, an outdated October copy of the project that contained a `.env` file, and ignore `*.zip`.
 - Permanently remove WeWorkRemotely (`weworkremotely_scraper.py`, `tests/test_weworkremotely.py`, `ENABLE_WEWORKREMOTELY`, `_weworkremotely_scope_filter`, and Telegram source presentation) because standard applications are gated behind a paid WWR Pro subscription; document it as permanently excluded in `AGENTS.md`, `config.py`, and `README.md`.
 
+### Fixed
+
+- Stop treating a bare `Location: Remote` / `Location: Fully Remote` label in a job description as a foreign-country restriction; labels that name an ineligible country still block the role (`config.py`, `tests/test_filters.py`).
+
 ### Changed
 
+- Refresh direct ATS company lists after checking 1,250 boards: add 14 companies that hire remotely in Ireland, Europe or worldwide, and remove 30 with no such roles (`LEVER_COMPANIES`, `ASHBY_COMPANIES`, `WORKABLE_COMPANIES`, `SMARTRECRUITERS_COMPANIES` in `config.py`). Ashby alerts use real company names (`ASHBY_COMPANY_NAMES`) so roles already sent from another source are not repeated.
 - Search LinkedIn by `LINKEDIN_REGION_SCHEDULE`: of every 6 runs, 3 cover Ireland, 2 Europe and 1 Worldwide, with the same single search per run (`config.py`, `main.py`).
 - Narrow LinkedIn `LINKEDIN_TIME_FILTER` from `r604800` (7 days) to `r86400` (24 hours) and expand pagination to `LINKEDIN_SEARCH_LIMIT=20` / `LINKEDIN_MAX_PAGES=2` (`config.py`, `main.py`, `linkedin_scraper.py`) so fresh postings are not crowded out past the top-10 window by older listings while preserving `7b75cf5` foreign-city remote filtering (`tests/test_filters.py`).
 - Parallelize per-company HTTP fetches across direct ATS scrapers (`greenhouse_scraper.py`, `lever_scraper.py`, `ashby_scraper.py`, `workable_scraper.py`, `smartrecruiters_scraper.py`) using a shared `parallel_fetch_all()` helper (`ATS_MAX_WORKERS=4`) and deduplicated `USER_AGENTS` pool in `scraper_utils.py`, preserving company order and isolating per-company failures while keeping LinkedIn sequential (`tests/test_parallel_fetch.py`).
