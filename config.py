@@ -747,10 +747,99 @@ def _is_optional_language(text: str, start: int, end: int) -> bool:
     return bool(sections) and not _REQUIRED_SECTION.search(before, sections[-1].end())
 
 
+_ENGLISH_MARKER_WORDS = frozenset({
+    "the", "and", "with", "for", "you", "your", "our", "will", "have", "that",
+    "this", "from", "are", "not", "who", "what", "about", "their", "they",
+    "which", "work", "experience", "required", "skills", "looking", "join",
+    "must", "ability",
+})
+
+_NON_ENGLISH_MARKER_WORDS = {
+    "it": frozenset({
+        "che", "per", "con", "del", "della", "delle", "degli", "dei", "una",
+        "nel", "nella", "nello", "sul", "sulla", "di", "da", "il", "lo", "gli",
+        "le", "si", "al", "alla", "alle", "sono", "siamo", "stiamo",
+        "conoscenza", "esperienza", "lingua", "lavoro", "requisiti",
+        "responsabilità", "offerta", "attività", "sviluppo", "strumenti",
+        "principi", "anche", "come", "più", "presso", "almeno",
+    }),
+    "de": frozenset({
+        "und", "der", "die", "das", "den", "dem", "des", "ein", "eine",
+        "einer", "einem", "einen", "für", "mit", "von", "auf", "bei", "aus",
+        "zu", "zum", "zur", "ist", "sind", "wir", "sie", "sich", "nicht",
+        "auch", "oder", "aber", "als", "über", "nach", "wie", "wird", "werden",
+        "hast", "haben", "kannst", "erfahrung", "kenntnisse", "aufgaben",
+        "profil", "bieten", "suchen", "bereich", "entwicklung",
+        "zusammenarbeit", "anforderungen",
+    }),
+    "fr": frozenset({
+        "les", "des", "une", "est", "sont", "nous", "vous", "pour", "avec",
+        "dans", "sur", "par", "pas", "plus", "qui", "que", "aux", "du", "au",
+        "ce", "cette", "ces", "son", "ses", "leur", "leurs", "votre", "notre",
+        "mais", "ou", "donc", "chez", "comme", "être", "avoir", "faire",
+        "équipe", "expérience", "connaissance", "poste", "profil", "missions",
+        "recherche", "développement", "outils",
+    }),
+    "es": frozenset({
+        "los", "las", "una", "uno", "del", "con", "por", "para", "como",
+        "más", "pero", "sus", "ese", "esa", "esto", "esta", "estos", "estas",
+        "muy", "también", "sobre", "entre", "desde", "hasta", "donde",
+        "cuando", "quien", "que", "son", "eres", "somos", "buscamos",
+        "experiencia", "conocimiento", "conocimientos", "requisitos",
+        "funciones", "trabajo", "equipo", "desarrollo", "herramientas",
+        "nivel",
+    }),
+    "nl": frozenset({
+        "het", "een", "van", "voor", "met", "zijn", "op", "aan", "uit", "bij",
+        "naar", "over", "maar", "ook", "niet", "dat", "die", "deze", "wat",
+        "wie", "ons", "onze", "jouw", "jij", "wij", "hebt", "hebben", "wordt",
+        "worden", "ervaring", "kennis", "functie", "werken", "binnen",
+        "samen", "zoeken", "ontwikkeling", "aanbod",
+    }),
+    "pl": frozenset({
+        "nie", "się", "jest", "oraz", "lub", "jako", "czy", "dla", "przez",
+        "przy", "pod", "nad", "bez", "tylko", "także", "również", "bardzo",
+        "nasz", "naszego", "twój", "twoja", "który", "która", "które",
+        "będzie", "będziesz", "doświadczenie", "znajomość", "wymagania",
+        "oferujemy", "pracy", "zespołu", "zadań", "rozwój", "narzędzi",
+    }),
+    "pt": frozenset({
+        "com", "para", "uma", "dos", "das", "nos", "nas", "pelo", "pela",
+        "mais", "como", "mas", "não", "são", "você", "nosso", "nossa", "seus",
+        "suas", "esse", "essa", "este", "esta", "muito", "também", "sobre",
+        "entre", "desde", "até", "onde", "quando", "quem", "que",
+        "experiência", "conhecimento", "requisitos", "trabalho", "equipe",
+        "desenvolvimento", "ferramentas", "vaga",
+    }),
+}
+
+_LATIN_WORD_RE = re.compile(r"[a-zà-ÿąćęłńóśźż]+")
+
+
+def is_non_english_description(text: str) -> bool:
+    """Return True when a description is predominantly written in a non-English EU language.
+
+    Leaves short texts and Cyrillic (Ukrainian/Russian) descriptions untouched.
+    """
+    if not text:
+        return False
+    tokens = _LATIN_WORD_RE.findall(text.lower())
+    if len(tokens) < 20:
+        return False
+    english_hits = sum(1 for tok in tokens if tok in _ENGLISH_MARKER_WORDS)
+    best_foreign = max(
+        sum(1 for tok in tokens if tok in words)
+        for words in _NON_ENGLISH_MARKER_WORDS.values()
+    )
+    return best_foreign >= 6 and best_foreign >= max(1, english_hits * 2)
+
+
 def has_non_allowed_language_requirement(text: str) -> bool:
     """Return True when a non-English language is explicitly required, not just a plus."""
     if not text:
         return False
+    if is_non_english_description(text):
+        return True
     # Catch non-English localization QA roles even if the language name isn't listed below.
     # Language names are capitalized, so "usability and localization testing" is a skill, not a language.
     if re.search(

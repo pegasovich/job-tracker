@@ -885,6 +885,64 @@ class TestDescriptionStopPatterns:
         assert config.has_non_allowed_language_requirement(text) is expected
 
     @pytest.mark.parametrize(
+        "text,expected",
+        [
+            # Contrader Italian Test Automation Engineer (LinkedIn 4504272032)
+            (
+                "Test Automation Engineer Sei un/a Test Automation Engineer pronto/a a nuove sfide? "
+                "Allora continua a leggere, perché ti stiamo cercando per un'opportunità di carriera "
+                "presso un'azienda partner. Le responsabilità Progettare, sviluppare e mantenere test "
+                "automatici e relative test suite; Sviluppare e manutenere test suite e custom libraries "
+                "in Python e Robot Framework; Ottima conoscenza della lingua italiana (almeno livello C1).",
+                True,
+            ),
+            # German description with English title
+            (
+                "QA Automation Engineer Wir suchen eine erfahrene Persönlichkeit für die Entwicklung "
+                "und Pflege unserer automatisierten Tests. Deine Aufgaben umfassen die Zusammenarbeit "
+                "mit dem Team, gute Kenntnisse in Python und Erfahrung mit CI/CD sowie Anforderungen "
+                "für das Profil und unser Angebot.",
+                True,
+            ),
+            # French description with English title
+            (
+                "QA Engineer Nous recherchons un ingénieur pour rejoindre notre équipe et assurer "
+                "la qualité des développements avec des outils modernes. Vous avez une expérience "
+                "dans les tests automatisés, la connaissance de Python et une bonne maîtrise des "
+                "missions pour ce poste.",
+                True,
+            ),
+            # Normal English description
+            (
+                "Test Automation Engineer We are looking for an experienced QA engineer to join our "
+                "remote team. You will work with Python, Playwright, and CI/CD pipelines to ensure "
+                "product quality. Required skills include API testing, REST, Git, and strong "
+                "communication ability.",
+                False,
+            ),
+            # English description with a short foreign company tagline must pass
+            (
+                "Test Automation Engineer We are looking for an experienced QA engineer to join our "
+                "remote team. You will work with Python, Playwright, and CI/CD pipelines to ensure "
+                "product quality. Required skills include API testing, REST, Git, and strong "
+                "communication ability. About us: Wir sind ein innovatives Unternehmen.",
+                False,
+            ),
+            # Short title/blurb must not trigger heuristic
+            ("Test Automation Engineer Python", False),
+            # Ukrainian description must pass (Djinni/DOU)
+            (
+                "QA Automation Engineer Шукаємо досвідченого спеціаліста для автоматизації тестування "
+                "веб-додатків на Python та Playwright. Повна віддалена робота, гнучкий графік, "
+                "конкурентна компенсація, робота в міжнародній команді над цікавим продуктом.",
+                False,
+            ),
+        ],
+    )
+    def test_non_english_description_detection(self, text, expected):
+        assert config.has_non_allowed_language_requirement(text) is expected
+
+    @pytest.mark.parametrize(
         "title,expected",
         [
             ("Lead Automation QC (Java)", True),
