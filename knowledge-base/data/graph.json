@@ -1,9 +1,9 @@
 {
   "meta": {
-    "generatedAt": "2026-12-24",
-    "vacancyCount": 101,
+    "generatedAt": "2026-12-25",
+    "vacancyCount": 102,
     "requirementCount": 232,
-    "coverageNote": "Auto-sync on 2026-12-24: reviewed 239 cards in Jira project JA; QA candidates: 122; covered in graph: 96 of 122 QA cards (101 unique vacancies and 105 Jira cards total; with requirements: 93; unlinked: 26)."
+    "coverageNote": "Auto-sync on 2026-12-25: reviewed 239 cards in Jira project JA; QA candidates: 122; covered in graph: 97 of 122 QA cards (102 unique vacancies and 106 Jira cards total; with requirements: 93; unlinked: 25)."
   },
   "sources": [
     {
@@ -14923,6 +14923,31 @@
           "description": ""
         }
       ]
+    },
+    {
+      "id": "crowdstrike-4488234896",
+      "jiraKey": "JA-9",
+      "jiraUrl": "https://pegasovich.atlassian.net/browse/JA-9",
+      "jiraRefs": [
+        {
+          "key": "JA-9",
+          "url": "https://pegasovich.atlassian.net/browse/JA-9"
+        }
+      ],
+      "company": "CrowdStrike",
+      "title": "Sr. Automation Engineer (Remote)",
+      "url": "https://ie.linkedin.com/jobs/view/sr-automation-engineer-remote-at-crowdstrike-4488234896",
+      "sourceLinks": [
+        {
+          "url": "https://ie.linkedin.com/jobs/view/sr-automation-engineer-remote-at-crowdstrike-4488234896",
+          "label": "LinkedIn"
+        }
+      ],
+      "dedupeKey": "",
+      "location": "Greater Dublin",
+      "roleType": "QA Automation",
+      "sourceType": "LinkedIn",
+      "requirements": []
     }
   ],
   "skills": [
