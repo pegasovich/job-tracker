@@ -106,7 +106,7 @@ def test_last_press_on_a_card_wins(db, store, sample_job):
     assert telegram.edits[0][1][0][0]["text"] == ANSWERS["stack"]
 
 
-def test_presses_from_another_chat_and_unknown_data_are_ignored(db, store, sample_job):
+def test_presses_from_another_chat_and_unknown_data_are_ignored(db, store, sample_job, caplog):
     telegram = FakeTelegram(
         [
             press(1, sample_job["id"], "applied", chat_id="999"),
@@ -115,9 +115,12 @@ def test_presses_from_another_chat_and_unknown_data_are_ignored(db, store, sampl
             {"update_id": 4, "message": {"text": "hello"}},
         ]
     )
-    assert collect_responses(telegram, db, store) == 0
+    with caplog.at_level("INFO"):
+        assert collect_responses(telegram, db, store) == 0
     assert store.applications_without_card() == [] and telegram.edits == []
     assert store.next_update_id == 5
+    assert "updates=4 collected=0 ignored_answer=2 ignored_chat=1 missing_job=1 edit_failed=0" in caplog.text
+    assert "applied" not in caplog.text
 
 
 def test_failed_edit_is_retried_on_the_next_run(db, store, sample_job):

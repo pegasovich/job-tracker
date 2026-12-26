@@ -148,17 +148,27 @@ def collect_responses(notifier, db, store: ResponseStore) -> int:
     updates = response["result"]
 
     presses = {}
+    ignored_answer = 0
+    ignored_chat = 0
     for update in updates:
         query = update.get("callback_query") or {}
         message = query.get("message") or {}
         answer, _, key = str(query.get("data") or "").partition(":")
-        if answer in ANSWERS and str(message.get("chat", {}).get("id")) == str(notifier.chat_id):
-            presses[key] = (answer, message["message_id"], query["id"])  # The last press wins.
+        if answer not in ANSWERS:
+            ignored_answer += 1
+            continue
+        if str(message.get("chat", {}).get("id")) != str(notifier.chat_id):
+            ignored_chat += 1
+            continue
+        presses[key] = (answer, message["message_id"], query["id"])  # The last press wins.
 
     jobs = {response_key(job["id"]): job for job in db.get_seen_jobs()} if presses else {}
     collected = 0
+    missing_job = 0
+    edit_failed = 0
     for key, (answer, message_id, query_id) in presses.items():
         if key not in jobs:
+            missing_job += 1
             continue
         answered_at = store.save(jobs[key], answer)
         # Stops the loading animation on the button; Telegram rejects this for older presses.
@@ -173,9 +183,22 @@ def collect_responses(notifier, db, store: ResponseStore) -> int:
             },
         )
         if not result.get("ok") and result.get("error_code") not in _FINAL_ERROR_CODES:
+            edit_failed += 1
+            logger.info(
+                "Telegram button poll: offset=%s updates=%s collected=%s ignored_answer=%s "
+                "ignored_chat=%s missing_job=%s edit_failed=%s",
+                store.next_update_id, len(updates), collected, ignored_answer,
+                ignored_chat, missing_job, edit_failed,
+            )
             return collected
         collected += 1
 
+    logger.info(
+        "Telegram button poll: offset=%s updates=%s collected=%s ignored_answer=%s "
+        "ignored_chat=%s missing_job=%s edit_failed=%s",
+        store.next_update_id, len(updates), collected, ignored_answer,
+        ignored_chat, missing_job, edit_failed,
+    )
     if updates:
         store.set_next_update_id(updates[-1]["update_id"] + 1)
     return collected
