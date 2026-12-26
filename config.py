@@ -95,6 +95,19 @@ def local_onsite_town(location: str, text: str = "") -> str:
     return ""
 
 
+_SOFTWARE_QA_TITLE_RE = re.compile(
+    r"\b(?:a?qa|sqa|qe|sdet|software|automation|engineer(?:s|ing)?|test\w*)\b", re.IGNORECASE
+)
+
+
+def is_quality_role_outside_software(title: str, description: str) -> bool:
+    """Return True for titles such as "VIP Quality Specialist" whose text never mentions software testing.
+
+    For boards that list every profession, where "quality" often means service or underwriting quality.
+    """
+    return not _SOFTWARE_QA_TITLE_RE.search(title or "") and not _SOFTWARE_TESTING_RE.search(description or "")
+
+
 def is_plant_quality_role(title: str, description: str = "") -> bool:
     """Return True for pharma, food or factory quality roles that show no software testing."""
     text = f"{title or ''} {description or ''}"
@@ -302,7 +315,7 @@ QA_TITLE_PATTERNS = [
     r'\btesters?\b',
     r'\btesting\b',
     r'\bquality\s+assurance\b',
-    r'\bquality\s+engineers?\b',
+    r'\bquality\s+engineer(?:s|ing)?\b',
     r'\bquality\s+analyst\b',
     r'\bquality\s+specialist\b',
     r'\bquality\s+lead\b',
@@ -424,10 +437,12 @@ SEARCH_KEYWORDS = [
 ]
 
 # Djinni.co Settings (Официальные категории Djinni для QA)
+# An unknown category returns the general job list instead of an error. "QA Manual" stopped working
+# in 2026 and is now "QA" (checked 2026-12-26).
 ENABLE_DJINNI = True
 DJINNI_KEYWORDS = [
     "QA Automation",
-    "QA Manual",
+    "QA",
 ]
 DJINNI_MAX_PAGES = 5
 DJINNI_LIMIT = 60
@@ -531,7 +546,6 @@ GREENHOUSE_COMPANIES = [
     "lattice",      # HR tech remote
     "instacart",    # Tech platform remote
     "duolingo",     # EdTech platform remote
-    "coursera",     # EdTech remote
     "udacity",      # EdTech remote
     "consensys",    # Web3 / Ethereum remote-first
     "nebius",       # AI cloud infrastructure (Remote - Europe)
@@ -592,7 +606,8 @@ PERSONIO_COMPANIES = []
 
 # Remotive Settings (https://remotive.com/api/remote-jobs)
 # 100% Remote агрегатор с фильтрацией по QA и локациям (Worldwide/Europe/Ireland)
-ENABLE_REMOTIVE = True
+# Disabled: the free API returned 11 jobs in total and no QA roles (checked 2026-12-26).
+ENABLE_REMOTIVE = False
 REMOTIVE_CATEGORY = "qa"
 REMOTIVE_REMOTE_ONLY = True
 REMOTIVE_LIMIT = 50
@@ -601,7 +616,7 @@ REMOTIVE_LIMIT = 50
 # Standard applications require a paid WWR Pro subscription (12-month commitment).
 # User explicitly requested permanent removal; do not re-enable or re-create scraper.
 
-# WorkRemotely.eu Ireland contractor view. The public page is polled hourly;
+# WorkRemotely.eu engineering list. One public page is polled hourly;
 # the scraper identifies itself and stores only QA/SDET card metadata.
 ENABLE_WORKREMOTELY_EU = True
 WORKREMOTELY_EU_POLL_INTERVAL_SECONDS = 3600
@@ -657,11 +672,15 @@ ASHBY_COMPANY_NAMES = {
     "clickhouse": "ClickHouse",
 }
 
-# Himalayas Remote Board Settings (https://himalayas.app/jobs/api)
+# Himalayas Remote Board Settings (https://himalayas.app/jobs/api/search, country=IE, newest first)
 # Чистый 100% Remote-агрегатор с валидацией региональных и часовых ограничений (UTC+0/+1)
 ENABLE_HIMALAYAS = True
-HIMALAYAS_MAX_PAGES = 5
-HIMALAYAS_LIMIT_PER_PAGE = 20
+# One request per query and page (20 cards each), polled hourly. Wider queries such as "quality assurance"
+# added only audiobook and AI-training roles (checked 2026-12-26).
+HIMALAYAS_POLL_INTERVAL_SECONDS = 3600
+HIMALAYAS_QUERIES = ["QA engineer", "QA", "SDET", "test automation", "software tester"]
+HIMALAYAS_MAX_PAGES = 2
+HIMALAYAS_MAX_AGE_DAYS = 45
 HIMALAYAS_ALLOWED_TIMEZONES = [-2, -1, 0, 1, 2, 3, 4]  # EMEA / Ireland overlap
 HIMALAYAS_LIMIT = 50
 
@@ -671,7 +690,8 @@ JOBICY_TAGS = ["QA", "SDET", "test automation", "technical support", "applicatio
 JOBICY_LIMIT = 100
 
 # Remote OK public API (remote listings; eligibility is checked against the job's location).
-ENABLE_REMOTEOK = True
+# Disabled: every tag below returned 0 jobs (checked 2026-12-26).
+ENABLE_REMOTEOK = False
 REMOTEOK_TAGS = ["qa", "sdet", "test-automation", "technical-support"]
 REMOTEOK_LIMIT = 50
 
@@ -919,6 +939,7 @@ SKIP_DIGEST_HOUR_UTC = 18  # Sent by the first run at or after this hour
 ENABLE_SOURCE_ALERTS = True
 SOURCE_ALERT_ERROR_RUNS = 3    # Failed polls in a row before reporting
 SOURCE_ALERT_SILENT_DAYS = 7   # Days without any card from a source that used to return some
+SOURCE_ALERT_NEVER_DAYS = 14   # Days without any card from a source that has never returned one
 
 # Fetch full description snippet for Telegram message
 FETCH_SNIPPETS = True

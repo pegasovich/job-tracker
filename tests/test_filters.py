@@ -174,7 +174,11 @@ class TestLinkedInWorkplaceTypeDetection:
             ),
             (
                 "Warsaw, Mazowieckie, Poland",
-                "Fully remote role open to candidates anywhere in Europe.",
+                "Fully remote role. Our team is spread across Europe.",
+            ),
+            (
+                "Madrid, Spain",
+                "Fully remote. Candidates must be based in the EU (Spain or Portugal).",
             ),
             (
                 "Berlin, Germany",
@@ -193,8 +197,8 @@ class TestLinkedInWorkplaceTypeDetection:
     def test_specific_foreign_city_ignores_description_remote_europe_claim(
         self, linkedin_scraper, location, description
     ):
-        """A specific foreign city card must NOT be classified as remote even when the
-        description claims Remote (Europe) or similar — LinkedIn Guest API hides the
+        """A specific foreign city card must NOT be classified as remote only because the
+        description mentions Remote (Europe) or similar — LinkedIn Guest API hides the
         Hybrid badge from unauthenticated requests."""
         detected = linkedin_scraper.detect_workplace_type(
             title="QA Automation Engineer",
@@ -225,6 +229,52 @@ class TestLinkedInWorkplaceTypeDetection:
             description=description,
         )
         assert detected == "remote"
+
+
+    @pytest.mark.parametrize(
+        "title,location,description",
+        [
+            (
+                "Senior QA Manager",
+                "Germany",
+                "Candidates must be based in the European Union. Work fully remote from wherever you do your "
+                "best work, or drop into our modern Berlin office whenever you like.",
+            ),
+            ("QA Engineer", "Warsaw, Mazowieckie, Poland", "Fully remote role open to candidates anywhere in Europe."),
+            ("Senior QA Engineer - Europe (M/W/D)", "Lisbon, Portugal", "We'll support you working remotely."),
+        ],
+    )
+    def test_explicit_europe_wide_remote_role_passes_under_a_foreign_city(
+        self, linkedin_scraper, title, location, description
+    ):
+        assert linkedin_scraper.detect_workplace_type(title, location, description) == "remote"
+
+    @pytest.mark.parametrize(
+        "title,description",
+        [
+            ("Senior QA Engineer - Europe", "Hybrid role, two days in the office. Remote work on other days."),
+            ("Senior QA Engineer - Europe", "Remote work is only possible within Germany."),
+            ("QA Engineer (EU citizenship required)", "This is a remote position."),
+        ],
+    )
+    def test_europe_in_title_does_not_override_other_limits(self, linkedin_scraper, title, description):
+        assert linkedin_scraper.detect_workplace_type(title, "Berlin, Germany", description) != "remote"
+
+    @pytest.mark.parametrize("location", ["Greater Dublin", "Cork Metropolitan Area", "Galway"])
+    def test_irish_area_without_the_country_counts_as_ireland(self, linkedin_scraper, location):
+        assert linkedin_scraper.has_eligible_remote_scope(location)
+        assert linkedin_scraper.detect_workplace_type("QA Engineer", location, "This is a remote position.") == "remote"
+        assert linkedin_scraper.detect_workplace_type("QA Engineer", location, "Join our team.") == "onsite"
+
+    @pytest.mark.parametrize("location", ["Dublin, OH", "Dublin, California, United States", "Waterford, MI"])
+    def test_american_towns_with_irish_names_stay_blocked(self, linkedin_scraper, location):
+        assert linkedin_scraper.is_location_blocked(location)
+
+    def test_mentioning_the_dublin_office_is_not_an_office_requirement(self, linkedin_scraper):
+        detect = linkedin_scraper.detect_workplace_type
+        assert detect("QA Engineer", "Ireland", "Fully remote. Visit our Dublin office if you like.") == "remote"
+        assert detect("QA Engineer", "Ireland", "Remote work policy. Based in our Dublin office.") == "onsite"
+        assert detect("QA Engineer", "Ireland", "Remote work allowed after 6 months in office.") == "onsite"
 
 
 class TestDjinniCountryEligibility:
@@ -958,6 +1008,26 @@ class TestDescriptionStopPatterns:
 
     def test_quality_enablement_engineer_is_a_qa_title(self, linkedin_scraper):
         assert linkedin_scraper.is_qa_title("Quality Enablement Engineer") is True
+
+    def test_ai_training_gigs_are_not_software_qa(self, linkedin_scraper):
+        check = linkedin_scraper.is_non_software_quality_evaluation_role
+        assert check("Audiobook QA Specialist - English", "")
+        assert check("Electrical Engineering QA Reviewer", "")
+        assert not check("QA Engineer", "Work with our QA reviewers on test plans.")
+
+    @pytest.mark.parametrize(
+        "title,expected",
+        [
+            ("Quality Engineering Lead", True),
+            ("Technical Staff Member – Quality Engineering (Remote)", True),
+            ("Test Automation Platform Engineer", True),
+            ("Platform Engineer", False),
+            ("Test Automation Engineer with German language", False),
+            ("Regulatory Test Automation Lead", False),
+        ],
+    )
+    def test_quality_engineering_and_test_platform_titles(self, linkedin_scraper, title, expected):
+        assert linkedin_scraper.is_qa_title(title) is expected
         assert linkedin_scraper.is_qa_title("Sales Enablement Specialist") is False
 
     @pytest.mark.parametrize("text", [

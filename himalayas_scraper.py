@@ -1,7 +1,7 @@
 """
 Himalayas API Scraper for Global and European Remote QA / SDET Positions.
-Directly queries official Himalayas Jobs API (https://himalayas.app/jobs/api)
-with structured location and timezone restriction validation.
+Queries the official Himalayas search API (https://himalayas.app/jobs/api/search)
+for QA roles open to Ireland, with structured location and timezone validation.
 """
 
 import urllib.request
@@ -148,15 +148,33 @@ def is_himalayas_location_eligible(
     return True
 
 
+def _normalise_pub_date(value: Any) -> str:
+    """Return YYYY-MM-DD from the epoch seconds the API sends now or the ISO strings it sent before."""
+    if isinstance(value, bool) or not value:
+        return ""
+    if isinstance(value, (int, float)):
+        try:
+            return datetime.datetime.fromtimestamp(value, datetime.timezone.utc).date().isoformat()
+        except (OverflowError, OSError, ValueError):
+            return ""
+    text = str(value).strip()
+    if text.isdigit():
+        return _normalise_pub_date(int(text))
+    return text[:10] if re.match(r"\d{4}-\d{2}-\d{2}", text) else ""
+
+
 class HimalayasJobScraper:
-    BASE_URL = "https://himalayas.app/jobs/api"
+    # /jobs/api is a feed of every profession: its newest 100 cards cover only a few minutes of postings.
+    SEARCH_URL = "https://himalayas.app/jobs/api/search"
+    PAGE_SIZE = 20
+    DEFAULT_QUERIES = ("QA engineer", "QA", "SDET", "test automation", "software tester")
 
-    def __init__(self, max_pages: int = 5, limit_per_page: int = 20):
+    def __init__(self, max_pages: int = 1):
         self.max_pages = max_pages
-        self.limit_per_page = limit_per_page
 
-    def _fetch_page(self, offset: int = 0) -> Optional[Dict[str, Any]]:
-        url = f"{self.BASE_URL}?offset={offset}&limit={self.limit_per_page}"
+    def _fetch_page(self, query: str, page: int = 1) -> Optional[Dict[str, Any]]:
+        params = {"q": query, "country": "IE", "sort": "recent", "page": page}
+        url = f"{self.SEARCH_URL}?{urllib.parse.urlencode(params)}"
         headers = {
             "User-Agent": random.choice(USER_AGENTS),
             "Accept": "application/json",
@@ -169,7 +187,7 @@ class HimalayasJobScraper:
                     return json.loads(resp.read().decode("utf-8", errors="ignore"))
                 logger.warning(f"Unexpected status {resp.status} for Himalayas API")
         except Exception as e:
-            logger.error(f"Error querying Himalayas API at offset {offset}: {e}")
+            logger.error("Error querying Himalayas API (query %r, page %s): %s", query, page, e)
         return None
 
     def _fetch_job_detail(self, url: str) -> Optional[str]:
@@ -248,43 +266,59 @@ class HimalayasJobScraper:
 
     def search_jobs(
         self,
+        queries: Optional[List[str]] = None,
         max_pages: Optional[int] = None,
         remote_only: bool = True,
         qa_only: bool = True,
         limit: int = 50,
+        max_age_days: Optional[int] = None,
     ) -> List[Dict[str, Any]]:
-        pages_to_crawl = max_pages or getattr(config, "HIMALAYAS_MAX_PAGES", self.max_pages) if config else self.max_pages
+        """Search each query, newest first, and return unique roles open to Ireland."""
+        pages_to_crawl = max_pages or self.max_pages
+        oldest = ""
+        if max_age_days:
+            today = datetime.datetime.now(datetime.timezone.utc).date()
+            oldest = (today - datetime.timedelta(days=max_age_days)).isoformat()
         allowed_tz = getattr(config, "HIMALAYAS_ALLOWED_TIMEZONES", [-2, -1, 0, 1, 2, 3, 4]) if config else [-2, -1, 0, 1, 2, 3, 4]
-        all_jobs = []
+        all_jobs: List[Dict[str, Any]] = []
+        checked = set()
 
-        for page in range(pages_to_crawl):
-            if len(all_jobs) >= limit:
-                break
-
-            offset = page * self.limit_per_page
-            data = self._fetch_page(offset=offset)
-            if not data:
-                break
-
-            raw_jobs = data.get("jobs", [])
-            if not raw_jobs:
-                break
-
-            for job in raw_jobs:
+        for query in queries or self.DEFAULT_QUERIES:
+            for page in range(1, pages_to_crawl + 1):
                 if len(all_jobs) >= limit:
+                    return all_jobs
+
+                data = self._fetch_page(query, page)
+                raw_jobs = (data or {}).get("jobs") or []
+                if not raw_jobs:
                     break
 
-                title = (job.get("title") or "").strip()
-                if qa_only and not self.is_qa_title(title):
-                    continue
+                for job in raw_jobs:
+                    if len(all_jobs) >= limit:
+                        return all_jobs
 
-                parsed = self._parse_single_job(
-                    job,
-                    allowed_timezones=allowed_tz,
-                    verify_detail_location=True,
-                )
-                if parsed:
-                    all_jobs.append(parsed)
+                    guid = job.get("guid") or job.get("id")
+                    if guid in checked:
+                        continue
+                    checked.add(guid)
+
+                    title = (job.get("title") or "").strip()
+                    if qa_only and not self.is_qa_title(title):
+                        continue
+                    posted = _normalise_pub_date(job.get("pubDate"))
+                    if posted and posted < oldest:
+                        continue
+
+                    parsed = self._parse_single_job(
+                        job,
+                        allowed_timezones=allowed_tz,
+                        verify_detail_location=True,
+                    )
+                    if parsed:
+                        all_jobs.append(parsed)
+
+                if len(raw_jobs) < self.PAGE_SIZE:
+                    break
 
         return all_jobs
 
@@ -329,6 +363,8 @@ class HimalayasJobScraper:
         from linkedin_scraper import LinkedInJobScraper
         if LinkedInJobScraper.is_description_blocked(clean_desc):
             return None
+        if config and config.is_quality_role_outside_software(title, clean_desc):
+            return None
 
         # Format location label
         if not normalised_locations:
@@ -355,23 +391,13 @@ class HimalayasJobScraper:
             if sal_m:
                 salary = sal_m.group(1).strip()
 
-        # Date formatting
-        pub_date = job.get("pubDate")
-        posted_date = ""
-        if pub_date:
-            try:
-                # Handles ISO or RFC formats e.g. 2026-11-20T...
-                posted_date = pub_date[:10]
-            except Exception:
-                posted_date = ""
-
         return {
             "id": f"himalayas_{guid}",
             "title": title,
             "company": company,
             "location": location_label,
             "url": url,
-            "posted_date": posted_date,
+            "posted_date": _normalise_pub_date(job.get("pubDate")),
             "description": clean_desc,
             "salary": salary,
             "source": "Himalayas",

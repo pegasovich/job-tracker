@@ -6,7 +6,7 @@ from unittest.mock import MagicMock
 import pytest
 
 from database import JobDatabase
-from source_monitor import SourceErrorCapture, report_source_problems, source_error
+from source_monitor import DETAIL_REFUSED_PREFIX, SourceErrorCapture, report_source_problems, source_error
 
 
 @pytest.fixture
@@ -84,6 +84,55 @@ def test_failed_alert_is_retried(memory_db, notifier):
     assert report_source_problems(memory_db, notifier, ["DOU"]) == 1
 
 
+def test_refused_job_pages_are_captured_even_when_the_list_works(capture):
+    log = logging.getLogger("arbeitnow_scraper")
+    log.warning("Error querying Arbeitnow job page: HTTP Error 403: Forbidden")
+    log.warning("Error querying Arbeitnow job page: timed out")
+    failures = capture.drain()
+    assert len(failures) == 1
+    assert source_error(12, failures) == DETAIL_REFUSED_PREFIX + failures[0]
+    # A dead list matters more than its job pages.
+    assert source_error(0, ["HTTP 503", failures[0]]) == "HTTP 503"
+
+
+def test_refused_job_pages_are_reported_once(memory_db, notifier):
+    error = DETAIL_REFUSED_PREFIX + "Error querying Arbeitnow job page: HTTP Error 403: Forbidden"
+    for expected in (0, 0, 1, 0):
+        memory_db.record_source_health("Arbeitnow", 12, error=error)
+        assert report_source_problems(memory_db, notifier, ["Arbeitnow"]) == expected
+    text = notifier.send_message.call_args.args[0]
+    assert "403" in text and DETAIL_REFUSED_PREFIX not in text
+    assert memory_db.get_source_health()[0]["last_ok_at"]
+
+    # A run without unclear jobs asks for no pages, so it is not a recovery and the notice is not repeated.
+    memory_db.record_source_health("Arbeitnow", 12)
+    assert report_source_problems(memory_db, notifier, ["Arbeitnow"]) == 0
+    for _ in range(3):
+        memory_db.record_source_health("Arbeitnow", 12, error=error)
+        assert report_source_problems(memory_db, notifier, ["Arbeitnow"]) == 0
+
+    # A full breakage is still reported, and so is the recovery, even with pages refused again.
+    for _ in range(3):
+        memory_db.record_source_health("Arbeitnow", 0, error="HTTP 503")
+    assert report_source_problems(memory_db, notifier, ["Arbeitnow"]) == 1
+    memory_db.record_source_health("Arbeitnow", 12, error=error)
+    assert report_source_problems(memory_db, notifier, ["Arbeitnow"]) == 1
+    assert "снова работает" in notifier.send_message.call_args.args[0]
+
+
+def test_source_that_never_returned_anything_is_reported_once_after_two_weeks(memory_db, notifier):
+    memory_db.record_source_health("Workable", 0)
+    assert report_source_problems(memory_db, notifier, ["Workable"]) == 0
+    for days, expected in ((13, 0), (14, 1), (15, 0)):
+        first = (datetime.now(timezone.utc) - timedelta(days=days)).isoformat()
+        with memory_db._session() as conn:
+            conn.execute("UPDATE source_health SET first_run_at = ?", (first,))
+            conn.commit()
+        memory_db.record_source_health("Workable", 0)
+        assert report_source_problems(memory_db, notifier, ["Workable"]) == expected
+    assert "не дал ни одной вакансии" in notifier.send_message.call_args.args[0]
+
+
 def test_silent_source_is_reported_only_if_it_used_to_work(memory_db, notifier):
     memory_db.record_source_health("Reperio", 5)
     memory_db.record_source_health("Reperio", 0)
@@ -119,6 +168,7 @@ def test_health_columns_are_added_to_an_existing_database(tmp_path):
     target = JobDatabase(str(tmp_path / "target.db"))
     target.merge_from(str(path))
     assert target.get_source_health()[0]["consecutive_error_runs"] == 0
+    assert target.get_source_health()[0]["first_run_at"] == "2099-01-01"
 
     row = JobDatabase(str(path)).get_source_health()[0]
     assert (row["consecutive_zero_runs"], row["consecutive_error_runs"], row["alert_kind"]) == (4, 0, "")

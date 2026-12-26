@@ -130,6 +130,9 @@ def test_workremotely_eu_accepts_qa_listing_with_visible_ireland_eligible_scope(
     assert jobs[0]["url"] == "https://workremotely.eu/jobs/senior-qa-engineer"
     assert "requirements" in jobs[0]["description"]
     assert "full description" not in jobs[0]["description"]
+    # The engineering list mixes contracts and permanent jobs.
+    assert "employment_type" not in jobs[0]
+    assert WorkRemotelyEUScraper.RESULTS_URL.endswith("/remote-jobs/engineering")
 
 
 def test_workremotely_eu_rejects_non_qa_and_ineligible_scopes():

@@ -181,7 +181,8 @@ class GreenhouseJobScraper:
             salary = sal_m.group(1).strip()
 
         url = job.get("absolute_url") or f"https://boards.greenhouse.io/{company_fallback}/jobs/{job_id}"
-        updated_at = (job.get("updated_at") or "")[:10]
+        # updated_at changes on every edit, so an old posting would look fresh.
+        posted_date = (job.get("first_published") or job.get("updated_at") or "")[:10]
 
         return {
             "id": f"gh_{company_fallback}_{job_id}",
@@ -189,7 +190,7 @@ class GreenhouseJobScraper:
             "company": company,
             "location": location,
             "url": url,
-            "posted_date": updated_at,
+            "posted_date": posted_date,
             "description": clean_desc,
             "salary": salary,
             "source": "Greenhouse",

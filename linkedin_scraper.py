@@ -52,6 +52,41 @@ def get_random_headers(referer: Optional[str] = None) -> dict:
     return headers
 
 
+# LinkedIn writes some Irish areas without the country: "Greater Dublin", "Cork Metropolitan Area".
+# The whole location must match, so "Dublin, OH" and "Waterford, MI" stay American.
+_IRISH_AREA_RE = re.compile(
+    r"(?:greater\s+|county\s+|co\.?\s+)?"
+    r"(?:dublin|cork|galway|limerick|waterford|kilkenny|athlone|sligo|tralee|killarney|kerry)"
+    r"(?:\s+(?:metropolitan\s+)?area)?",
+    re.IGNORECASE,
+)
+_EUROPE = r"(?:the\s+)?(?:european\s+(?:union|economic\s+area)|europe|eu|eea|emea)\b"
+_EUROPE_IN_TITLE_RE = re.compile(
+    r"\b(?:european\s+union|europe|eu|eea|emea)\b"
+    r"(?!\s+(?:citizen|passport|nationals?\b|work\s+permit|projects?\b|markets?\b|institutions?\b|regulat))",
+    re.IGNORECASE,
+)
+_FULLY_REMOTE_RE = re.compile(r"\b(?:full|fully|completely|entirely|100\s*%)[\s-]+remote(?:ly)?\b", re.IGNORECASE)
+# "Our team is spread across Europe" describes the company, so a hiring word is required. A list in
+# brackets, "the EU (Spain, Portugal)", narrows the area unless it names Ireland.
+_EUROPE_HIRING_AREA_RE = re.compile(
+    r"(?:\b(?:candidates?|applicants?|you|must)\b[^.!?\n]{0,60}"
+    r"\b(?:based|located|resid(?:e|ing|ent)|living|live)\s+(?:anywhere\s+)?(?:in|within)\s+"
+    r"|\banywhere\s+(?:in|within|across)\s+"
+    r"|\bremote(?:ly)?\s+(?:in|within|across|throughout|from)\s+"
+    r"|\blocation\s*:\s*(?:(?:fully\s+)?remote\W{0,4})?)"
+    + _EUROPE
+    + r"(?!\s*\((?![^)]*\bireland\b))",
+    re.IGNORECASE,
+)
+
+
+def add_ireland_to_irish_city(location: str) -> str:
+    """Add the country to a location that is only an Irish city or its metropolitan area."""
+    loc = (location or "").strip()
+    return f"{loc}, Ireland" if _IRISH_AREA_RE.fullmatch(loc) else location
+
+
 class LinkedInJobScraper:
     BASE_SEARCH_URL = "https://www.linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings/search"
     BASE_DETAIL_URL = "https://www.linkedin.com/jobs-guest/jobs/api/jobPosting/{}"
@@ -277,8 +312,13 @@ class LinkedInJobScraper:
         for neg in overrides:
             if re.search(neg, t, re.IGNORECASE):
                 # Allow only if title specifically includes explicit QA/SDET markers like "in Test", "SDET", "QA"
+                # or "Test Automation Platform Engineer"
                 # (except non-software rater roles such as "QA Rater").
-                if re.search(r'\braters?\b', t, re.IGNORECASE) or not re.search(r'\b(?:in\s+test|sdet|qa)\b', t, re.IGNORECASE):
+                if re.search(r'\braters?\b', t, re.IGNORECASE) or not re.search(
+                    r'\b(?:in\s+test|sdet|qa|test\s+automation\s+(?:platform|infrastructure|systems?|data|cloud)\s+\w+)\b',
+                    t,
+                    re.IGNORECASE,
+                ):
                     return False
 
         # 2. Positive QA patterns
@@ -307,6 +347,9 @@ class LinkedInJobScraper:
             r'\bquality\s+control(?:\s*\(\s*qc\s*\))?\s+(?:evaluators?|raters?|reviewers?)\b',
             r'\b(?:search|linguistic|content|data|ai)\s+(?:quality\s+)?(?:evaluators?|raters?|reviewers?|annotators?|labelers?)\b',
         ]
+        # AI-training gigs, e.g. "Audiobook QA Specialist". Title only: a real QA team may have "QA reviewers".
+        if re.search(r'\baudiobook\s+(?:qa|quality)\b|\b(?:qa|quality\s+assurance)\s+reviewers?\b', title or "", re.IGNORECASE):
+            return True
         if any(re.search(pattern, text, re.IGNORECASE) for pattern in evaluator_role_patterns):
             return True
 
@@ -328,7 +371,7 @@ class LinkedInJobScraper:
     @staticmethod
     def has_eligible_remote_scope(location: str) -> bool:
         """Return True when a location names Ireland (excluding Northern Ireland) or a broad eligible region."""
-        loc = (location or "").strip()
+        loc = add_ireland_to_irish_city((location or "").strip())
         if not loc:
             return False
         loc_without_northern_ireland = re.sub(r'\bnorthern\s+ireland\b', '', loc, flags=re.IGNORECASE)
@@ -337,6 +380,18 @@ class LinkedInJobScraper:
             loc_without_northern_ireland,
             re.IGNORECASE,
         ))
+
+    @staticmethod
+    def is_europe_wide_remote(title: str, description: str) -> bool:
+        """Return True when a remote role names Europe as the hiring area, whatever its card location is.
+
+        LinkedIn hides the Hybrid badge from guests, so the text must be explicit: either the title
+        names Europe/EU/EMEA, or the description says both "fully remote" and where candidates may live.
+        """
+        if _EUROPE_IN_TITLE_RE.search(title or ""):
+            return True
+        text = description or ""
+        return bool(_FULLY_REMOTE_RE.search(f"{title} {text}") and _EUROPE_HIRING_AREA_RE.search(text))
 
     @staticmethod
     def is_location_blocked(location: str) -> bool:
@@ -390,6 +445,7 @@ class LinkedInJobScraper:
         return False
 
     def detect_workplace_type(self, title: str, location: str, description: str) -> str:
+        location = add_ireland_to_irish_city(location)
         t = title.lower()
         loc = location.lower()
         d = description.lower()
@@ -423,7 +479,7 @@ class LinkedInJobScraper:
             r'residents?\s+of\s+' + guard + r'(?:the\s+)?[a-z]{2,}(?:\s+[a-z]+)?\s+only\b',
             r'tax\s+residen(?:cy|t)\s+in\s+' + guard + place,
             r'remote\s+(?:work\s+)?is\s+only\s+(?:possible|permitted|allowed)\s+(?:within|in)\s+' + guard,
-            r'remote\s+(?:within|from)\s+(?!anywhere\b|any\s|home\b|day\s+(?:one|1)\b|the\s+(?:start|beginning)\b)' + guard + place,
+            r'remote\s+(?:within|from)\s+(?!anywhere\b|wherever\b|any\s|home\b|day\s+(?:one|1)\b|the\s+(?:start|beginning)\b)' + guard + place,
         ]
         config_patterns = getattr(config, "LINKEDIN_DESCRIPTION_STOP_PATTERNS", []) if config else []
         for pattern in domestic_restrictions + config_patterns:
@@ -455,7 +511,12 @@ class LinkedInJobScraper:
             # Hungarian
             "irodai munkavégzés", "személyes jelenlét", "helyszíni munkavégzés",
         ]
-        has_onsite_marker = any(m in d for m in onsite_markers) or any(m in t for m in ["on-site", "onsite", "on site"])
+        # Match from the start of a word: "in office" is also inside "Berlin office" and "Dublin office".
+        has_onsite_marker = bool(
+            re.search(r'(?<!\w)(?:' + '|'.join(map(re.escape, onsite_markers)) + ')', d)
+            or re.search(r'\b(?:based|located|work(?:ing)?)\s+(?:in|at|from|out\s+of)\s+(?:our|the)\s+(?:[\w-]+\s+){1,2}office\b', d)
+            or any(m in t for m in ["on-site", "onsite", "on site"])
+        )
 
         # 3. Hybrid check
         hybrid_markers = [
@@ -526,7 +587,8 @@ class LinkedInJobScraper:
             # EMEA, Worldwide …).  A specific foreign city such as
             # "Mazowieckie, Poland" means the role is at minimum domestic-remote for
             # that country; LinkedIn hides the Hybrid badge from the Guest API for
-            # unauthenticated requests, so we cannot rely on the description alone.
+            # unauthenticated requests, so a passing mention is not enough; step 7 accepts
+            # only the explicit wording of is_europe_wide_remote().
             if self.has_eligible_remote_scope(location):
                 return "remote"
             # Fall through so the foreign-city guard further below can apply.
@@ -591,6 +653,9 @@ class LinkedInJobScraper:
 
         if has_explicit_remote:
             if is_irish_city or is_ireland_generic or is_generic_remote:
+                return "remote"
+            # LinkedIn shows a Europe-wide role under one city or country, e.g. "Germany".
+            if self.is_europe_wide_remote(title, description):
                 return "remote"
             # UK or foreign city without explicit international remote is domestic remote for that country
             return "onsite"

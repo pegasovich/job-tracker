@@ -26,8 +26,18 @@ _AGGREGATOR_COMPANIES = {"jobgether", "proxify", "bairesdev", "crossover", "topt
 _GENERIC_COMPANIES = {"", "unknown", "unknown company", "confidential", "stealth"}
 
 
+# Bumped when the delivery keys below change; older databases then get the new keys once.
+_DELIVERY_KEYS_VERSION = 1
+SHORT_TITLE_MATCH_DAYS = 30
+
+
 def _norm_text(value: Any) -> str:
     return re.sub(r"\s+", " ", str(value or "")).strip().lower()
+
+
+def _norm_title(value: Any) -> str:
+    """Normalize a title so dashes, brackets and commas do not hide a repeat ("+" and "#" keep C++ and C#)."""
+    return " ".join(re.sub(r"[^\w+#]+", " ", _norm_text(value)).split())
 
 
 def normalize_company_name(company: Any) -> str:
@@ -61,24 +71,48 @@ def compute_title_company_fingerprint(job: Dict[str, Any]) -> str:
     Returns an empty string for agencies, generic titles, or missing/unknown companies
     so distinct agency roles with identical generic titles are never suppressed.
     """
+    return _title_company_key(job, "tc:") if len(_norm_title(job.get("title", "")).split()) >= 3 else ""
+
+
+def compute_short_title_fingerprint(job: Dict[str, Any]) -> str:
+    """Key for one- and two-word titles such as "QA Principal".
+
+    A company can have several roles with so short a title, so callers accept a match
+    only from another source and within SHORT_TITLE_MATCH_DAYS.
+    """
+    return _title_company_key(job, "ts:") if len(_norm_title(job.get("title", "")).split()) < 3 else ""
+
+
+def _title_company_key(job: Dict[str, Any], prefix: str) -> str:
     raw_company = str(job.get("company", "") or "")
-    if _is_agency_company(raw_company):
-        return ""
-    norm_title = _norm_text(job.get("title", ""))
+    norm_title = _norm_title(job.get("title", ""))
     norm_company = normalize_company_name(raw_company)
-    if not norm_title or norm_company in _GENERIC_COMPANIES:
+    if not norm_title or norm_company in _GENERIC_COMPANIES or _is_agency_company(raw_company):
         return ""
-    if len(norm_title.split()) < 3:
-        return ""
-    return "tc:" + hashlib.sha256(f"{norm_title}\n{norm_company}".encode("utf-8")).hexdigest()[:40]
+    return prefix + hashlib.sha256(f"{norm_title}\n{norm_company}".encode("utf-8")).hexdigest()[:40]
+
+
+def _source_prefix(job_id: Any) -> str:
+    """Return the source part of a job ID ("lever_ab12" -> "lever"); LinkedIn IDs are bare numbers."""
+    head, separator, _ = str(job_id or "").partition("_")
+    return head if separator else "linkedin"
 
 
 def compute_aggregator_title_fingerprint(job: Dict[str, Any]) -> str:
     """Fingerprint very specific titles so aggregator reposts (e.g. Jobgether on LinkedIn) match."""
-    norm_title = _norm_text(job.get("title", ""))
+    norm_title = _norm_title(job.get("title", ""))
     if len(norm_title.split()) < 5:
         return ""
     return "at:" + hashlib.sha256(norm_title.encode("utf-8")).hexdigest()[:40]
+
+
+def _cross_source_keys(job: Dict[str, Any]) -> list[str]:
+    keys = (
+        compute_title_company_fingerprint(job),
+        compute_short_title_fingerprint(job),
+        compute_aggregator_title_fingerprint(job),
+    )
+    return [key for key in keys if key]
 
 
 class JobDatabase:
@@ -157,9 +191,11 @@ class JobDatabase:
             for column, definition in (
                 ("consecutive_error_runs", "INTEGER DEFAULT 0"),
                 ("alert_kind", "TEXT DEFAULT ''"),
+                ("first_run_at", "TEXT"),
             ):
                 if column not in health_columns:
                     cursor.execute(f"ALTER TABLE source_health ADD COLUMN {column} {definition}")
+            cursor.execute("UPDATE source_health SET first_run_at = last_run_at WHERE first_run_at IS NULL")
             cursor.execute(
                 """
                 CREATE TABLE IF NOT EXISTS skip_digest (
@@ -173,7 +209,34 @@ class JobDatabase:
                 )
                 """
             )
+            if cursor.execute("PRAGMA user_version").fetchone()[0] < _DELIVERY_KEYS_VERSION:
+                self._add_missing_delivery_keys(conn)
+                cursor.execute(f"PRAGMA user_version = {_DELIVERY_KEYS_VERSION}")
             conn.commit()
+
+    @staticmethod
+    def _add_missing_delivery_keys(conn: sqlite3.Connection) -> None:
+        """Compute the current cross-source keys for deliveries stored by older versions."""
+        rows = conn.execute(
+            "SELECT DISTINCT job_id, title, company, first_seen_at FROM delivered_fingerprints ORDER BY first_seen_at"
+        ).fetchall()
+        for job_id, title, company, first_seen_at in rows:
+            job = {"id": job_id, "title": title, "company": company}
+            JobDatabase._store_delivery_keys(conn, job, _cross_source_keys(job), first_seen_at)
+
+    @staticmethod
+    def _store_delivery_keys(conn: sqlite3.Connection, job: Dict[str, Any], keys: list[str], when: str) -> None:
+        # A short-title key counts for a limited time, so it keeps the latest delivery; other keys keep the first.
+        conn.executemany(
+            """
+            INSERT INTO delivered_fingerprints (fingerprint, job_id, title, company, first_seen_at)
+            VALUES (?, ?, ?, ?, ?)
+            ON CONFLICT(fingerprint) DO UPDATE SET
+                job_id = excluded.job_id, first_seen_at = excluded.first_seen_at
+            WHERE excluded.fingerprint LIKE 'ts:%' AND excluded.first_seen_at > delivered_fingerprints.first_seen_at
+            """,
+            [(key, job.get("id", ""), job.get("title", ""), job.get("company", ""), when) for key in keys],
+        )
 
     def claim_next_rotation_index(self, state_key: str, item_count: int) -> int:
         """Atomically return and advance a persisted round-robin cursor."""
@@ -239,16 +302,6 @@ class JobDatabase:
                 keys.append(at_key)
         return keys
 
-    def _delivered_fingerprints_for_store(self, job: Dict[str, Any], description: str = "") -> list[str]:
-        keys = [compute_job_fingerprint(job, description)]
-        tc_key = compute_title_company_fingerprint(job)
-        if tc_key:
-            keys.append(tc_key)
-        at_key = compute_aggregator_title_fingerprint(job)
-        if at_key:
-            keys.append(at_key)
-        return keys
-
     def is_duplicate_delivered(self, job: Dict[str, Any], description: str = "") -> bool:
         """Return True if an equivalent alert was already delivered (exact or cross-source match)."""
         keys = self._delivered_fingerprints_for_check(job, description)
@@ -258,30 +311,25 @@ class JobDatabase:
                 f"SELECT 1 FROM delivered_fingerprints WHERE fingerprint IN ({placeholders}) LIMIT 1",
                 tuple(keys),
             ).fetchone()
-            return row is not None
+            if row is not None:
+                return True
+            short_key = compute_short_title_fingerprint(job)
+            if not short_key:
+                return False
+            row = conn.execute(
+                "SELECT job_id, first_seen_at FROM delivered_fingerprints WHERE fingerprint = ?", (short_key,)
+            ).fetchone()
+        oldest = datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(days=SHORT_TITLE_MATCH_DAYS)
+        return bool(
+            row and _source_prefix(row[0]) != _source_prefix(job.get("id")) and (row[1] or "") >= oldest.isoformat()
+        )
 
     def mark_delivered(self, job: Dict[str, Any], description: str = "") -> None:
         """Persist the content and cross-source fingerprints of a delivered job alert."""
-        keys = self._delivered_fingerprints_for_store(job, description)
+        keys = [compute_job_fingerprint(job, description), *_cross_source_keys(job)]
         now = datetime.datetime.now(datetime.timezone.utc).isoformat()
         with self._session() as conn:
-            conn.executemany(
-                """
-                INSERT OR IGNORE INTO delivered_fingerprints (
-                    fingerprint, job_id, title, company, first_seen_at
-                ) VALUES (?, ?, ?, ?, ?)
-                """,
-                [
-                    (
-                        fp,
-                        job.get("id", ""),
-                        job.get("title", ""),
-                        job.get("company", ""),
-                        now,
-                    )
-                    for fp in keys
-                ],
-            )
+            self._store_delivery_keys(conn, job, keys, now)
             conn.commit()
 
     def add_job(self, job: Dict[str, Any]):
@@ -326,25 +374,20 @@ class JobDatabase:
             prev_zero_runs = int(row[1] or 0) if row else 0
             error_runs = (int(row[2] or 0) if row else 0) + 1 if err_text else 0
 
-            if err_text:
-                last_ok_at = prev_last_ok_at
-                zero_runs = prev_zero_runs
-                stored_error = err_text
-            elif scanned_int > 0:
+            stored_error = err_text
+            if scanned_int > 0:  # Possibly with some job pages refused
                 last_ok_at = now
                 zero_runs = 0
-                stored_error = ""
             else:
                 last_ok_at = prev_last_ok_at
-                zero_runs = prev_zero_runs + 1
-                stored_error = ""
+                zero_runs = prev_zero_runs + (0 if err_text else 1)
 
             conn.execute(
                 """
                 INSERT INTO source_health (
                     source, last_run_at, last_ok_at, last_scanned, consecutive_zero_runs, last_error,
-                    consecutive_error_runs
-                ) VALUES (?, ?, ?, ?, ?, ?, ?)
+                    consecutive_error_runs, first_run_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT(source) DO UPDATE SET
                     last_run_at = excluded.last_run_at,
                     last_ok_at = excluded.last_ok_at,
@@ -353,7 +396,7 @@ class JobDatabase:
                     last_error = excluded.last_error,
                     consecutive_error_runs = excluded.consecutive_error_runs
                 """,
-                (source_name, now, last_ok_at, scanned_int, zero_runs, stored_error, error_runs),
+                (source_name, now, last_ok_at, scanned_int, zero_runs, stored_error, error_runs, now),
             )
             conn.commit()
 
@@ -402,7 +445,7 @@ class JobDatabase:
             rows = conn.execute(
                 """
                 SELECT source, last_run_at, last_ok_at, last_scanned, consecutive_zero_runs, last_error,
-                       consecutive_error_runs, alert_kind
+                       consecutive_error_runs, alert_kind, first_run_at
                 FROM source_health
                 ORDER BY
                     CASE WHEN COALESCE(last_error, '') != '' THEN 0 ELSE 1 END,
@@ -420,6 +463,7 @@ class JobDatabase:
                 "last_error": row[5] or "",
                 "consecutive_error_runs": int(row[6] or 0),
                 "alert_kind": row[7] or "",
+                "first_run_at": row[8] or "",
             }
             for row in rows
         ]
@@ -490,14 +534,22 @@ class JobDatabase:
             if "delivered_fingerprints" in source_tables:
                 conn.execute(
                     """
-                    INSERT OR IGNORE INTO delivered_fingerprints (
+                    INSERT INTO delivered_fingerprints (
                         fingerprint, job_id, title, company, first_seen_at
                     )
                     SELECT
                         fingerprint, job_id, title, company, first_seen_at
                     FROM source_db.delivered_fingerprints
+                    WHERE 1
+                    ON CONFLICT(fingerprint) DO UPDATE SET
+                        job_id = excluded.job_id, first_seen_at = excluded.first_seen_at
+                    WHERE excluded.fingerprint LIKE 'ts:%'
+                        AND excluded.first_seen_at > delivered_fingerprints.first_seen_at
                     """
                 )
+                source_version = conn.execute("PRAGMA source_db.user_version").fetchone()[0]
+                if source_version < _DELIVERY_KEYS_VERSION:
+                    self._add_missing_delivery_keys(conn)
             if "skip_digest" in source_tables:
                 # Rows are kept after sending so a merge cannot put a sent job back in the queue.
                 conn.execute(
@@ -516,18 +568,23 @@ class JobDatabase:
                 }
                 error_runs_sql = "consecutive_error_runs" if "consecutive_error_runs" in source_columns else "0"
                 alert_kind_sql = "alert_kind" if "alert_kind" in source_columns else "''"
+                first_run_sql = "first_run_at" if "first_run_at" in source_columns else "last_run_at"
                 conn.execute(
                     f"""
                     INSERT INTO source_health (
                         source, last_run_at, last_ok_at, last_scanned, consecutive_zero_runs, last_error,
-                        consecutive_error_runs, alert_kind
+                        consecutive_error_runs, alert_kind, first_run_at
                     )
                     SELECT
                         source, last_run_at, last_ok_at, last_scanned, consecutive_zero_runs, last_error,
-                        {error_runs_sql}, {alert_kind_sql}
+                        {error_runs_sql}, {alert_kind_sql}, {first_run_sql}
                     FROM source_db.source_health
                     WHERE 1
                     ON CONFLICT(source) DO UPDATE SET
+                        first_run_at = MIN(
+                            COALESCE(source_health.first_run_at, excluded.first_run_at),
+                            COALESCE(excluded.first_run_at, source_health.first_run_at)
+                        ),
                         last_run_at = CASE
                             WHEN COALESCE(excluded.last_run_at, '') > COALESCE(source_health.last_run_at, '')
                             THEN excluded.last_run_at ELSE source_health.last_run_at END,

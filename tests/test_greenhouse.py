@@ -49,6 +49,20 @@ class TestGreenhouseScraper:
         assert parsed["source"] == "Greenhouse"
         assert parsed["workplace_type"] == "remote"
 
+    def test_posted_date_is_first_publication_not_last_edit(self):
+        raw = {
+            "id": 7,
+            "title": "QA Engineer",
+            "location": {"name": "Remote - Europe"},
+            "content": "Fully remote role.",
+            "first_published": "2025-02-17T10:00:00-05:00",
+            "updated_at": "2026-12-18T10:00:00-05:00",
+        }
+        scraper = GreenhouseJobScraper()
+        assert scraper._parse_single_job(raw, "nebius")["posted_date"] == "2025-02-17"
+        del raw["first_published"]
+        assert scraper._parse_single_job(raw, "nebius")["posted_date"] == "2026-12-18"
+
     def test_escaped_html_tags_do_not_reach_the_location_filter(self):
         """The live API returns escaped HTML; tags after "Location:" used to look like a foreign place."""
         job_raw = dict(

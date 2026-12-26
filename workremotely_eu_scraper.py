@@ -1,4 +1,4 @@
-"""Minimal scraper for WorkRemotely.eu's Ireland contractor results."""
+"""Minimal scraper for WorkRemotely.eu's engineering list."""
 
 import logging
 import re
@@ -75,9 +75,10 @@ class _JobListParser(HTMLParser):
 
 
 class WorkRemotelyEUScraper:
-    """Fetch the public Ireland/freelance page no more than hourly in the runner."""
+    """Fetch the public engineering page no more than hourly in the runner."""
 
-    RESULTS_URL = "https://workremotely.eu/remote-jobs/ireland/freelance"
+    # The Ireland/freelance page never listed a QA role, and QA roles for all of EMEA are not under /ireland/.
+    RESULTS_URL = "https://workremotely.eu/remote-jobs/engineering"
     BASE_URL = "https://workremotely.eu"
     USER_AGENT = (
         "QA-SDET-Job-Tracker/1.0 "
@@ -136,8 +137,7 @@ class WorkRemotelyEUScraper:
                 ),
                 "",
             )
-            # The Ireland/freelance page is a discovery route, not proof that an
-            # individual listing permits Irish residents. Require a visible scope.
+            # The page lists roles for all of Europe, so require a visible scope that includes Ireland.
             if not scope:
                 continue
 
@@ -158,11 +158,7 @@ class WorkRemotelyEUScraper:
                 "url": url,
                 "posted_date": "",
                 # Store a short source note, not a copied job description.
-                "description": (
-                    "Listed in WorkRemotely.eu's Ireland contractor/freelance results; "
-                    "open the listing for requirements."
-                ),
-                "employment_type": "Freelance/contractor listing; B2B not stated",
+                "description": "Listed on WorkRemotely.eu; open the listing for requirements.",
                 "source": "WorkRemotely.eu",
                 "workplace_type": "remote",
             }

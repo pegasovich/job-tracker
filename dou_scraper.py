@@ -3,12 +3,14 @@ DOU (jobs.dou.ua) Scraper for QA / SDET Remote positions.
 Extracts structured JobPostings via official RSS feed.
 """
 
+import datetime
 import urllib.request
 import urllib.parse
 import re
 import html
 import random
 import logging
+from email.utils import parsedate_to_datetime
 from typing import List, Dict, Optional
 
 from scraper_utils import safe_fromstring
@@ -21,6 +23,14 @@ USER_AGENTS = [
     "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:133.0) Gecko/20100101 Firefox/133.0",
 ]
+
+
+def _rss_date_to_iso(value: str) -> str:
+    """Convert an RSS date such as "Thu, 24 Dec 2026 14:59:14 +0200" to YYYY-MM-DD in UTC."""
+    try:
+        return parsedate_to_datetime(value).astimezone(datetime.timezone.utc).date().isoformat()
+    except (TypeError, ValueError, OverflowError):
+        return ""
 
 
 class DouJobScraper:
@@ -120,7 +130,7 @@ class DouJobScraper:
                 "company": company,
                 "location": location,
                 "url": clean_url,
-                "posted_date": pub_date,
+                "posted_date": _rss_date_to_iso(pub_date),
                 "description": clean_desc,
                 "salary": salary,
                 "source": "DOU",

@@ -81,8 +81,19 @@ CANDIDATE_SKILL_IDS = frozenset(
     }
 )
 
-# Soft skills appear in almost every posting and say nothing about technical fit.
-NEUTRAL_SKILL_IDS = frozenset({"communication", "ownership"})
+# Soft skills appear in almost every posting, and business domains describe the employer rather than the work.
+NEUTRAL_SKILL_IDS = frozenset(
+    {
+        "communication",
+        "ownership",
+        "payments_domain",
+        "b2b_saas",
+        "gaming_domain",
+        "healthcare",
+        "retail_ecommerce",
+        "regulatory_compliance",
+    }
+)
 
 # Main stack languages: requiring only ones the candidate lacks is a real mismatch.
 _PROGRAMMING_LANGUAGE_IDS = frozenset(

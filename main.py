@@ -794,12 +794,22 @@ def run_tracker(dry_run: bool = False, test_mode: bool = False):
 
     # --- Himalayas (himalayas.app API) ---
     if getattr(config, "ENABLE_HIMALAYAS", True):
-        himalayas_max_pages = getattr(config, "HIMALAYAS_MAX_PAGES", 5) if not test_mode else 1
-        himalayas_limit = getattr(config, "HIMALAYAS_LIMIT", 50) if not test_mode else 10
-        logger.info(f"🏔️ Поиск на Himalayas API (Страниц: {himalayas_max_pages})...")
-        himalayas = HimalayasJobScraper(max_pages=himalayas_max_pages)
-        himalayas_jobs = himalayas.search_jobs(remote_only=True, limit=himalayas_limit)
-        collect_and_process("Himalayas", himalayas_jobs)
+        poll_interval = getattr(config, "HIMALAYAS_POLL_INTERVAL_SECONDS", 3600)
+        if db.claim_source_poll("himalayas", min_interval_seconds=poll_interval):
+            himalayas_queries = list(getattr(config, "HIMALAYAS_QUERIES", HimalayasJobScraper.DEFAULT_QUERIES))
+            himalayas_pages = getattr(config, "HIMALAYAS_MAX_PAGES", 2)
+            himalayas_limit = getattr(config, "HIMALAYAS_LIMIT", 50)
+            if test_mode:
+                himalayas_queries, himalayas_pages, himalayas_limit = himalayas_queries[:1], 1, 10
+            logger.info(f"🏔️ Поиск на Himalayas API (Запросов: {len(himalayas_queries)})...")
+            himalayas_jobs = HimalayasJobScraper(max_pages=himalayas_pages).search_jobs(
+                queries=himalayas_queries,
+                limit=himalayas_limit,
+                max_age_days=getattr(config, "HIMALAYAS_MAX_AGE_DAYS", 45),
+            )
+            collect_and_process("Himalayas", himalayas_jobs, min_failures=len(himalayas_queries))
+        else:
+            logger.info("[Himalayas] Пропуск опроса: источник опрашивался менее часа назад.")
 
     # --- Jobicy public API ---
     if getattr(config, "ENABLE_JOBICY", True):
@@ -824,11 +834,11 @@ def run_tracker(dry_run: bool = False, test_mode: bool = False):
         )
         collect_and_process("Remote OK", remoteok_jobs, require_confirmed_remote=True)
 
-    # --- WorkRemotely.eu Ireland contractor/freelance results ---
+    # --- WorkRemotely.eu engineering list ---
     if getattr(config, "ENABLE_WORKREMOTELY_EU", True):
         poll_interval = getattr(config, "WORKREMOTELY_EU_POLL_INTERVAL_SECONDS", 3600)
         if db.claim_source_poll("workremotely_eu", min_interval_seconds=poll_interval):
-            logger.info("🔎 Поиск QA/SDET контрактов WorkRemotely.eu (Ireland eligibility)...")
+            logger.info("🔎 Поиск QA/SDET вакансий WorkRemotely.eu (Ireland eligibility)...")
             source = WorkRemotelyEUScraper()
             limit = getattr(config, "WORKREMOTELY_EU_LIMIT", 50) if not test_mode else 10
             jobs = source.search_jobs(limit=limit)
@@ -1131,6 +1141,7 @@ def run_tracker(dry_run: bool = False, test_mode: bool = False):
                         [name for name, *_ in source_stats],
                         error_runs=getattr(config, "SOURCE_ALERT_ERROR_RUNS", 3),
                         silent_days=getattr(config, "SOURCE_ALERT_SILENT_DAYS", 7),
+                        never_days=getattr(config, "SOURCE_ALERT_NEVER_DAYS", 14),
                     )
                 digest_count = send_due_skip_digest(db, notifier)
                 if digest_count:
@@ -1140,10 +1151,13 @@ def run_tracker(dry_run: bool = False, test_mode: bool = False):
         summary_path = os.getenv("GITHUB_STEP_SUMMARY", "").strip()
         if summary_path:
             try:
+                # Rows of disabled or renamed sources stay in the table, so skip those no longer polled.
+                recent = (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(days=2)).isoformat()
                 flagged = [
                     row
                     for row in db.get_source_health()
-                    if row["consecutive_zero_runs"] >= 5 or row["last_error"]
+                    if (row["consecutive_zero_runs"] >= 5 or row["last_error"])
+                    and (row["last_run_at"] or "") >= recent
                 ]
                 if flagged:
                     lines = [

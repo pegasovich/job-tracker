@@ -23,7 +23,7 @@ See [AGENTS.md](./AGENTS.md) for a concise architecture & invariants guide for A
 Searching for genuine international remote QA roles is fraught with friction:
 1. **"Fake Remote" Listings:** Roles tagged as "Remote" that actually require domestic residency in Germany, Poland, France, Spain, or the UK due to local labor tax laws.
 2. **False Positives:** Non-QA roles (Backend Engineers doing TDD, DevOps, Scrum Masters) cluttering search feeds.
-3. **Information Fragmentation:** Tech jobs are scattered across global portals (LinkedIn), startup boards (Djinni), direct company ATS systems (Greenhouse, Lever), curated remote aggregators (Remotive, Himalayas), European tech hubs (DOU), and open APIs (Arbeitnow).
+3. **Information Fragmentation:** Tech jobs are scattered across global portals (LinkedIn), startup boards (Djinni), direct company ATS systems (Greenhouse, Lever), curated remote aggregators (Himalayas, Jobicy), European tech hubs (DOU), and open APIs (Arbeitnow).
 4. **Duplicate Spam:** The same role reposted across different boards or multi-device tracker runs.
 
 **This application solves all of the above automatically:**
@@ -32,7 +32,7 @@ Searching for genuine international remote QA roles is fraught with friction:
 * 💰 **Extracts Transparent Salaries & B2B Rates** directly from structured API payloads and descriptions.
 * 💾 **Deduplicates Across Runs** using an idempotent SQLite storage layer.
 * 📱 **Dispatches Instant Telegram Alerts** with formatted cards, posting date/age, rule-based 0–100 match score (required skills weigh more than nice-to-have ones) + `Apply / Consider / Skip` verdict and freshness/repost flags, tech stack tags, salary badges, and direct links. `Skip` matches arrive as one daily list after 18:00 UTC.
-* 🛠 **Reports Broken Sources** in Telegram: once when a source fails three polls in a row or goes silent for a week, and once when it recovers.
+* 🛠 **Reports Broken Sources** in Telegram: once when a source fails three polls in a row, goes silent for a week, returns nothing in its first two weeks or refuses its job pages, and once when it recovers.
 
 ---
 
@@ -41,7 +41,7 @@ Searching for genuine international remote QA roles is fraught with friction:
 | Provider | Integration Type | Regional Focus | Highlights & Data Extracted | Status |
 |---|---|---|---|---|
 | 🔵 **LinkedIn** | Guest API (`seeMoreJobPostings`) | Ireland, Europe, Worldwide | Zero login/cookie risk; searches multiple targeted regions over the past 24 hours (up to 20 cards per slot); cloud-optimized adaptive rate-limit backoff (10-15s). | ✅ Enabled |
-| 🟢 **Djinni.co** | Schema.org JSON-LD Parser | Pan-European & Worldwide | Structured Schema microdata; applicant location requirement validation; USD salary parsing. | ✅ Enabled |
+| 🟢 **Djinni.co** | Schema.org JSON-LD Parser | Pan-European & Worldwide | `QA Automation` and `QA` categories; structured Schema microdata; applicant location requirement validation; USD salary parsing. | ✅ Enabled |
 | 🟡 **DOU** | Official RSS Feed (`feeds/?category=QA&remote`) | Europe, CEE, Remote & B2B | Real-time XML feed; full descriptions; automated B2B salary and country extraction. | ✅ Enabled |
 | 🌐 **Arbeitnow** | Open REST API + vacancy-page text/Schema.org JSON-LD | European Union & Remote | Free public API; generic remote cards are verified against page location/security requirements so UK-only listings are not treated as Ireland-eligible; unavailable detail pages are deferred; non-English heuristics filter. | ✅ Enabled |
 | 🌱 **Greenhouse** | Direct Company ATS (`boards-api.greenhouse.io`) | Worldwide & Remote-first | Direct carrier portal API for 40+ top tech companies (Stripe, Cloudflare, Datadog, Elastic, Toast, Intercom, etc.); zero recruiter middleman. | ✅ Enabled |
@@ -51,16 +51,16 @@ Searching for genuine international remote QA roles is fraught with friction:
 | 🏢 **SmartRecruiters** | Direct Company ATS (`api.smartrecruiters.com/v1/companies`) | Ireland, Europe & Global Remote | Keyless Postings API (`q=QA/SDET/Test`, hourly polled) with remote flag and domestic country filtering (Mirantis, Invisible Technologies, Version 1). | ✅ Enabled |
 | 🧩 **Recruitee** | Direct Company ATS (`{company}.recruitee.com/api/offers/`) | Europe & Remote | Keyless JSON scraper wired and ready (hourly polled, structured salary); disabled until verified Ireland/EU remote English QA boards are added (2026-12-26 probe found 0). | ❌ Disabled |
 | 🇪🇺 **Personio** | Direct Company ATS (`{company}.jobs.personio.de/xml`) | Europe / DACH & Remote | Keyless XXE-safe XML scraper wired and ready (hourly polled); disabled until verified Ireland/EU remote English QA boards are added (2026-12-26 probe found 0). | ❌ Disabled |
-| 🏔️ **Himalayas** | Curated Remote REST API (`himalayas.app/jobs/api`) | Global & EMEA Remote | Pure 100% remote board; normalized location/timezone restrictions, detail-page verification for ambiguous country scopes, UTC+0/+1 Irish overlap verification, and salary parsing. | ✅ Enabled |
+| 🏔️ **Himalayas** | Curated Remote REST search API (`himalayas.app/jobs/api/search`) | Global & EMEA Remote | Pure 100% remote board searched for QA roles open to Ireland, newest first, hourly; normalized location/timezone restrictions, detail-page verification for ambiguous country scopes, UTC+0/+1 Irish overlap verification, and salary parsing. | ✅ Enabled |
 | 🟠 **Jobicy** | Public Remote Jobs API (`jobicy.com/api/jobs`) | Europe, Ireland & Worldwide | QA/SDET keyword feeds; requires explicit Ireland/Europe/worldwide eligibility; poll limited to once per hour; source link retained. | ✅ Enabled |
-| 🌍 **Remote OK** | Public JSON API (`remoteok.com/api`) | Worldwide & regional remote | QA/SDET tag feeds; rejects country-ineligible and explicit hybrid/office roles; links to original listing. | ✅ Enabled |
+| 🌍 **Remote OK** | Public JSON API (`remoteok.com/api`) | Worldwide & regional remote | QA/SDET tag feeds; rejects country-ineligible and explicit hybrid/office roles; links to original listing. Its free API held no QA roles on 2026-12-26. | ❌ Disabled |
 | 🇮🇪 **TechJobs.ie** | Public Irish QA listings | Ireland | Only explicit remote roles with Ireland-compatible location scope; hourly polling; stores concise card metadata. | ✅ Enabled |
 | 🇮🇪 **Back to Work Connect** | Public Irish job board (`backtoworkconnect.ie/search/job`) | Ireland, Europe & Worldwide where explicitly stated | Public paginated listings; filters to QA/SDET roles with Ireland-compatible remote scope, Kerry-area hybrid or Tralee/Killarney on-site; hourly polling. | ✅ Enabled |
 | 🌐 **Jobgether** | Public JSON Search API (`jobgether.com/astroapi/ai/jobs.json`) | Ireland, Europe & Anywhere | Hourly polled full-remote QA/SDET feed (`locations=ireland`), 14-day freshness cutoff, non-English title & location filtering (card metadata only; `/offer/` pages are not fetched). | ✅ Enabled |
 | 🇮🇪 **WorkRemote.ie** | Public category pages (`workremote.ie/remote-software-jobs-ireland/`, `remote-ai-jobs-ireland/`) | Ireland (Stamp 4 / eligible remote) | Hourly polled, `robots.txt`-compliant HTML parser; keeps strictly `eligible` fully remote QA/SDET roles. | ✅ Enabled |
 | 🇮🇪 **Morgan McKinley** | Public Ireland technology listings (`morganmckinley.com/ie/jobs/discipline/technology-jobs`) | Ireland (remote, Kerry hybrid, Tralee/Killarney on-site) | Hourly polled across pages 1–4; fetches detail Schema.org JSON-LD only for QA/SDET titles and rejects distant hybrid/on-site roles. | ✅ Enabled |
-| 🚀 **Remotive** | Curated Remote API (`remotive.com/api/remote-jobs`) | Worldwide & Pan-European | Curated 100% remote positions with structured candidate location requirements validation; salary extraction. | ✅ Enabled |
-| 🌍 **WorkRemotely.eu** | Public Ireland contractor/freelance results | Ireland, Europe & Worldwide where explicitly stated | QA/SDET roles only; hourly polling; requires visible Ireland-compatible scope and keeps a short source note instead of copying descriptions. | ✅ Enabled |
+| 🚀 **Remotive** | Curated Remote API (`remotive.com/api/remote-jobs`) | Worldwide & Pan-European | Curated 100% remote positions with structured candidate location requirements validation; salary extraction. Its free API held no QA roles on 2026-12-26. | ❌ Disabled |
+| 🌍 **WorkRemotely.eu** | Public engineering list (one page per hour) | Ireland, Europe & Worldwide where explicitly stated | QA/SDET roles only; hourly polling; requires visible Ireland-compatible scope and keeps a short source note instead of copying descriptions. | ✅ Enabled |
 | 🧳 **Working Nomads** | Public Remote JSON API (`workingnomads.com/api/exposed_jobs/`) | Global, Europe & CET-compatible remote | Keyless JSON feed; hourly polling; filters non-English raters & hybrid/onsite roles; parses B2B/contract tags. | ✅ Enabled |
 | 🇪🇺 **EuroJobs** | Public REST API (`eurojobs.ai/api/v1/jobs`) | EU/EEA, Ireland & Europe remote | Keyless ATS-backed API; hourly polling; filters live/remote/IE-eligible QA/SDET titles, fetches `description_html` lazily, and links to public listing URLs for attribution. | ✅ Enabled |
 | 🆓 **FreeHire** | Public Agent REST API (`freehire.me/api/v1/agent/jobs/search`) | Ireland-eligible remote | Keyless API queried with `category=qa&countries=ie&work_mode=remote&source_exclude=jobgether&posted_within_days=30&description_format=text`; hourly polling; reads `enrichment` salary & `reality` freshness/repost metadata and falls back from empty `url` to `apply_url`. | ✅ Enabled |
@@ -111,7 +111,7 @@ Raw Job from Scraper
   * Marketing & Growth: *A/B Testing Specialist*, *Conversion Rate Optimization (CRO)*.
 
 ### 2. Level 1: Idempotent Deduplication
-Stores processed IDs in SQLite (`jobs_seen.db`). Duplicate items trigger `INSERT OR IGNORE`, preventing redundant alerts and guaranteeing idempotency across parallel or multi-machine runs.
+Stores processed IDs in SQLite (`jobs_seen.db`). Duplicate items trigger `INSERT OR IGNORE`, preventing redundant alerts and guaranteeing idempotency across parallel or multi-machine runs. The same role from another source is recognized by title and employer, ignoring punctuation; one- and two-word titles match only across sources within 30 days.
 
 ### 3. Level 2: Cross-Source Geo-Blocking (US Domestic & Overseas Restrictions)
 * **Universal Remote:** Roles open to candidates Worldwide, Pan-European, EU, or Ireland are approved.
@@ -197,7 +197,7 @@ job-tracker/
 ├── jobicy_scraper.py          # Jobicy public remote jobs API & Ireland eligibility filter
 ├── remoteok_scraper.py        # Remote OK public JSON feed & location filter
 ├── techjobs_ie_scraper.py     # TechJobs.ie Irish remote QA listings
-├── workremotely_eu_scraper.py # WorkRemotely.eu Ireland contractor results
+├── workremotely_eu_scraper.py # WorkRemotely.eu engineering list
 ├── workingnomads_scraper.py   # Working Nomads public remote JSON feed scraper
 ├── eurojobs_scraper.py        # EuroJobs public REST API scraper (EU/IE remote QA/SDET)
 ├── freehire_scraper.py        # FreeHire public agent API scraper (IE remote QA/SDET)

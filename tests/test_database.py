@@ -1,4 +1,10 @@
+import contextlib
+import datetime
+import sqlite3
+
 import pytest
+
+from database import JobDatabase
 
 
 class TestJobDatabase:
@@ -192,6 +198,59 @@ class TestJobDatabase:
         }
         memory_db.mark_delivered(welo)
         assert memory_db.is_duplicate_delivered(linkedin_agg) is True
+
+    def test_punctuation_does_not_hide_a_repeat(self, memory_db):
+        role = {"id": "ashby_1", "title": "Technical Support Engineer – EMEA", "company": "ClickHouse"}
+        memory_db.mark_delivered(role)
+        same = {"id": "freehire_2", "title": "Technical Support Engineer - EMEA", "company": "ClickHouse"}
+        other = {"id": "freehire_3", "title": "Technical Support Engineer - APAC", "company": "ClickHouse"}
+        assert memory_db.is_duplicate_delivered(same) is True
+        assert memory_db.is_duplicate_delivered(other) is False
+        memory_db.mark_delivered({"id": "dou_1", "title": "QA Engineer (C++)", "company": "Acme"})
+        assert not memory_db.is_duplicate_delivered({"id": "djinni_1", "title": "QA Engineer (C#)", "company": "Acme"})
+
+    def test_short_title_repeats_only_across_sources_and_for_a_month(self, memory_db):
+        def job(job_id, company="CoinsPaid", description=""):
+            return {"id": job_id, "title": "QA Principal", "company": company, "description": description or job_id * 20}
+
+        memory_db.mark_delivered(job("lever_1"))
+        assert memory_db.is_duplicate_delivered(job("himalayas_1")) is True
+        assert memory_db.is_duplicate_delivered(job("4502463195")) is True
+        assert memory_db.is_duplicate_delivered(job("lever_2")) is False  # A second opening on the same board
+        assert memory_db.is_duplicate_delivered(job("himalayas_1", company="Other")) is False
+
+        old = (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(days=31)).isoformat()
+        with memory_db._session() as conn:
+            conn.execute("UPDATE delivered_fingerprints SET first_seen_at = ?", (old,))
+            conn.commit()
+        assert memory_db.is_duplicate_delivered(job("himalayas_1")) is False
+        memory_db.mark_delivered(job("lever_2"))  # A newer delivery starts a new month.
+        assert memory_db.is_duplicate_delivered(job("himalayas_1")) is True
+
+    def test_old_deliveries_get_the_new_keys_on_open_and_on_merge(self, tmp_path):
+        path = str(tmp_path / "old.db")
+        JobDatabase(path)
+        recent = datetime.datetime.now(datetime.timezone.utc).isoformat()
+        with contextlib.closing(sqlite3.connect(path)) as conn:
+            conn.executemany(
+                "INSERT INTO delivered_fingerprints VALUES (?, ?, ?, ?, ?)",
+                [
+                    ("hash1", "dou_1", "QA Engineer – Cikumas", "Cikumas", "2026-12-01T00:00:00+00:00"),
+                    ("hash2", "lever_1", "QA Principal", "CoinsPaid", recent),
+                ],
+            )
+            conn.execute("PRAGMA user_version = 0")
+            conn.commit()
+
+        merged = JobDatabase(str(tmp_path / "new.db"))
+        merged.merge_from(path)
+        for db in (merged, JobDatabase(path)):
+            assert db.is_duplicate_delivered({"id": "djinni_9", "title": "QA Engineer - Cikumas", "company": "Cikumas"})
+            assert db.is_duplicate_delivered({"id": "himalayas_9", "title": "QA Principal", "company": "Coinspaid"})
+        with contextlib.closing(sqlite3.connect(path)) as conn:
+            assert conn.execute("PRAGMA user_version").fetchone()[0] == 1
+            dates = dict(conn.execute("SELECT job_id, MIN(first_seen_at) FROM delivered_fingerprints GROUP BY job_id"))
+        assert dates == {"dou_1": "2026-12-01T00:00:00+00:00", "lever_1": recent}
 
 
 class TestSourceHealth:

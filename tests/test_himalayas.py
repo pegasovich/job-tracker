@@ -1,8 +1,9 @@
 from unittest.mock import patch, MagicMock
 import urllib.error
 import json
+import time
 import pytest
-from himalayas_scraper import HimalayasJobScraper, is_himalayas_location_eligible
+from himalayas_scraper import HimalayasJobScraper, _normalise_pub_date, is_himalayas_location_eligible
 from telegram_notifier import TelegramNotifier
 
 SAMPLE_HIMALAYAS_RESPONSE = {
@@ -212,8 +213,70 @@ class TestHimalayasScraper:
         scraper = HimalayasJobScraper()
         with patch("urllib.request.urlopen") as mock_urlopen:
             mock_urlopen.side_effect = urllib.error.URLError("Timeout")
-            res = scraper._fetch_page(0)
+            res = scraper._fetch_page("QA")
             assert res is None
+
+    def test_searches_by_keyword_for_ireland_newest_first(self):
+        response = MagicMock(status=200)
+        response.read.return_value = b'{"jobs": []}'
+        with patch("urllib.request.urlopen") as mock_urlopen:
+            mock_urlopen.return_value.__enter__.return_value = response
+            HimalayasJobScraper().search_jobs(queries=["QA engineer"])
+        assert mock_urlopen.call_args[0][0].full_url == (
+            "https://himalayas.app/jobs/api/search?q=QA+engineer&country=IE&sort=recent&page=1"
+        )
+
+    def test_queries_are_merged_without_repeats_or_old_postings(self):
+        now = int(time.time())
+
+        def card(guid, age_days):
+            return {
+                "guid": guid,
+                "title": "QA Engineer",
+                "companyName": "Example",
+                "locationRestrictions": ["Ireland"],
+                "description": "Fully remote.",
+                "pubDate": now - age_days * 86400,
+            }
+
+        pages = {
+            ("QA", 1): [card("a", 1), card("old", 45)] + [card("a", 1)] * 18,  # Full page, so page 2 is read.
+            ("QA", 2): [card("b", 2)],
+            ("SDET", 1): [card("b", 2), card("c", 3)],
+        }
+        scraper = HimalayasJobScraper(max_pages=2)
+        with patch.object(
+            scraper, "_fetch_page", side_effect=lambda query, page: {"jobs": pages[(query, page)]}
+        ) as fetch:
+            jobs = scraper.search_jobs(queries=["QA", "SDET"], max_age_days=30)
+        assert [job["id"] for job in jobs] == ["himalayas_a", "himalayas_b", "himalayas_c"]
+        assert fetch.call_count == 3
+
+    @pytest.mark.parametrize(
+        "title,description,kept",
+        [
+            ("Quality Assurance Specialist, Global Underwriting", "Review insurance underwriting files.", False),
+            ("VIP Quality Specialist", "Listen to casino support calls.", False),
+            ("Quality Assurance Specialist", "Write test cases for software testing of our app.", True),
+            ("E2E Tester", "Join our team.", True),
+        ],
+    )
+    def test_quality_roles_outside_software_are_dropped(self, title, description, kept):
+        raw = {"guid": "g", "title": title, "locationRestrictions": ["Ireland"], "description": description}
+        assert (HimalayasJobScraper()._parse_single_job(raw) is not None) is kept
+
+    @pytest.mark.parametrize(
+        "raw,expected",
+        [
+            (1798156800, "2026-12-25"),
+            ("1798156800", "2026-12-25"),
+            ("2026-11-20T10:00:00Z", "2026-11-20"),
+            ("yesterday", ""),
+            (None, ""),
+        ],
+    )
+    def test_publication_date_formats(self, raw, expected):
+        assert _normalise_pub_date(raw) == expected
 
     def test_himalayas_telegram_badge_formatting(self, notifier_configured):
         job = {

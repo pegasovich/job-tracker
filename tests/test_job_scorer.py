@@ -253,3 +253,12 @@ def test_send_job_alert_renders_date_age_and_verdict_badges():
     text = mock_send.call_args[0][0]
     assert "📅 <b>Дата:</b> 2026-12-20 (2 дн. назад)" in text
     assert "📊 <b>Совпадение:</b> 88/100 · 🟢 Apply (Python, pytest)" in text
+
+
+def test_business_domains_do_not_change_the_score():
+    base = "Requirements: Python, Playwright, SQL, Docker, Kubernetes."
+    domains = " We build e-commerce, gaming, healthcare and B2B SaaS products with payment processing and GDPR compliance."
+    plain = score_job({"title": "QA Engineer", "description": base})
+    with_domains = score_job({"title": "QA Engineer", "description": base + domains})
+    assert with_domains["score"] == plain["score"]
+    assert with_domains["missing"] == plain["missing"]

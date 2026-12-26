@@ -4,6 +4,7 @@ import urllib.error
 
 import pytest
 
+import config
 from djinni_scraper import DjinniJobScraper, has_ukrainian_remote_phrase, is_djinni_country_eligible
 
 
@@ -112,3 +113,8 @@ class TestDjinniScraper:
         assert is_djinni_country_eligible({"applicant_countries": ["PL"], "applicant_regions": ["Europe"]}) is True
         assert is_djinni_country_eligible({"applicant_countries": ["IE"], "applicant_regions": []}) is True
         assert is_djinni_country_eligible({"applicant_countries": ["PL", "UA"], "applicant_regions": []}) is False
+
+
+def test_configured_categories_exist_on_djinni():
+    # Djinni answers an unknown category such as the former "QA Manual" with its general job list.
+    assert config.DJINNI_KEYWORDS == ["QA Automation", "QA"]

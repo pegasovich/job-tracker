@@ -2,7 +2,7 @@ from unittest.mock import patch, MagicMock
 import urllib.error
 import json
 import pytest
-from dou_scraper import DouJobScraper
+from dou_scraper import DouJobScraper, _rss_date_to_iso
 from telegram_notifier import TelegramNotifier
 
 
@@ -69,6 +69,12 @@ class TestDouScraper:
         assert job3["id"] == "dou_381111"
         assert job3["title"] == "QA Lead without company marker"
         assert job3["company"] == "Unknown Company"
+
+    def test_publication_date_is_iso_so_the_scorer_can_read_it(self):
+        jobs = DouJobScraper().parse_feed(SAMPLE_DOU_RSS)
+        assert {job["posted_date"] for job in jobs} == {"2026-11-20"}
+        assert _rss_date_to_iso("Fri, 25 Dec 2026 01:00:00 +0200") == "2026-12-24"
+        assert _rss_date_to_iso("") == _rss_date_to_iso("soon") == ""
 
     def test_parse_feed_handles_invalid_xml(self):
         scraper = DouJobScraper()

@@ -12,6 +12,15 @@ Notable project changes are recorded here.
 
 ### Fixed
 
+- Find QA roles that the sources had but the tracker missed:
+  - Himalayas is searched by QA keywords with `country=IE` (`HIMALAYAS_QUERIES`, hourly) instead of reading the newest 100 cards of all professions. Quality roles outside software and AI-training gigs are dropped (`himalayas_scraper.py`, `config.py`, `linkedin_scraper.py`).
+  - Djinni renamed its `QA Manual` category to `QA`; the old name returned the general job list (`DJINNI_KEYWORDS`).
+  - WorkRemotely.eu is read from its engineering list, because the Ireland/freelance page never listed a QA role (`workremotely_eu_scraper.py`).
+  - "Greater Dublin", "Cork Metropolitan Area" and similar areas count as Ireland. A role shown under a foreign city passes when it is explicitly remote across Europe. "Dublin office" and "Berlin office" are no longer read as "in office" (`linkedin_scraper.py`).
+  - "Quality Engineering" and "Test Automation Platform Engineer" count as QA titles.
+- Stop repeats that differ only in dashes or brackets, match one- and two-word titles across sources for 30 days, and add the missing keys to deliveries made before 2026-12-20 (`database.py`).
+- Read publication dates from DOU and Himalayas, and use the first publication date on Greenhouse instead of the last edit, so old postings are no longer shown as fresh.
+- Stop business domains such as e-commerce or gaming from changing the match score (`job_scorer.py`).
 - Stop labelling FreeHire jobs without a location as `Remote (Ireland)`; the card now says the country is not specified (`freehire_scraper.py`). Reject the Jobgether template "available from: Europe, European Union, EMEA, <one European country>" unless that country is Ireland (`config.py`).
 - Recognize Ukrainian remote wording such as "віддалена робота" on Djinni (`djinni_scraper.py`), and software QC titles such as "Lead Automation QC" or "QC Engineer" (`config.py`). Negated, partial or hybrid wording and lab, "QC Analyst" or Quebec "QC" titles stay rejected.
 - Stop rejecting suitable roles because of misread text (`config.py`, `linkedin_scraper.py`, `greenhouse_scraper.py`, `tests/test_filters.py`, `tests/test_greenhouse.py`):
@@ -29,6 +38,8 @@ Notable project changes are recorded here.
 
 ### Changed
 
+- Disable Remotive and Remote OK, whose free APIs hold no QA roles, and remove the dead `coursera` Greenhouse board (`config.py`).
+- Report a source once in Telegram when it has returned nothing for its first 14 days, or when its list opens but its job pages are refused (`source_monitor.py`, `SOURCE_ALERT_NEVER_DAYS`).
 - Ask for remote work in words in LinkedIn queries (`LINKEDIN_REMOTE_PHRASES` in `config.py`), because the guest search ignores its remote-only filter and returned mostly on-site cards. The number of requests is unchanged.
 - Refresh direct ATS company lists after checking 1,250 boards: add 14 companies that hire remotely in Ireland, Europe or worldwide, and remove 30 with no such roles (`LEVER_COMPANIES`, `ASHBY_COMPANIES`, `WORKABLE_COMPANIES`, `SMARTRECRUITERS_COMPANIES` in `config.py`). Ashby alerts use real company names (`ASHBY_COMPANY_NAMES`) so roles already sent from another source are not repeated.
 - Search LinkedIn by `LINKEDIN_REGION_SCHEDULE`: of every 6 runs, 3 cover Ireland, 2 Europe and 1 Worldwide, with the same single search per run (`config.py`, `main.py`).
