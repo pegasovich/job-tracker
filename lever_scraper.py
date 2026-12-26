@@ -4,6 +4,7 @@ Queries official Lever Job Board APIs (api.lever.co/v0/postings/{company}?mode=j
 for remote QA / SDET openings with zero middleman or scraper bans.
 """
 
+import urllib.error
 import urllib.request
 import urllib.parse
 import json
@@ -26,6 +27,7 @@ logger = logging.getLogger(__name__)
 
 class LeverJobScraper:
     BASE_URL = "https://api.lever.co/v0/postings/{company}?mode=json"
+    EU_BASE_URL = "https://api.eu.lever.co/v0/postings/{company}?mode=json"
 
     def __init__(self, companies: Optional[List[str]] = None):
         if companies is not None:
@@ -42,25 +44,37 @@ class LeverJobScraper:
             ]
 
     def _fetch_company_jobs(self, company: str) -> Optional[List[Dict[str, Any]]]:
-        url = self.BASE_URL.format(company=company)
         headers = {
             "User-Agent": random.choice(USER_AGENTS),
             "Accept": "application/json",
             "Accept-Language": "en-US,en;q=0.9",
         }
-
-        req = urllib.request.Request(url, headers=headers)
-        try:
-            with urllib.request.urlopen(req, timeout=12) as resp:
-                if resp.status == 200:
-                    data = json.loads(resp.read().decode("utf-8", errors="ignore"))
-                    if isinstance(data, list):
-                        return data
-                    logger.warning(f"Unexpected response format for Lever company '{company}': {type(data)}")
-                else:
+        last_error: Optional[Exception] = None
+        for template in (self.BASE_URL, self.EU_BASE_URL):
+            url = template.format(company=urllib.parse.quote(company.strip(), safe="-"))
+            req = urllib.request.Request(url, headers=headers)
+            try:
+                with urllib.request.urlopen(req, timeout=12) as resp:
+                    if resp.status == 200:
+                        data = json.loads(resp.read().decode("utf-8", errors="ignore"))
+                        if isinstance(data, list):
+                            return data
+                        logger.warning(f"Unexpected response format for Lever company '{company}': {type(data)}")
+                        return None
                     logger.warning(f"Unexpected status {resp.status} for Lever company: {company}")
-        except Exception as e:
-            logger.error(f"Error querying Lever API for '{company}': {e}")
+                    return None
+            except urllib.error.HTTPError as e:
+                last_error = e
+                if e.code == 404 and template == self.BASE_URL:
+                    # EU-hosted Lever workspaces return 404 on api.lever.co and serve from api.eu.lever.co.
+                    continue
+                logger.error(f"Error querying Lever API for '{company}': {e}")
+                return None
+            except Exception as e:
+                logger.error(f"Error querying Lever API for '{company}': {e}")
+                return None
+        if last_error is not None:
+            logger.error(f"Error querying Lever API for '{company}': {last_error}")
         return None
 
     @staticmethod

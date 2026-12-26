@@ -119,6 +119,8 @@ class TestTelegramNotifier:
             ("Archer", "Archer Recruitment", "Открыть вакансию на Archer"),
             ("Workable", "Workable (Direct ATS)", "Открыть вакансию на Workable"),
             ("SmartRecruiters", "SmartRecruiters (Direct ATS)", "Открыть вакансию на SmartRecruiters"),
+            ("Recruitee", "Recruitee (Direct ATS)", "Открыть вакансию на Recruitee"),
+            ("Personio", "Personio (Direct ATS)", "Открыть вакансию на Personio"),
         ],
     )
     @patch("urllib.request.urlopen")

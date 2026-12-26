@@ -45,10 +45,12 @@ Searching for genuine international remote QA roles is fraught with friction:
 | 🟡 **DOU** | Official RSS Feed (`feeds/?category=QA&remote`) | Europe, CEE, Remote & B2B | Real-time XML feed; full descriptions; automated B2B salary and country extraction. | ✅ Enabled |
 | 🌐 **Arbeitnow** | Open REST API + vacancy-page text/Schema.org JSON-LD | European Union & Remote | Free public API; generic remote cards are verified against page location/security requirements so UK-only listings are not treated as Ireland-eligible; unavailable detail pages are deferred; non-English heuristics filter. | ✅ Enabled |
 | 🌱 **Greenhouse** | Direct Company ATS (`boards-api.greenhouse.io`) | Worldwide & Remote-first | Direct carrier portal API for 40+ top tech companies (Stripe, Cloudflare, Datadog, Elastic, Toast, Intercom, etc.); zero recruiter middleman. | ✅ Enabled |
-| ⚡ **Lever** | Direct Company ATS (`api.lever.co/v0/postings`) | Worldwide & Remote-first | Direct carrier portal API for Metabase, the one checked Lever board that hires remotely across Europe or worldwide; clean plain text descriptions. | ✅ Enabled |
-| 🪐 **Ashby** | Direct Company ATS (`api.ashbyhq.com/posting-api`) | Worldwide & Remote-first | Direct carrier portal API for 21 tech companies, most with remote roles open to Ireland, Europe or worldwide (Linear, Kraken, n8n, Supabase, ElevenLabs, ClickUp, Trust Wallet, Cyberhaven, etc.); zero middleman. | ✅ Enabled |
+| ⚡ **Lever** | Direct Company ATS (`api.lever.co/v0/postings` + EU fallback `api.eu.lever.co`) | Worldwide & Remote-first | Direct career portal API for Metabase, CoinMarketCap, and EU-hosted Coinspaid with automatic EU workspace fallback on `404`; clean plain text descriptions. | ✅ Enabled |
+| 🪐 **Ashby** | Direct Company ATS (`api.ashbyhq.com/posting-api`) | Worldwide & Remote-first | Direct career portal API for 24 tech companies with remote roles open to Ireland, Europe or worldwide (Linear, Kraken, n8n, Supabase, ElevenLabs, ClickUp, ClickHouse, Blockstream, Constructor, Trust Wallet, Cyberhaven, etc.); zero middleman. | ✅ Enabled |
 | 🧩 **Workable** | Direct Company ATS (`apply.workable.com/api/v1/widget/accounts`) | Ireland, Europe & Remote | Keyless JSON widget API for Irish & EU tech boards (TEKenable, Seeq, Zyte); enforces Ireland/EU remote scope. | ✅ Enabled |
 | 🏢 **SmartRecruiters** | Direct Company ATS (`api.smartrecruiters.com/v1/companies`) | Ireland, Europe & Global Remote | Keyless Postings API (`q=QA/SDET/Test`, hourly polled) with remote flag and domestic country filtering (Mirantis, Invisible Technologies, Version 1). | ✅ Enabled |
+| 🧩 **Recruitee** | Direct Company ATS (`{company}.recruitee.com/api/offers/`) | Europe & Remote | Keyless JSON scraper wired and ready (hourly polled, structured salary); disabled until verified Ireland/EU remote English QA boards are added (2026-12-26 probe found 0). | ❌ Disabled |
+| 🇪🇺 **Personio** | Direct Company ATS (`{company}.jobs.personio.de/xml`) | Europe / DACH & Remote | Keyless XXE-safe XML scraper wired and ready (hourly polled); disabled until verified Ireland/EU remote English QA boards are added (2026-12-26 probe found 0). | ❌ Disabled |
 | 🏔️ **Himalayas** | Curated Remote REST API (`himalayas.app/jobs/api`) | Global & EMEA Remote | Pure 100% remote board; normalized location/timezone restrictions, detail-page verification for ambiguous country scopes, UTC+0/+1 Irish overlap verification, and salary parsing. | ✅ Enabled |
 | 🟠 **Jobicy** | Public Remote Jobs API (`jobicy.com/api/jobs`) | Europe, Ireland & Worldwide | QA/SDET keyword feeds; requires explicit Ireland/Europe/worldwide eligibility; poll limited to once per hour; source link retained. | ✅ Enabled |
 | 🌍 **Remote OK** | Public JSON API (`remoteok.com/api`) | Worldwide & regional remote | QA/SDET tag feeds; rejects country-ineligible and explicit hybrid/office roles; links to original listing. | ✅ Enabled |
@@ -186,10 +188,12 @@ job-tracker/
 ├── adzuna_scraper.py          # Adzuna REST API scraper (IE & UK)
 ├── arbeitnow_scraper.py       # Arbeitnow API scraper with page text/JSON-LD scope validation
 ├── greenhouse_scraper.py      # Greenhouse Direct Company ATS scraper
-├── lever_scraper.py           # Lever Direct Company ATS scraper
+├── lever_scraper.py           # Lever Direct Company ATS scraper (with api.eu.lever.co fallback)
 ├── ashby_scraper.py           # Ashby Direct Company ATS scraper
 ├── workable_scraper.py        # Workable Direct Company ATS scraper
 ├── smartrecruiters_scraper.py # SmartRecruiters Direct Company ATS scraper
+├── recruitee_scraper.py       # Recruitee Direct Company ATS scraper (ready, disabled by default)
+├── personio_scraper.py        # Personio XML ATS scraper (XXE-safe, ready, disabled by default)
 ├── himalayas_scraper.py       # Himalayas Curated Remote REST API scraper
 ├── remotive_scraper.py        # Remotive curated remote API scraper
 ├── jobicy_scraper.py          # Jobicy public remote jobs API & Ireland eligibility filter
@@ -202,7 +206,7 @@ job-tracker/
 ├── irish_agencies_scraper.py  # Reperio, RealTime & Archer Irish contract/remote scrapers
 ├── scraper_utils.py           # Safe XML parsing (XXE/DTD block), HTTP URL checks & parallel ATS fetcher
 ├── view_db.py                 # Database CLI inspector, source health (--health), search & safe CSV/HTML exporter
-├── discover_ats_boards.py     # Manual CLI helper to discover verified QA/SDET ATS slugs from jobseek/boards.csv
+├── discover_ats_boards.py     # Manual CLI helper to discover verified QA/SDET ATS slugs from jobseek/storesignalhq CSVs
 ├── telegram_notifier.py       # Telegram Bot API notification engine
 ├── source_monitor.py          # Broken/silent source detection & Telegram notices
 ├── check_secrets.py           # CI check for secrets in tracked files and ZIP archives

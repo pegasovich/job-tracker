@@ -73,6 +73,8 @@ from workremote_ie_scraper import WorkRemoteIEScraper
 from morganmckinley_scraper import MorganMcKinleyJobScraper
 from workable_scraper import WorkableJobScraper
 from smartrecruiters_scraper import SmartRecruitersJobScraper
+from recruitee_scraper import RecruiteeJobScraper
+from personio_scraper import PersonioJobScraper
 from database import JobDatabase
 from description_archive import JobDescriptionArchive
 from job_scorer import score_job
@@ -758,6 +760,38 @@ def run_tracker(dry_run: bool = False, test_mode: bool = False):
             )
         else:
             logger.info("[SmartRecruiters] Пропуск опроса: источник опрашивался менее часа назад.")
+
+    # --- Recruitee (Direct Company ATS, hourly polled) ---
+    if getattr(config, "ENABLE_RECRUITEE", False):
+        recruitee_companies = getattr(config, "RECRUITEE_COMPANIES", [])
+        if recruitee_companies:
+            recruitee_interval = getattr(config, "RECRUITEE_POLL_INTERVAL_SECONDS", 3600)
+            if db.claim_source_poll("recruitee", min_interval_seconds=recruitee_interval):
+                recruitee_remote = getattr(config, "RECRUITEE_REMOTE_ONLY", True)
+                recruitee_limit = getattr(config, "RECRUITEE_LIMIT_PER_COMPANY", 30) if not test_mode else 10
+                target_recruitee_comps = recruitee_companies if not test_mode else [recruitee_companies[0]]
+                logger.info(f"🧩 Поиск в Recruitee ATS (Компаний: {len(target_recruitee_comps)}, Remote={recruitee_remote})...")
+                recruitee = RecruiteeJobScraper(companies=target_recruitee_comps)
+                recruitee_jobs = recruitee.search_jobs(remote_only=recruitee_remote, limit_per_company=recruitee_limit)
+                collect_and_process("Recruitee", recruitee_jobs, min_failures=len(target_recruitee_comps))
+            else:
+                logger.info("[Recruitee] Пропуск опроса: источник опрашивался менее часа назад.")
+
+    # --- Personio (Direct Company ATS, hourly polled) ---
+    if getattr(config, "ENABLE_PERSONIO", False):
+        personio_companies = getattr(config, "PERSONIO_COMPANIES", [])
+        if personio_companies:
+            personio_interval = getattr(config, "PERSONIO_POLL_INTERVAL_SECONDS", 3600)
+            if db.claim_source_poll("personio", min_interval_seconds=personio_interval):
+                personio_remote = getattr(config, "PERSONIO_REMOTE_ONLY", True)
+                personio_limit = getattr(config, "PERSONIO_LIMIT_PER_COMPANY", 30) if not test_mode else 10
+                target_personio_comps = personio_companies if not test_mode else [personio_companies[0]]
+                logger.info(f"🇪🇺 Поиск в Personio ATS (Компаний: {len(target_personio_comps)}, Remote={personio_remote})...")
+                personio = PersonioJobScraper(companies=target_personio_comps)
+                personio_jobs = personio.search_jobs(remote_only=personio_remote, limit_per_company=personio_limit)
+                collect_and_process("Personio", personio_jobs, min_failures=len(target_personio_comps))
+            else:
+                logger.info("[Personio] Пропуск опроса: источник опрашивался менее часа назад.")
 
     # --- Remotive (remotive.com API) ---
     if getattr(config, "ENABLE_REMOTIVE", True):

@@ -534,15 +534,18 @@ GREENHOUSE_COMPANIES = [
     "coursera",     # EdTech remote
     "udacity",      # EdTech remote
     "consensys",    # Web3 / Ethereum remote-first
+    "nebius",       # AI cloud infrastructure (Remote - Europe)
 ]
 GREENHOUSE_REMOTE_ONLY = True
 GREENHOUSE_LIMIT_PER_COMPANY = 30
 
-# Lever ATS Settings (https://api.lever.co/v0/postings/{company})
+# Lever ATS Settings (https://api.lever.co/v0/postings/{company}, EU fallback api.eu.lever.co)
 # Прямые ATS компаний, использующих Lever, с ремоут-ролями
 ENABLE_LEVER = True
 LEVER_COMPANIES = [
     "metabase",     # Open-source BI / Global Remote
+    "coinspaid",    # EU Lever / CryptoProcessing — Remote Worldwide & European Region QA
+    "coinmarketcap",  # Global Remote Smart Contract QA
 ]
 LEVER_REMOTE_ONLY = True
 LEVER_LIMIT_PER_COMPANY = 30
@@ -568,6 +571,24 @@ SMARTRECRUITERS_COMPANIES = [
     "InvisibleTechnologies",  # Global AI Operations / Remote
     "Version1",               # Major Irish IT consultancy (Dublin/Cork/remote IE QA)
 ]
+
+# Recruitee ATS Settings (https://{company}.recruitee.com/api/offers/)
+# Disabled until verified Ireland/EU-eligible English remote QA boards are added
+# (probing 199 tech/jobseek/Ireland-EU boards on 2026-12-26 returned 0 matches).
+ENABLE_RECRUITEE = False
+RECRUITEE_REMOTE_ONLY = True
+RECRUITEE_LIMIT_PER_COMPANY = 30
+RECRUITEE_POLL_INTERVAL_SECONDS = 3600
+RECRUITEE_COMPANIES = []
+
+# Personio ATS Settings (https://{company}.jobs.personio.de/xml)
+# Disabled until verified Ireland/EU-eligible English remote QA boards are added
+# (probing 532 boards on 2026-12-26 returned 0 matches; boards are predominantly DACH on-site).
+ENABLE_PERSONIO = False
+PERSONIO_REMOTE_ONLY = True
+PERSONIO_LIMIT_PER_COMPANY = 30
+PERSONIO_POLL_INTERVAL_SECONDS = 3600
+PERSONIO_COMPANIES = []
 
 # Remotive Settings (https://remotive.com/api/remote-jobs)
 # 100% Remote агрегатор с фильтрацией по QA и локациям (Worldwide/Europe/Ireland)
@@ -619,6 +640,9 @@ ASHBY_COMPANIES = [
     "revenuecat",   # Remote EMEA
     "paddle",       # Remote Ireland / UK
     "sanity",       # Remote Europe
+    "clickhouse",   # Remote EMEA QA & Technical Support
+    "blockstream",  # Remote-first Bitcoin/fintech QA
+    "constructor",  # Remote EMEA Technical Integration
 ]
 # Real names for slugs that differ from them, so duplicate detection matches other sources.
 ASHBY_COMPANY_NAMES = {
@@ -630,6 +654,7 @@ ASHBY_COMPANY_NAMES = {
     "elevenlabs": "ElevenLabs",
     "clickup": "ClickUp",
     "revenuecat": "RevenueCat",
+    "clickhouse": "ClickHouse",
 }
 
 # Himalayas Remote Board Settings (https://himalayas.app/jobs/api)

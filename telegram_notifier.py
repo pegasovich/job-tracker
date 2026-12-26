@@ -32,6 +32,8 @@ _SOURCE_PRESENTATIONS = (
     ("ashby", "🪐 <b>Источник:</b> Ashby (Direct ATS)", "Открыть вакансию на Ashby"),
     ("workable", "🧩 <b>Источник:</b> Workable (Direct ATS)", "Открыть вакансию на Workable"),
     ("smartrecruiters", "🏢 <b>Источник:</b> SmartRecruiters (Direct ATS)", "Открыть вакансию на SmartRecruiters"),
+    ("recruitee", "🧩 <b>Источник:</b> Recruitee (Direct ATS)", "Открыть вакансию на Recruitee"),
+    ("personio", "🇪🇺 <b>Источник:</b> Personio (Direct ATS)", "Открыть вакансию на Personio"),
     ("himalayas", "🏔️ <b>Источник:</b> Himalayas (himalayas.app)", "Открыть вакансию на Himalayas"),
     ("remotive", "🚀 <b>Источник:</b> Remotive (remotive.com)", "Открыть вакансию на Remotive"),
     ("workremotely.eu", "🌍 <b>Источник:</b> WorkRemotely.eu", "Открыть вакансию на WorkRemotely.eu"),

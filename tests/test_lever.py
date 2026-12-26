@@ -102,6 +102,41 @@ class TestLeverScraper:
             result = scraper._fetch_company_jobs("nonexistent")
             assert result is None
 
+    def test_fetch_company_jobs_falls_back_to_eu_endpoint_on_404(self):
+        scraper = LeverJobScraper(companies=["coinspaid"])
+        calls = []
+        eu_resp = MagicMock()
+        eu_resp.status = 200
+        eu_resp.read.return_value = b'[{"id": "1", "text": "QA Principal"}]'
+        eu_resp.__enter__.return_value = eu_resp
+
+        def fake_urlopen(req, timeout=12):
+            calls.append(req.full_url)
+            if "api.lever.co" in req.full_url:
+                raise urllib.error.HTTPError(req.full_url, 404, "Not Found", {}, None)
+            return eu_resp
+
+        with patch("urllib.request.urlopen", side_effect=fake_urlopen):
+            result = scraper._fetch_company_jobs("coinspaid")
+
+        assert result == [{"id": "1", "text": "QA Principal"}]
+        assert len(calls) == 2
+        assert "api.lever.co" in calls[0]
+        assert "api.eu.lever.co" in calls[1]
+
+    def test_fetch_company_jobs_does_not_fall_back_on_500(self):
+        scraper = LeverJobScraper(companies=["broken"])
+        calls = []
+
+        def fake_urlopen(req, timeout=12):
+            calls.append(req.full_url)
+            raise urllib.error.HTTPError(req.full_url, 500, "Server Error", {}, None)
+
+        with patch("urllib.request.urlopen", side_effect=fake_urlopen):
+            assert scraper._fetch_company_jobs("broken") is None
+
+        assert len(calls) == 1
+
     def test_lever_telegram_badge_formatting(self):
         notifier = TelegramNotifier("fake_token", "fake_chat")
         job = {
