@@ -23,6 +23,7 @@ client_secret*.json
 .pytest_cache/
 .coverage
 htmlcov/
+test-results/
 .gmail-jira-state/
 
 # Local exports

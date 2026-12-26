@@ -572,6 +572,7 @@
     updateStats();
     renderStatusFilters();
     renderList();
+    document.querySelector("#visible-count").textContent = String(visibleSkills().length);
     if (view === "graph") {
       stopDraw();
       draw();

@@ -42,8 +42,8 @@ This file gives coding agents (Codex, Antigravity, Cursor, Claude Code, Copilot)
 | `.github/workflows/gmail_jira_sync.yml` | Reusable/manual GitHub-hosted Gmail → Jira sync. `tracker_cron.yml` invokes it on each cron-job.org dispatch (every 30 min); it has no separate schedule. Reads application-related emails, DOU application confirmations, LinkedIn message/InMail/Easy Apply notifications, and Djinni recruiter/rejection notifications with Gmail read-only OAuth; updates project `JA`, adds Gmail links and PDF evidence, and sends optional Telegram alerts for recent LinkedIn messages. |
 | `gmail_jira_sync.py` | Gmail message classification (ATS replies, LinkedIn InMail/messages/Easy Apply, Djinni recruiter messages/rejections/application acknowledgements, and explicit employer receipts even when Gmail files them under Promotions), excluding Sponsored InMail/noise and Djinni job-alert digests; Jira matching/status updates, PDF proof attachments, and optional Telegram LinkedIn alerts. |
 | `configure_github_secrets.py` | One-time local OAuth consent and secure `gh secret set` helper (`--gmail-only` skips Jira prompt/secrets); never prints credentials. |
-| `.github/workflows/tests.yml` | CI quality gate on push/PR: runs `check_secrets.py`, `node --test chrome-extension/tests/*.test.js` and `pytest --cov=. --cov-report=term-missing`. |
-| `tests/` | Pytest suite. `conftest.py` provides `memory_db`, `sample_job`, `linkedin_scraper`, and `notifier_*` fixtures. |
+| `.github/workflows/tests.yml` | CI quality gate on push/PR: runs `check_secrets.py`, `node --test chrome-extension/tests/*.test.js`, `pytest --cov=. --cov-report=term-missing` (unit/integration), and a separate `e2e` job running `pytest -m e2e` (Playwright headless Chromium against `knowledge-base/`) with failure screenshots/traces uploaded via `actions/upload-artifact`. |
+| `tests/` | Pytest suite. `conftest.py` provides `memory_db`, `sample_job`, `linkedin_scraper`, and `notifier_*` fixtures. `tests/e2e/` contains the Playwright E2E smoke suite (`SkillsAtlasPage` POM + local HTTP server fixture + failure trace/screenshot capture) for `knowledge-base/index.html`, marked `@pytest.mark.e2e` and excluded from default `pytest -q` runs via `pytest.ini`. |
 
 ---
 
@@ -117,8 +117,11 @@ This file gives coding agents (Codex, Antigravity, Cursor, Claude Code, Copilot)
 # Run Python unit test suite
 pytest -q
 
-# Run full Python test suite with coverage (CI gate)
+# Run full Python test suite with coverage (CI gate; excludes Playwright E2E)
 pytest --cov=. --cov-report=term-missing
+
+# Run Playwright E2E smoke suite against local QA Skills Atlas
+pytest -m e2e
 
 # Run Chrome extension tests (requires Node.js 22+)
 node --test chrome-extension/tests/*.test.js
