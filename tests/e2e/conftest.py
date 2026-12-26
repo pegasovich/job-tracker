@@ -8,12 +8,14 @@ import re
 import socketserver
 import threading
 from pathlib import Path
-from typing import Iterator
+from typing import TYPE_CHECKING, Iterator
 
 import pytest
-from playwright.sync_api import Browser, Page, sync_playwright
 
-from tests.e2e.skills_atlas_page import SkillsAtlasPage
+if TYPE_CHECKING:
+    from playwright.sync_api import Browser, Page
+
+    from tests.e2e.skills_atlas_page import SkillsAtlasPage
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 KNOWLEDGE_BASE_DIR = REPO_ROOT / "knowledge-base"
@@ -56,6 +58,8 @@ def atlas_server_url() -> Iterator[str]:
 
 @pytest.fixture(scope="session")
 def browser() -> Iterator[Browser]:
+    from playwright.sync_api import sync_playwright
+
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(headless=True)
         try:
@@ -86,6 +90,8 @@ def page(browser: Browser, request: pytest.FixtureRequest) -> Iterator[Page]:
 
 @pytest.fixture()
 def atlas_page(page: Page, atlas_server_url: str) -> SkillsAtlasPage:
+    from tests.e2e.skills_atlas_page import SkillsAtlasPage
+
     atlas = SkillsAtlasPage(page, atlas_server_url)
     atlas.open()
     return atlas

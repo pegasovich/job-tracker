@@ -3,13 +3,19 @@
 from __future__ import annotations
 
 import re
+from typing import TYPE_CHECKING
 
 import pytest
-from playwright.sync_api import Page, expect
 
-from tests.e2e.skills_atlas_page import SkillsAtlasPage
+if TYPE_CHECKING:
+    from playwright.sync_api import Page
+
+    from tests.e2e.skills_atlas_page import SkillsAtlasPage
 
 pytestmark = pytest.mark.e2e
+_playwright = pytest.importorskip("playwright.sync_api")
+expect = _playwright.expect
+from tests.e2e.skills_atlas_page import SkillsAtlasPage  # noqa: E402
 
 
 def test_atlas_loads_graph_data_without_errors(page: Page, atlas_server_url: str) -> None:

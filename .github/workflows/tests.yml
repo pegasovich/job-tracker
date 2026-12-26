@@ -43,7 +43,7 @@ jobs:
 
       - name: Run Pytest with coverage
         run: |
-          pytest --cov=. --cov-report=term-missing
+          pytest --cov=. --cov-report=term-missing --ignore=tests/e2e
 
   e2e:
     name: Run Playwright E2E (Skills Atlas)
