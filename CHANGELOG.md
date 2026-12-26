@@ -6,6 +6,7 @@ Notable project changes are recorded here.
 
 ### Removed
 
+- Remove the answer buttons from Telegram job cards, together with `telegram_responses.py`, `applications_to_jira.py` and the `cryptography` dependency. Telegram keeps a button press for about 150 seconds, but the tracker read presses once per 30 minutes, so almost all of them were lost. Applications are tracked from employer emails (`gmail_jira_sync.py`).
 - Remove `JobTracker_Portable.zip`, an outdated October copy of the project that contained a `.env` file, and ignore `*.zip`.
 - Permanently remove WeWorkRemotely (`weworkremotely_scraper.py`, `tests/test_weworkremotely.py`, `ENABLE_WEWORKREMOTELY`, `_weworkremotely_scope_filter`, and Telegram source presentation) because standard applications are gated behind a paid WWR Pro subscription; document it as permanently excluded in `AGENTS.md`, `config.py`, and `README.md`.
 
@@ -41,7 +42,6 @@ Notable project changes are recorded here.
 - Extend `discover_ats_boards.py` with `--source {jobseek,storesignalhq,all}`, `--min-open-jobs`, `--workers`, Recruitee/Personio support, and stricter remote/geo/language probe validation.
 - Add `api.eu.lever.co` 404 fallback in `lever_scraper.py` and add verified remote QA/adjacent ATS boards found via `storesignalhq/ats-job-boards` (`nebius` on Greenhouse; `coinspaid` and `coinmarketcap` on Lever; `clickhouse`, `blockstream`, and `constructor` on Ashby).
 - Accept fully on-site roles in Tralee and Killarney from LinkedIn, Back to Work Connect, Morgan McKinley and the Irish agencies, with an on-site badge in Telegram (`ONSITE_ALLOWED_TOWNS` in `config.py`). Drop pharma, food and factory quality roles in Kerry that show no software testing, and search LinkedIn 25 miles around Killarney instead of `County Kerry`, which returned only Co. Cork cards. The number of requests is unchanged.
-- Add answer buttons to Telegram job cards (applied, or the reason for rejecting). The next cloud run stores the answer encrypted and replaces the buttons with a mark; an application also gets a Jira card unless one already exists (`telegram_responses.py`, `applications_to_jira.py`, `tracker_cron.yml`, `tests/test_telegram_responses.py`).
 - Collect `Skip`-verdict jobs into one daily Telegram digest instead of separate alerts (`ENABLE_SKIP_DIGEST`, `SKIP_DIGEST_HOUR_UTC`; `main.py`, `telegram_notifier.py`, `skip_digest` table in `database.py`).
 - Record scraper failures in `source_health` and send one Telegram notice when a source breaks and one when it recovers (`source_monitor.py`, `ENABLE_SOURCE_ALERTS`).
 - Fail CI when a tracked file or ZIP archive contains a likely secret (`check_secrets.py`, `tests.yml`).

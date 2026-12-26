@@ -915,10 +915,6 @@ ENABLE_JOB_SCORING = True
 ENABLE_SKIP_DIGEST = True
 SKIP_DIGEST_HOUR_UTC = 18  # Sent by the first run at or after this hour
 
-# Answer buttons under job cards. Set only in tracker_cron.yml: Telegram hands each press to one
-# reader, so a second tracker with the same bot token would take presses away from the cloud run.
-ENABLE_ANSWER_BUTTONS = os.getenv("TELEGRAM_ANSWER_BUTTONS", "").strip() == "1"
-
 # Telegram notice when a source breaks and when it recovers
 ENABLE_SOURCE_ALERTS = True
 SOURCE_ALERT_ERROR_RUNS = 3    # Failed polls in a row before reporting

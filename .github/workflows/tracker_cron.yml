@@ -61,7 +61,6 @@ jobs:
           ADZUNA_APP_ID: ${{ secrets.ADZUNA_APP_ID }}
           ADZUNA_APP_KEY: ${{ secrets.ADZUNA_APP_KEY }}
           LINKEDIN_CLOCK_ROTATION: "1"
-          TELEGRAM_ANSWER_BUTTONS: "1"
         run: |
           python main.py
 
@@ -168,17 +167,6 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
-
-      - name: Add Telegram applications to Jira
-        if: steps.credentials.outputs.ready == 'true'
-        continue-on-error: true # The graph does not depend on it; the next run retries.
-        env:
-          JIRA_EMAIL: ${{ secrets.JIRA_EMAIL }}
-          JIRA_API_TOKEN: ${{ secrets.JIRA_API_TOKEN }}
-          JIRA_BASE_URL: https://pegasovich.atlassian.net
-          JIRA_PROJECT_KEY: JA
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }} # Decrypts the answers.
-        run: python applications_to_jira.py
 
       - name: Sync Jira cards and rebuild skills graph
         if: steps.credentials.outputs.ready == 'true'
