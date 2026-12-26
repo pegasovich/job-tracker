@@ -1,9 +1,9 @@
 {
   "meta": {
     "generatedAt": "2026-12-26",
-    "vacancyCount": 106,
+    "vacancyCount": 107,
     "requirementCount": 232,
-    "coverageNote": "Auto-sync on 2026-12-26: reviewed 243 cards in Jira project JA; QA candidates: 126; covered in graph: 101 of 126 QA cards (106 unique vacancies and 110 Jira cards total; with requirements: 97; unlinked: 25)."
+    "coverageNote": "Auto-sync on 2026-12-26: reviewed 247 cards in Jira project JA; QA candidates: 129; covered in graph: 103 of 129 QA cards (107 unique vacancies and 111 Jira cards total; with requirements: 97; unlinked: 26)."
   },
   "sources": [
     {
@@ -15532,6 +15532,31 @@
           "description": ""
         }
       ]
+    },
+    {
+      "id": "sapphire-stream-technology-4465016361",
+      "jiraKey": "JA-279",
+      "jiraUrl": "https://pegasovich.atlassian.net/browse/JA-279",
+      "jiraRefs": [
+        {
+          "key": "JA-279",
+          "url": "https://pegasovich.atlassian.net/browse/JA-279"
+        }
+      ],
+      "company": "Sapphire Stream Technology",
+      "title": "Software Test Engineer（軟體驗證工程師）",
+      "url": "https://tw.linkedin.com/jobs/view/software-test-engineer%EF%BC%88%E8%BB%9F%E9%AB%94%E9%A9%97%E8%AD%89%E5%B7%A5%E7%A8%8B%E5%B8%AB%EF%BC%89-at-sapphire-stream-technology-4465016361",
+      "sourceLinks": [
+        {
+          "url": "https://tw.linkedin.com/jobs/view/software-test-engineer%EF%BC%88%E8%BB%9F%E9%AB%94%E9%A9%97%E8%AD%89%E5%B7%A5%E7%A8%8B%E5%B8%AB%EF%BC%89-at-sapphire-stream-technology-4465016361",
+          "label": "LinkedIn"
+        }
+      ],
+      "dedupeKey": "",
+      "location": "Taipei, Taipei City, Taiwan",
+      "roleType": "QA Engineer",
+      "sourceType": "LinkedIn",
+      "requirements": []
     }
   ],
   "skills": [
