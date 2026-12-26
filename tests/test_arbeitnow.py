@@ -427,3 +427,28 @@ class TestNonEnglishTextDetection:
         else:
             assert result is None
             mock_open.assert_not_called()
+
+    @pytest.mark.parametrize(
+        "title,description,location",
+        [
+            ("Account Executive", "<p>Drive SaaS enterprise sales.</p>", "Remote"),
+            ("Quality Control (Affiliate/Support)", "<p>Audit partner SLA and support chats.</p>", "Remote job"),
+            ("QA Automation Engineer", "<p>Must be located in the United States only.</p>", "Remote"),
+            ("Senior QA Tester", "<p>Wir suchen eine Person mit Erfahrung und Kenntnisse für Aufgaben.</p>", "Remote"),
+        ],
+    )
+    def test_ambiguous_ineligible_items_do_not_fetch_job_page(self, title, description, location):
+        scraper = ArbeitnowJobScraper()
+        item = {
+            "slug": "skip-page-fetch-1",
+            "company_name": "Acme Corp",
+            "title": title,
+            "description": description,
+            "remote": True,
+            "url": "https://www.arbeitnow.com/jobs/companies/acme/skip-page-fetch-1",
+            "location": location,
+            "created_at": 1732100000,
+        }
+        with patch.object(scraper, "_fetch_job_page") as mock_fetch:
+            assert scraper._parse_single_item(item, remote_only=True) is None
+            mock_fetch.assert_not_called()

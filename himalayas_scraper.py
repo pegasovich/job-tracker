@@ -342,6 +342,18 @@ class HimalayasJobScraper:
         if not is_himalayas_location_eligible(loc_restrictions, tz_restrictions, allowed_timezones):
             return None
 
+        # 2. Check description filters locally before requesting a detail page
+        # (detail pages are often gated by Cloudflare 403 challenges).
+        raw_desc = job.get("description") or job.get("excerpt") or ""
+        clean_desc = html.unescape(re.sub(r"<[^>]+>", " ", raw_desc))
+        clean_desc = re.sub(r"\s+", " ", clean_desc).strip()
+
+        from linkedin_scraper import LinkedInJobScraper
+        if LinkedInJobScraper.is_description_blocked(clean_desc):
+            return None
+        if config and config.is_quality_role_outside_software(title, clean_desc):
+            return None
+
         canonical_url = f"https://himalayas.app/companies/{job.get('companySlug') or 'company'}/jobs/{guid}"
         url = job.get("applicationLink") or canonical_url
         parsed_url = urllib.parse.urlparse(url)
@@ -353,17 +365,6 @@ class HimalayasJobScraper:
         # its location restrictions empty.  Verify those ambiguous cards on
         # the public detail page before they enter the common delivery path.
         if verify_detail_location and not normalised_locations and not self._verify_detail_location(detail_url):
-            return None
-
-        # 2. Check description stop patterns
-        raw_desc = job.get("description") or job.get("excerpt") or ""
-        clean_desc = html.unescape(re.sub(r"<[^>]+>", " ", raw_desc))
-        clean_desc = re.sub(r"\s+", " ", clean_desc).strip()
-
-        from linkedin_scraper import LinkedInJobScraper
-        if LinkedInJobScraper.is_description_blocked(clean_desc):
-            return None
-        if config and config.is_quality_role_outside_software(title, clean_desc):
             return None
 
         # Format location label

@@ -247,6 +247,7 @@ def process_standard_jobs(
     check_description_geo: bool = True,
     check_language: bool = True,
     check_polish: bool = True,
+    check_non_software_quality: bool = True,
     allow_nearby_hybrid: bool = False,
     extra_filter: Optional[Callable[[Dict], str]] = None,
     archive: Optional[JobDescriptionArchive] = None,
@@ -270,6 +271,8 @@ def process_standard_jobs(
             reason = "clinical/healthcare reviewer role rather than software QA"
         elif LinkedInJobScraper.is_non_software_quality_evaluation_role(title, description):
             reason = "content/data quality evaluation rather than software QA"
+        elif check_non_software_quality and config.is_quality_role_outside_software(title, description):
+            reason = "non-software quality role rather than software QA"
         elif not LinkedInJobScraper.is_qa_title(title):
             reason = "not a QA/SDET role"
         elif require_confirmed_remote and workplace_type != "remote":
@@ -441,6 +444,14 @@ def process_linkedin_jobs(
         if LinkedInJobScraper.is_non_software_quality_evaluation_role(title, full_desc):
             logger.info(
                 f"🚫 [ОЦЕНКА КОНТЕНТА] Отклонена по описанию: {job['title']} @ {job['company']}"
+            )
+            filtered_count += 1
+            db.add_job(job)
+            continue
+
+        if config.is_quality_role_outside_software(title, full_desc):
+            logger.info(
+                f"🚫 [НЕ IT QA] Отклонена по описанию: {job['title']} @ {job['company']}"
             )
             filtered_count += 1
             db.add_job(job)
@@ -842,7 +853,9 @@ def run_tracker(dry_run: bool = False, test_mode: bool = False):
             source = WorkRemotelyEUScraper()
             limit = getattr(config, "WORKREMOTELY_EU_LIMIT", 50) if not test_mode else 10
             jobs = source.search_jobs(limit=limit)
-            collect_and_process("WorkRemotely.eu", jobs, require_confirmed_remote=True)
+            collect_and_process(
+                "WorkRemotely.eu", jobs, require_confirmed_remote=True, check_non_software_quality=False
+            )
         else:
             logger.info("[WorkRemotely.eu] Пропуск опроса: источник опрашивался менее часа назад.")
 
@@ -854,7 +867,9 @@ def run_tracker(dry_run: bool = False, test_mode: bool = False):
             source = TechJobsIEScraper()
             limit = getattr(config, "TECHJOBS_IE_LIMIT", 50) if not test_mode else 10
             jobs = source.search_jobs(limit=limit)
-            collect_and_process("TechJobs.ie", jobs, require_confirmed_remote=True)
+            collect_and_process(
+                "TechJobs.ie", jobs, require_confirmed_remote=True, check_non_software_quality=False
+            )
         else:
             logger.info("[TechJobs.ie] Пропуск опроса: источник опрашивался менее часа назад.")
 
@@ -941,7 +956,9 @@ def run_tracker(dry_run: bool = False, test_mode: bool = False):
             limit = getattr(config, "JOBGETHER_LIMIT", 25) if not test_mode else 10
             max_age_days = getattr(config, "JOBGETHER_MAX_AGE_DAYS", 14)
             jobs = source.search_jobs(limit=limit, max_age_days=max_age_days)
-            collect_and_process("Jobgether", jobs, require_confirmed_remote=True)
+            collect_and_process(
+                "Jobgether", jobs, require_confirmed_remote=True, check_non_software_quality=False
+            )
         else:
             logger.info("[Jobgether] Пропуск опроса: источник опрашивался менее часа назад.")
 

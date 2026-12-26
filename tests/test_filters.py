@@ -1648,4 +1648,86 @@ class TestLinkedInRotationAndDetailGuards:
     def test_non_english_localization_qa_blocked(self, title, expected):
         assert config.has_non_allowed_language_requirement(title) is expected
 
+    @pytest.mark.parametrize(
+        "title,description,expected",
+        [
+            (
+                "Quality Control (Affiliate/Support)",
+                "Контроль якості роботи Affiliate Managers і Support Managers. Аудит комунікацій із партнерами, SLA.",
+                True,
+            ),
+            ("VIP Quality Specialist", "Listen to casino support calls.", True),
+            ("Quality Assurance Specialist, Global Underwriting", "Review insurance underwriting files.", True),
+            ("Quality Control Specialist", "Create test cases, log bug reports, and run regression testing.", False),
+            ("Quality Control Specialist", "Ручне тестування веб-застосунку, тест-кейси та баг-репорти.", False),
+            ("Quality Assurance Manager", "", False),
+            ("IT Support Specialist", "Resolve helpdesk tickets and manage endpoints.", False),
+            ("Technical Integration Specialist (EMEA)", "Guide enterprise customers through integrations.", False),
+        ],
+    )
+    def test_quality_role_outside_software_helper(self, title, description, expected):
+        assert config.is_quality_role_outside_software(title, description) is expected
+
+    def test_process_standard_jobs_filters_non_software_quality_and_respects_flag(self, memory_db):
+        from main import process_standard_jobs
+
+        jobs = [
+            {
+                "id": "djinni_863527",
+                "title": "Quality Control (Affiliate/Support)",
+                "company": "Nutra Leads",
+                "location": "Remote (Europe)",
+                "url": "https://djinni.co/jobs/863527/",
+                "description": "Контроль якості роботи Affiliate Managers і Support Managers. Аудит комунікацій, SLA.",
+                "workplace_type": "remote",
+            },
+            {
+                "id": "stub_1",
+                "title": "Quality Assurance Manager",
+                "company": "Example Corp",
+                "location": "Remote (Ireland)",
+                "url": "https://example.test/stub-1",
+                "description": "Listed on WorkRemotely.eu; open the listing for requirements.",
+                "workplace_type": "remote",
+            },
+        ]
+        notifier = MagicMock()
+        notifier.send_job_alert.return_value = True
+
+        with patch("main.time.sleep"):
+            assert process_standard_jobs("Djinni / QA", [jobs[0]], memory_db, notifier, dry_run=False) == (0, 1)
+            assert process_standard_jobs(
+                "WorkRemotely.eu",
+                [jobs[1]],
+                memory_db,
+                notifier,
+                dry_run=False,
+                check_non_software_quality=False,
+            ) == (1, 0)
+
+    @patch("main.time.sleep", return_value=None)
+    def test_process_linkedin_jobs_filters_non_software_quality_after_detail(
+        self, mock_sleep, memory_db, linkedin_scraper
+    ):
+        from main import process_linkedin_jobs
+
+        job = {
+            "id": "601",
+            "title": "Quality Control Specialist",
+            "company": "SupportCorp",
+            "location": "Ireland",
+            "url": "https://www.linkedin.com/jobs/view/601",
+        }
+        notifier = MagicMock()
+        with patch.object(
+            linkedin_scraper,
+            "get_job_description",
+            return_value="Audit customer support calls and enforce SLA standards for partners.",
+        ):
+            assert process_linkedin_jobs(
+                [job], "Ireland", linkedin_scraper, memory_db, notifier, dry_run=False
+            ) == (0, 1)
+        assert memory_db.is_seen("601") is True
+        notifier.send_job_alert.assert_not_called()
+
 

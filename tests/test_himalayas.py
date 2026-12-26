@@ -266,6 +266,26 @@ class TestHimalayasScraper:
         assert (HimalayasJobScraper()._parse_single_job(raw) is not None) is kept
 
     @pytest.mark.parametrize(
+        "title,description",
+        [
+            ("VIP Quality Specialist", "Listen to casino support calls."),
+            ("QA Automation Engineer", "Must be located in the United States only."),
+        ],
+    )
+    def test_empty_scope_description_rejections_do_not_fetch_detail_page(self, title, description):
+        raw = {
+            "guid": "skip-detail",
+            "title": title,
+            "locationRestrictions": [],
+            "applicationLink": "https://himalayas.app/companies/example/jobs/skip-detail",
+            "description": description,
+        }
+        scraper = HimalayasJobScraper()
+        with patch.object(scraper, "_fetch_job_detail") as mock_fetch:
+            assert scraper._parse_single_job(raw, verify_detail_location=True) is None
+            mock_fetch.assert_not_called()
+
+    @pytest.mark.parametrize(
         "raw,expected",
         [
             (1798156800, "2026-12-25"),

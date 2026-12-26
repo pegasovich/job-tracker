@@ -98,14 +98,31 @@ def local_onsite_town(location: str, text: str = "") -> str:
 _SOFTWARE_QA_TITLE_RE = re.compile(
     r"\b(?:a?qa|sqa|qe|sdet|software|automation|engineer(?:s|ing)?|test\w*)\b", re.IGNORECASE
 )
+_SOFTWARE_QA_DESC_RE = re.compile(
+    r"\b(?:test\s+(?:cases?|plans?|suites?|scenarios?|scripts?|runs?|coverage|strategy)|bug\s+reports?"
+    r"|defect\s+track\w*|regression\s+test\w*|manual\s+test\w*|functional\s+test\w*"
+    r"|integration\s+test\w*|end[-\s]to[-\s]end\s+test\w*|e2e\s+test\w*|ui\s+test\w*"
+    r"|mobile\s+(?:app\s+)?test\w*|web\s+(?:app(?:lication)?\s+)?test\w*|smoke\s+test\w*)\b"
+    r"|тестуванн|тест[-\s]?кейс|баг[-\s]?репорт",
+    re.IGNORECASE,
+)
 
 
 def is_quality_role_outside_software(title: str, description: str) -> bool:
-    """Return True for titles such as "VIP Quality Specialist" whose text never mentions software testing.
+    """Return True for quality-word titles such as "VIP Quality Specialist" or
+    "Quality Control (Affiliate/Support)" whose text never mentions software testing.
 
-    For boards that list every profession, where "quality" often means service or underwriting quality.
+    Applies only when *title* contains a quality keyword (leaving adjacent IT Support /
+    Integration roles alone) and returns False when *description* is empty.
     """
-    return not _SOFTWARE_QA_TITLE_RE.search(title or "") and not _SOFTWARE_TESTING_RE.search(description or "")
+    if not (description or "").strip():
+        return False
+    return bool(
+        _QUALITY_TITLE_RE.search(title or "")
+        and not _SOFTWARE_QA_TITLE_RE.search(title or "")
+        and not _SOFTWARE_TESTING_RE.search(description or "")
+        and not _SOFTWARE_QA_DESC_RE.search(description or "")
+    )
 
 
 def is_plant_quality_role(title: str, description: str = "") -> bool:
