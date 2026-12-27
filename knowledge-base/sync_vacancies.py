@@ -344,7 +344,8 @@ def _company_similarity(jira_company: str, job_company: str) -> float:
     b_str = " ".join(b_tokens)
     if a_str == b_str:
         return 1.0
-    if a_str in b_str or b_str in a_str:
+    # Whole words only: "ICE" must not match "Services", nor "iO" match "Vision".
+    if f" {a_str} " in f" {b_str} " or f" {b_str} " in f" {a_str} ":
         return 0.85
     overlap = len(set(a_tokens) & set(b_tokens))
     if not overlap:

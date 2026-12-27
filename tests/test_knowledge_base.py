@@ -603,6 +603,52 @@ def test_coverage_note_counts_inherited_and_new_qa_cards_and_backfills_linkedin(
     assert {"playwright", "python", "docker", "github_actions"}.issubset({r["id"] for r in li_src["requirements"]})
 
 
+def test_company_similarity_compares_whole_words_only():
+    for jira_company, job_company in (
+        ("Integrated Home Care Services", "ICE"),
+        ("Vision", "iO"),
+        ("Applied", "eD group"),
+        ("Consulting", "UL Solutions"),
+    ):
+        assert sync_vacancies._company_similarity(jira_company, job_company) < 0.7, (jira_company, job_company)
+    for jira_company, job_company in (
+        ("EPAM", "EPAM Systems"),
+        ("8 West", "8 West Consulting"),
+        ("Characters Connection LTD", "CHARACTERS CONNECTION"),
+    ):
+        assert sync_vacancies._company_similarity(jira_company, job_company) >= 0.7, (jira_company, job_company)
+
+
+def test_jira_card_is_not_matched_to_company_name_found_inside_a_word():
+    own_url = "https://careers.example.com/jobs/1"
+    issue = {
+        "key": "JA-123",
+        "fields": {
+            "summary": "Integrated Home Care Services — Software Development Engineer in Test",
+            "description": {"type": "doc", "version": 1, "content": [
+                {"type": "paragraph", "content": [{"type": "text", "text": own_url}]},
+            ]},
+            "comment": {"comments": []},
+        },
+    }
+    other_url = "https://www.linkedin.com/jobs/view/software-development-engineer-in-test-at-ice-4488403869"
+    records = {
+        other_url: {
+            "canonical_url": other_url,
+            "company": "ICE",
+            "title": "Software Development Engineer in Test",
+            "delivered": False,
+            "description": "",
+            "snippet": "",
+        },
+    }
+
+    matched, public_urls = sync_vacancies.match_jira_issue_to_record(issue, records, {})
+
+    assert matched is None
+    assert public_urls == [own_url]
+
+
 def test_skill_guides_cover_taxonomy_and_graph_skills():
     import subprocess
 
