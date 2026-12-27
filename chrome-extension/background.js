@@ -58,7 +58,7 @@ const EXCLUDED_MODEL_PATTERNS = [
 const DEFAULT_RESUME_PROFILE = `Name: Oleg Kryvokobylskyi
 Role: QA Automation Engineer / SDET | Python, C#/.NET, API & CI/CD (15+ years)
 Location: Cahersiveen, Co. Kerry, Ireland | +353 83 395 9693 | pegasovich@gmail.com
-Work Authorization: Stamp 4 / EU Work Rights (No Sponsorship Needed); PAYE & B2B Contracting (Umbrella / Ltd); 100% Remote (Ireland / EMEA / Global) or Hybrid (Co. Kerry / Munster); Full Driving Licence & Own Transport
+Work Authorization: Stamp 4, right to work in Ireland (no visa sponsorship or employment permit needed); PAYE & B2B Contracting (Umbrella / Ltd); 100% Remote (Ireland / EMEA / Global) or Hybrid (Co. Kerry / Munster); Full Driving Licence & Own Transport
 Links: LinkedIn: oleg-kryvokobylskyi | GitHub: pegasovich
 
 SUMMARY:
@@ -728,7 +728,7 @@ function buildPortfolioLinksAnswer(userProfile) {
   }
 
   answer.push(
-    "AI-assisted QA: I use LLMs for API test generation, log triage/RCA, synthetic test data and self-healing locators."
+    "AI-assisted QA: I use Claude Code, GitHub Copilot and the Gemini API. I decide the architecture, review the code and keep regression tests in CI. I also write tests for the extension's Gemini prompts."
   );
   return answer.join("\n\n");
 }
@@ -758,7 +758,7 @@ function buildScreeningQuestionPrompt({
     ? `QUESTION-SPECIFIC REQUIREMENTS:\n- The employer asks for automated tests personally written on real projects, including framework, language, and what the tests covered.\n- Do not give a vague answer such as "across two primary technology stacks."\n- Use 2–3 concrete examples from the candidate profile. For each, name the project or employer, framework and language, and the actual test scope.\n- Distinguish automated test suites from validation scripts and manual testing. Do not claim a test was automated unless the profile supports that.\n- Write complete sentences and include all requested details.\n\n`
     : "";
   const testingToolInstructions = asksAboutTestingTools(questionText)
-    ? `QUESTION-SPECIFIC REQUIREMENTS:\n- Use only scripts, tools, or workflows actually described in the candidate profile. Explain what the tool/workflow does and why it was set up.\n- If the profile describes AI-assisted test-data creation, API test generation, log triage/RCA, or self-healing locators, describe those as workflows; do not invent a standalone app, bot, implementation, or performance result.\n- Finish the explanation with complete sentences; do not stop after an unfinished phrase such as "I built a lightweight".\n\n`
+    ? `QUESTION-SPECIFIC REQUIREMENTS:\n- Use only scripts, tools, or workflows actually described in the candidate profile. Explain what the tool/workflow does and why it was set up.\n- If the profile describes AI-assisted QA workflows, describe them as workflows and name only the ones it lists; do not invent a standalone app, bot, implementation, or performance result.\n- Finish the explanation with complete sentences; do not stop after an unfinished phrase such as "I built a lightweight".\n\n`
     : "";
   const questionInstructions = [testingExperienceInstructions, testingToolInstructions].filter(Boolean).join("");
   const educationFactsSection = asksAboutEducation(questionText)

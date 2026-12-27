@@ -1,5 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
 
 const {
   DEFAULT_RESUME_PROFILE,
@@ -132,7 +134,7 @@ test("portfolio link answers use only profile links and resolve the saved GitHub
   assert.match(answer, /GitHub profile: https:\/\/github\.com\/pegasovich\b/);
   assert.match(answer, /QA automation project: https:\/\/github\.com\/pegasovich\/job-tracker\b/);
   assert.match(answer, /Gemini-powered Chrome extension/);
-  assert.match(answer, /AI-assisted QA:.*LLMs.*log triage\/RCA/s);
+  assert.match(answer, /AI-assisted QA:.*Claude Code.*review the code/s);
   assert.doesNotMatch(answer, /username|playwright-python-framework|csharp-specflow-automation/i);
   assert.deepEqual(extractCandidateLinks("GitHub: pegasovich"), ["https://github.com/pegasovich"]);
   assert.equal(buildPortfolioLinksAnswer("QA Engineer with Python and Playwright experience"), "");
@@ -640,5 +642,16 @@ test("Stop Slop and do-not-use terms apply to both cover letter and screening pr
     global.fetch = originalFetch;
     if (originalChrome === undefined) delete global.chrome;
     else global.chrome = originalChrome;
+  }
+});
+
+test("popup and background use the same default profile without unsupported claims", () => {
+  const popupSource = fs.readFileSync(path.join(__dirname, "../popup.js"), "utf8");
+  const popupProfile = popupSource.match(/const DEFAULT_PROFILE = `([^`]*)`;/)[1];
+  assert.equal(popupProfile, DEFAULT_RESUME_PROFILE);
+
+  const generatedAnswer = buildPortfolioLinksAnswer(DEFAULT_RESUME_PROFILE);
+  for (const text of [DEFAULT_RESUME_PROFILE, generatedAnswer]) {
+    assert.doesNotMatch(text, /self-healing|log triage|synthetic|EU Work Rights/i);
   }
 });
