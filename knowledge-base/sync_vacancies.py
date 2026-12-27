@@ -396,6 +396,10 @@ def match_jira_issue_to_record(
         if comp_score < 0.7:
             continue
         role_score = _title_similarity(role, rec.get("title", "")) if role else 0.35
+        # If only part of the company name matches, the role must be close too:
+        # the one-word name "Hire" is not enough to pick a job at "Hire'in Solutions".
+        if comp_score < 1.0 and role_score < 2 / 3:
+            continue
         if role and role_score < 0.4:
             continue
         bonus = 0.05 * bool(rec.get("delivered")) + 0.08 * bool(rec.get("description") or rec.get("snippet"))

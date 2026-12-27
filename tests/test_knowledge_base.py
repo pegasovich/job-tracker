@@ -649,6 +649,21 @@ def test_jira_card_is_not_matched_to_company_name_found_inside_a_word():
     assert public_urls == [own_url]
 
 
+def test_partly_matching_company_name_needs_a_close_role():
+    def match(summary, company, title):
+        url = "https://www.linkedin.com/jobs/view/1000000001"
+        record = {"canonical_url": url, "company": company, "title": title, "delivered": False, "description": "", "snippet": ""}
+        issue = {"key": "JA-279", "fields": {"summary": summary, "description": None, "comment": {"comments": []}}}
+        return sync_vacancies.match_jira_issue_to_record(issue, {url: record}, {})[0]
+
+    # "Hire" is a whole word of "Hire'in Solutions", but this is another company's job.
+    assert match("Hire — Software Test Engineer", "Hire'in Solutions", "Automation Test Engineer/SDET") is None
+    assert match("EPAM", "EPAM Systems", "QA Engineer") is None
+
+    assert match("EPAM — QA Engineer", "EPAM Systems", "Senior QA Engineer") is not None
+    assert match("Hire'in Solutions — Software Test Engineer", "Hire'in Solutions", "Automation Test Engineer/SDET") is not None
+
+
 def test_skill_guides_cover_taxonomy_and_graph_skills():
     import subprocess
 
