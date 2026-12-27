@@ -1269,12 +1269,12 @@
 
     // High school mathematics performance
     if (q.includes("mathematics at high school") || q.includes("math at high school")) {
-      return ["top 25%", "above average (top 20-25%)", "above average (top 25%)", "above average", "top 20%", "top 10%", "top 5%"];
+      return ["top 25%", "above average (top 20-25%)", "above average (top 25%)", "above average", "top 20%"];
     }
 
     // High school native language performance
     if (q.includes("native language at high school") || q.includes("language at high school")) {
-      return ["top 25%", "above average (top 20-25%)", "above average (top 25%)", "above average", "top 20%", "top 10%", "top 5%"];
+      return ["top 25%", "above average (top 20-25%)", "above average (top 25%)", "above average", "top 20%"];
     }
 
     return null;

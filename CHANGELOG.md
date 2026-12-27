@@ -13,6 +13,7 @@ Notable project changes are recorded here.
 ### Fixed
 
 - Remove claims the project does not support (AI log triage, synthetic test data, self-healing locators) and "EU Work Rights" from the Chrome extension, and keep the default profile in `popup.js` identical to `background.js`.
+- State in the extension profile that Playwright comes from a personal project, and use one set of school facts everywhere: average grade 4.3, top 20–25%. The autofill no longer picks "top 10%" or "top 5%".
 - Stop attaching other employers' vacancies to Jira cards in QA Skills Atlas: company names are compared by whole words, so "ICE" no longer matches "Services". Vacancies attached this way earlier are removed on the next sync (`knowledge-base/sync_vacancies.py`).
 - Keep reviewed requirements, such as Murex, when a vacancy page is read again and the rules find other skills in it.
 - Read LinkedIn descriptions for vacancies linked to Jira cards in the scheduled run, up to 4 per run. Pages without text are retried once a day and skipped after 5 failures (`tracker_cron.yml`, `description_archive.py`).

@@ -654,4 +654,6 @@ test("popup and background use the same default profile without unsupported clai
   for (const text of [DEFAULT_RESUME_PROFILE, generatedAnswer]) {
     assert.doesNotMatch(text, /self-healing|log triage|synthetic|EU Work Rights/i);
   }
+  assert.match(DEFAULT_RESUME_PROFILE, /Playwright with Python is used in a personal project/);
+  assert.doesNotMatch(DEFAULT_RESUME_PROFILE, /commercial stack:[^.]*Playwright/);
 });
