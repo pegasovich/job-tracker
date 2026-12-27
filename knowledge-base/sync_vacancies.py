@@ -11,6 +11,7 @@ import sqlite3
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from datetime import datetime, timezone
 from html.parser import HTMLParser
@@ -67,6 +68,12 @@ _NON_POSTING_URL_PATTERNS = (
 )
 MIN_COMPANY_SIMILARITY = 0.7
 LOW_REQUIREMENT_COUNT = 2
+MIN_VACANCY_TEXT_CHARS = 300
+MAX_VACANCY_TEXT_CHARS = 25_000  # Jira rejects comments over 32,767 characters.
+VACANCY_PARAGRAPH_CHARS = 500
+MAX_JIRA_FAILURES_IN_A_ROW = 3  # Each failed request already waits through its own retries.
+# Telegram exports hold only a short summary of the posting.
+_FULL_TEXT_ORIGINS = {"tracker", "fetched", "linkedin_fetch"}
 _MESSAGE_CARD_LABELS = {"linkedin-message", "djinni-message"}
 _NON_SOFTWARE_QUALITY_RE = re.compile(
     r"\b(?:pharma(?:ceutical)?|manufacturing|medical\s+device|biotech|gmp|cgmp|capa|aql|lot\s+release|supply\s+chain)\b",
@@ -208,7 +215,9 @@ def extract_public_urls_from_jira_issue(issue: dict[str, Any]) -> list[str]:
     text_parts = [jira_sync.adf_to_text(fields.get("description", {}))]
     comments = (fields.get("comment") or {}).get("comments", []) or []
     for comment in comments:
-        text_parts.append(jira_sync.adf_to_text(comment.get("body", {})))
+        # Links inside a posting we copied do not prove that the card belongs to it.
+        if not jira_sync.is_vacancy_text_comment(comment):
+            text_parts.append(jira_sync.adf_to_text(comment.get("body", {})))
     blob = "\n".join(text_parts)
 
     urls: list[str] = []
@@ -425,13 +434,19 @@ def _source_public_urls(source: dict[str, Any]) -> set[str]:
     return {canon for canon in (canonicalize_job_url(url) for url in raw_urls) if canon}
 
 
-def _card_contradicts_source(issue: dict[str, Any], source: dict[str, Any]) -> bool:
-    """Return True when a Jira card names another employer and does not link to this vacancy."""
+def _card_links_to_source(issue: dict[str, Any], source: dict[str, Any]) -> bool:
     source_urls = _source_public_urls(source)
     source_linkedin_ids = {lid for lid in map(extract_linkedin_job_id, source_urls) if lid}
-    for url in extract_public_urls_from_jira_issue(issue):
-        if url in source_urls or extract_linkedin_job_id(url) in source_linkedin_ids:
-            return False
+    return any(
+        url in source_urls or extract_linkedin_job_id(url) in source_linkedin_ids
+        for url in extract_public_urls_from_jira_issue(issue)
+    )
+
+
+def _card_contradicts_source(issue: dict[str, Any], source: dict[str, Any]) -> bool:
+    """Return True when a Jira card names another employer and does not link to this vacancy."""
+    if _card_links_to_source(issue, source):
+        return False
 
     summary = str((issue.get("fields") or {}).get("summary", ""))
     card_company, card_role = parse_jira_summary(summary)
@@ -478,6 +493,87 @@ def prune_mismatched_sources(
     return kept, removed
 
 
+def _split_vacancy_text(text: str) -> list[str]:
+    """Split a posting into readable paragraphs; some scrapers store it as one long line."""
+    paragraphs: list[str] = []
+    for line in text.splitlines():
+        current = ""
+        for sentence in re.split(r"(?<=[.!?;])\s+", line.strip()):
+            if current and len(current) + len(sentence) > VACANCY_PARAGRAPH_CHARS:
+                paragraphs.append(current)
+                current = sentence
+            else:
+                current = f"{current} {sentence}".strip()
+        if current:
+            paragraphs.append(current)
+    return paragraphs
+
+
+def build_vacancy_comment(source: dict[str, Any], text: str, linked_by_url: bool) -> dict[str, Any]:
+    node = jira_sync.text_node
+    url = source["url"]
+    rows = [
+        [node(jira_sync.VACANCY_TEXT_MARKER)],
+        [node(f"{source.get('title', '')} — {source.get('company', '')}")],
+        [node(url, url)],
+    ]
+    if not linked_by_url:
+        rows.append([node("Matched by company and job title, not by a link in this card. Check that it is the same job.")])
+    rows.extend([node(paragraph)] for paragraph in _split_vacancy_text(text[:MAX_VACANCY_TEXT_CHARS]))
+    if len(text) > MAX_VACANCY_TEXT_CHARS:
+        rows.append([node("[The text is cut here because of the Jira comment limit.]")])
+    return jira_sync.make_adf(rows)
+
+
+def _has_vacancy_comment(comments: list[dict[str, Any]], url: str) -> bool:
+    return any(
+        jira_sync.is_vacancy_text_comment(comment) and url in jira_sync.adf_to_text(comment["body"]).split()
+        for comment in comments
+    )
+
+
+def post_vacancy_texts(
+    *,
+    base: str,
+    auth: dict[str, str],
+    issues: list[dict[str, Any]],
+    sources: list[dict[str, Any]],
+    archive: JobDescriptionArchive,
+    limit: int,
+) -> tuple[int, int]:
+    """Copy archived postings into their Jira cards once and return (posted, failed)."""
+    issues_by_key = {str(issue.get("key", "")).strip(): issue for issue in issues}
+    posted = failed = failures_in_a_row = 0
+    for source in sources:
+        archived = archive.get_by_url(source["url"]) or {}
+        text = str(archived.get("description") or "")
+        if archived.get("archived_from") not in _FULL_TEXT_ORIGINS or len(text) < MIN_VACANCY_TEXT_CHARS:
+            continue
+        for ref in source.get("jiraRefs") or []:
+            issue = issues_by_key.get(ref.get("key", ""))
+            if issue is None:
+                continue
+            known_comments = ((issue.get("fields") or {}).get("comment") or {}).get("comments", []) or []
+            if _has_vacancy_comment(known_comments, source["url"]):
+                continue
+            if posted + failed >= limit or failures_in_a_row >= MAX_JIRA_FAILURES_IN_A_ROW:
+                return posted, failed
+            try:
+                # Search results can lag behind or omit comments, so ask the card itself before writing.
+                if _has_vacancy_comment(jira_sync.get_issue_comments(base, auth, issue["key"]), source["url"]):
+                    continue
+                body = build_vacancy_comment(source, text, _card_links_to_source(issue, source))
+                jira_sync.jira_json(
+                    base, auth, f"issue/{urllib.parse.quote(issue['key'])}/comment", method="POST", body={"body": body}
+                )
+                posted += 1
+                failures_in_a_row = 0
+            except (jira_sync.SafeRequestError, OSError):
+                failed += 1
+                failures_in_a_row += 1
+    return posted, failed
+
+
 def _make_source_id(company: str, jira_keys: list[str], url: str) -> str:
     comp_slug = re.sub(r"[^a-z0-9]+", "-", company.casefold()).strip("-") or "company"
     lid = extract_linkedin_job_id(url)
@@ -512,6 +608,8 @@ def sync_vacancies(
     gemini_api_key: str = "",
     include_non_qa: bool = False,
     include_messages: bool = False,
+    post_descriptions: bool = False,
+    max_description_comments: int = 20,
 ) -> dict[str, Any]:
     """Run the end-to-end Jira + Telegram/DB -> vacancies.json -> graph.json sync."""
     archive = JobDescriptionArchive(archive_path)
@@ -523,6 +621,7 @@ def sync_vacancies(
             telegram_stats[key] += stats[key]
 
     issues: list[dict[str, Any]]
+    jira_credentials: tuple[str, dict[str, str]] | None = None
     if backfill_only:
         issues = []
     elif jira_issues is not None:
@@ -532,6 +631,7 @@ def sync_vacancies(
         issues = raw_jira.get("issues", raw_jira) if isinstance(raw_jira, dict) else list(raw_jira)
     else:
         base, auth = jira_sync.jira_client()
+        jira_credentials = (base, auth)
         jira_base_url = base
         issues = jira_sync.fetch_jira_issues(base, auth, project_key)
 
@@ -559,6 +659,8 @@ def sync_vacancies(
         "fetched_linkedin_pages": 0,
         "failed_fetches": 0,
         "removed_mismatched_vacancies": 0,
+        "description_comments_posted": 0,
+        "description_comments_failed": 0,
         "vacancies_with_text": 0,
         "vacancies_without_text": 0,
     }
@@ -909,6 +1011,19 @@ def sync_vacancies(
                 encoding="utf-8",
             )
 
+    # Last step, so that a Jira problem cannot stop the graph from being saved.
+    if post_descriptions and jira_credentials is not None:
+        posted, failed = post_vacancy_texts(
+            base=jira_credentials[0],
+            auth=jira_credentials[1],
+            issues=issues,
+            sources=list(merged_by_url.values()),
+            archive=archive,
+            limit=max_description_comments,
+        )
+        stats_counts["description_comments_posted"] = posted
+        stats_counts["description_comments_failed"] = failed
+
     return {
         "telegram": telegram_stats,
         "stats": stats_counts,
@@ -946,6 +1061,8 @@ def main() -> int:
     parser.add_argument("--use-gemini", action="store_true", help="Use GEMINI_API_KEY for canonical prompt extraction")
     parser.add_argument("--include-non-qa", action="store_true", help="Include non-software-QA Jira cards")
     parser.add_argument("--include-messages", action="store_true", help="Include linkedin-message/djinni-message cards")
+    parser.add_argument("--post-descriptions", action="store_true", help="Copy full vacancy texts into the linked Jira cards as comments")
+    parser.add_argument("--max-description-comments", type=int, default=20, help="Max vacancy text comments per run")
     args = parser.parse_args()
 
     result = sync_vacancies(
@@ -967,6 +1084,8 @@ def main() -> int:
         gemini_api_key=os.environ.get("GEMINI_API_KEY", "").strip(),
         include_non_qa=args.include_non_qa,
         include_messages=args.include_messages,
+        post_descriptions=args.post_descriptions,
+        max_description_comments=args.max_description_comments,
     )
     print(
         f"Synced {result['vacancies_count']} vacancies "
@@ -979,6 +1098,11 @@ def main() -> int:
         f"{stats['fetched_missing_pages']} from other sites; failed: {stats['failed_fetches']}. "
         f"Removed mismatched vacancies: {', '.join(result['removed_companies']) or 'none'}."
     )
+    if args.post_descriptions:
+        print(
+            f"Vacancy texts added to Jira cards: {stats['description_comments_posted']}; "
+            f"failed: {stats['description_comments_failed']}."
+        )
     if args.report_missing:
         print(f"Unmatched QA Jira keys ({len(result['missing_qa_keys'])}): {', '.join(result['missing_qa_keys']) or 'none'}")
         print(f"Low-requirement Jira keys ({len(result['low_req_keys'])}): {', '.join(result['low_req_keys']) or 'none'}")

@@ -201,6 +201,7 @@ EXPLICIT_NEXT_STEP_INVITE_PATTERNS = (
     r"\bзапрошуємо\b",
     r"\bприглашаем\b",
 )
+VACANCY_TEXT_MARKER = "Vacancy text (saved by job-tracker)"
 GEMINI_CLASSIFIER_MODEL = "gemini-2.5-flash"
 GEMINI_MIN_CONFIDENCE = 0.70
 GEMINI_EVENT_MAP: dict[str, tuple[str, str]] = {
@@ -1486,9 +1487,19 @@ def email_match_data(message: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def is_vacancy_text_comment(comment: dict[str, Any]) -> bool:
+    """Return True for a job posting that sync_vacancies.py copied into the card."""
+    return adf_to_text(comment.get("body", {})).startswith(VACANCY_TEXT_MARKER)
+
+
 def issue_text(issue: dict[str, Any]) -> str:
     fields = issue.get("fields", {})
-    comments = fields.get("comment", {}).get("comments", []) or []
+    # A copied posting is not email evidence, and its wording must not affect role matching.
+    comments = [
+        comment
+        for comment in fields.get("comment", {}).get("comments", []) or []
+        if not is_vacancy_text_comment(comment)
+    ]
     comment_text = "\n".join(adf_to_text(comment.get("body", {})) for comment in comments)
     return "\n".join((str(fields.get("summary", "")), adf_to_text(fields.get("description", {})), comment_text))
 

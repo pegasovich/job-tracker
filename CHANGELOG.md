@@ -51,6 +51,7 @@ Notable project changes are recorded here.
 
 ### Added
 
+- Copy the full vacancy text into the linked Jira card as a comment, once per vacancy, so it can be read before an interview even after the posting is closed (`--post-descriptions` in `knowledge-base/sync_vacancies.py`, enabled in `tracker_cron.yml`).
 - Add `recruitee_scraper.py` (keyless JSON API, structured salary) and `personio_scraper.py` (keyless XXE-safe XML feed), both wired into `main.py` and `telegram_notifier.py` with `ENABLE_RECRUITEE = False` / `ENABLE_PERSONIO = False` until verified Ireland/EU English remote QA boards are added (2026-12-26 probe across `jobseek` and `storesignalhq/ats-job-boards` found 0).
 - Extend `discover_ats_boards.py` with `--source {jobseek,storesignalhq,all}`, `--min-open-jobs`, `--workers`, Recruitee/Personio support, and stricter remote/geo/language probe validation.
 - Add `api.eu.lever.co` 404 fallback in `lever_scraper.py` and add verified remote QA/adjacent ATS boards found via `storesignalhq/ats-job-boards` (`nebius` on Greenhouse; `coinspaid` and `coinmarketcap` on Lever; `clickhouse`, `blockstream`, and `constructor` on Ashby).

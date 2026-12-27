@@ -36,6 +36,8 @@ python knowledge-base/sync_vacancies.py --backfill-graph --fetch-missing --fetch
 
 The scheduled cloud run also reads LinkedIn postings linked to Jira cards, up to 4 per run. Pages that return no text are retried once a day and skipped after 5 failures. The sync removes vacancies with at most 2 requirements whose Jira cards name another employer.
 
+With `--post-descriptions`, which the cloud run uses, the full archived posting is copied into each linked Jira card as a comment, once per vacancy and up to 20 per run. The comment says so when the vacancy was matched by name instead of by a link in the card.
+
 Set `JIRA_EMAIL` and `JIRA_API_TOKEN` (same credentials as `gmail_jira_sync.py`), or pass `--jira-json path/to/issues.json` to run completely offline. Extracted requirements are cached in `knowledge-base/data/job_descriptions.db` by content hash so re-runs stay fast.
 
 ### Manual build from `vacancies.json`

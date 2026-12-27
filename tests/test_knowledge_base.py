@@ -865,3 +865,123 @@ def test_linkedin_rate_limit_stops_the_run_without_counting_as_a_failure(monkeyp
     assert len(requested) == 1
     assert result["stats"]["failed_fetches"] == 0
     assert JobDescriptionArchive(tmp_path / "job_descriptions.db").can_retry_fetch(_linkedin_url("4490000001"))
+
+
+class _FakeJira:
+    """In-memory Jira that keeps the comments a sync adds."""
+
+    def __init__(self, monkeypatch, issues):
+        self.issues = {issue["key"]: issue for issue in issues}
+        self.failing_keys = set()
+        self.write_attempts = 0
+        jira_sync = sync_vacancies.jira_sync
+        monkeypatch.setattr(jira_sync, "jira_client", lambda: ("https://jira.example", {}))
+        monkeypatch.setattr(jira_sync, "fetch_jira_issues", lambda *_args: list(self.issues.values()))
+        monkeypatch.setattr(jira_sync, "get_issue_comments", lambda _base, _auth, key: self.comments(key))
+        monkeypatch.setattr(jira_sync, "jira_json", self.request)
+
+    def comments(self, key):
+        return self.issues[key]["fields"]["comment"]["comments"]
+
+    def request(self, _base, _auth, path, *, method="GET", body=None):
+        assert method == "POST"
+        self.write_attempts += 1
+        key = path.split("/")[1]
+        if key in self.failing_keys:
+            raise sync_vacancies.jira_sync.SafeRequestError("Jira issue comment operation failed")
+        self.comments(key).append({"body": body["body"]})
+        return {}
+
+
+_FULL_POSTING = "We need Playwright and Python. " * 40
+
+
+def _run_text_sync(tmp_path, companies, origins=None, **kwargs):
+    """Sync one archived posting per company; `origins` says where each text came from."""
+    seen_db_path = tmp_path / "jobs_seen.db"
+    db = JobDatabase(str(seen_db_path))
+    archive = JobDescriptionArchive(tmp_path / "job_descriptions.db")
+    for index, company in enumerate(companies, start=1):
+        job = _linkedin_job(f"449000000{index}", company, "SDET")
+        db.add_job(job)
+        archive.save_job(job, description=_FULL_POSTING, archived_from=(origins or {}).get(company, "tracker"))
+    return sync_vacancies.sync_vacancies(
+        seen_db_path=seen_db_path,
+        archive_path=tmp_path / "job_descriptions.db",
+        output_vacancies=tmp_path / "vacancies.json",
+        output_graph=tmp_path / "graph.json",
+        post_descriptions=True,
+        **kwargs,
+    )["stats"]
+
+
+def test_full_vacancy_text_is_added_to_the_card_once(monkeypatch, tmp_path):
+    jira = _FakeJira(monkeypatch, [
+        _jira_issue("JA-1", "Alpha — SDET", _linkedin_url("4490000001")),
+        _jira_issue("JA-2", "Bravo — SDET"),
+        _jira_issue("JA-3", "Charlie — SDET", _linkedin_url("4490000003")),
+    ])
+    companies = ["Alpha", "Bravo", "Charlie"]
+    origins = {"Bravo": "linkedin_fetch", "Charlie": "telegram_export"}
+
+    assert _run_text_sync(tmp_path, companies, origins)["description_comments_posted"] == 2
+
+    linked = sync_vacancies.jira_sync.adf_to_text(jira.comments("JA-1")[0]["body"])
+    assert linked.startswith(sync_vacancies.jira_sync.VACANCY_TEXT_MARKER)
+    assert linked.count("We need Playwright and Python.") == 40
+    assert "Check that it is the same job" not in linked
+    # This card has no link, so the reader is told that the match is by name.
+    assert "Check that it is the same job" in sync_vacancies.jira_sync.adf_to_text(jira.comments("JA-2")[0]["body"])
+    # A Telegram export holds only a summary, not the full posting.
+    assert jira.comments("JA-3") == []
+
+    assert _run_text_sync(tmp_path, companies, origins)["description_comments_posted"] == 0
+    assert len(jira.comments("JA-1")) == len(jira.comments("JA-2")) == 1
+
+
+def test_vacancy_text_comments_are_capped_and_survive_a_failing_card(monkeypatch, tmp_path):
+    companies = ["Alpha", "Bravo", "Charlie"]
+    jira = _FakeJira(monkeypatch, [
+        _jira_issue(f"JA-{i}", f"{name} — SDET", _linkedin_url(f"449000000{i}"))
+        for i, name in enumerate(companies, start=1)
+    ])
+    jira.failing_keys = {"JA-1"}
+
+    stats = _run_text_sync(tmp_path, companies, max_description_comments=2)
+
+    assert (stats["description_comments_posted"], stats["description_comments_failed"]) == (1, 1)
+    assert (tmp_path / "graph.json").exists()
+
+
+def test_vacancy_text_comments_stop_when_jira_keeps_failing(monkeypatch, tmp_path):
+    companies = ["Alpha", "Bravo", "Charlie", "Delta", "Echo"]
+    jira = _FakeJira(monkeypatch, [
+        _jira_issue(f"JA-{i}", f"{name} — SDET", _linkedin_url(f"449000000{i}"))
+        for i, name in enumerate(companies, start=1)
+    ])
+    jira.failing_keys = set(jira.issues)
+
+    assert _run_text_sync(tmp_path, companies)["description_comments_failed"] == 3
+    assert jira.write_attempts == 3
+
+
+def test_copied_vacancy_text_does_not_link_the_card_or_affect_email_matching():
+    source = _graph_source("JA-1", "ICE", _linkedin_url("4488403869"))
+    issue = _jira_issue("JA-1", "Home Services — SDET")
+    text = "See also https://careers.example.com/jobs/other for Selenium roles."
+    issue["fields"]["comment"]["comments"].append({"body": sync_vacancies.build_vacancy_comment(source, text, False)})
+
+    assert sync_vacancies.extract_public_urls_from_jira_issue(issue) == []
+    assert "Selenium" not in sync_vacancies.jira_sync.issue_text(issue)
+    # A wrongly attached vacancy can still be removed after its text was copied.
+    assert sync_vacancies.prune_mismatched_sources([source], [issue]) == ([], ["ICE"])
+
+
+def test_long_vacancy_text_fits_the_jira_comment_limit():
+    source = _graph_source("JA-1", "ICE", _linkedin_url("4488403869"))
+    body = sync_vacancies.build_vacancy_comment(source, "Requirement sentence number one. " * 2000, True)
+    rendered = sync_vacancies.jira_sync.adf_to_text(body)
+
+    assert len(rendered) < 32_767
+    assert "The text is cut here" in rendered
+    assert max(len(line) for line in rendered.splitlines()) <= sync_vacancies.VACANCY_PARAGRAPH_CHARS + 50
