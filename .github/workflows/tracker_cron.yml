@@ -178,7 +178,7 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         shell: bash
         run: |
-          args=(--fetch-missing)
+          args=(--fetch-missing --fetch-linkedin --max-linkedin-fetches 4)
           if [[ -n "$GEMINI_API_KEY" ]]; then
             args+=(--use-gemini)
           fi
@@ -212,7 +212,7 @@ jobs:
             echo "Push attempt $attempt failed, refreshing from origin/main..."
             git fetch origin main
             git reset --hard origin/main
-            args=(--fetch-missing)
+            args=(--fetch-missing --fetch-linkedin --max-linkedin-fetches 4)
             if [[ -n "$GEMINI_API_KEY" ]]; then
               args+=(--use-gemini)
             fi

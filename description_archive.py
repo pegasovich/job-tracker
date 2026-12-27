@@ -13,7 +13,7 @@ import json
 import re
 import sqlite3
 from contextlib import contextmanager
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
@@ -21,6 +21,8 @@ from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 from scraper_utils import is_safe_http_url
 
 TRACKING_PARAMS = {"fbclid", "gclid", "mc_cid", "mc_eid"}
+FETCH_RETRY_INTERVAL = timedelta(hours=24)
+MAX_FETCH_FAILURES = 5
 _DISALLOWED_PUBLIC_HOSTS = ("mail.google.com", ".google.com", ".atlassian.net")
 _LINKEDIN_ID_RE = re.compile(r"linkedin\.com/jobs/view/(?:[^/?#]*-)?(\d+)", re.IGNORECASE)
 _URL_RE = re.compile(r"https?://[^\s<>()\[\]\"']+")
@@ -253,6 +255,15 @@ class JobDescriptionArchive:
                 )
                 """
             )
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS fetch_failures (
+                    canonical_url TEXT PRIMARY KEY,
+                    failures INTEGER NOT NULL,
+                    last_failed_at TEXT NOT NULL
+                )
+                """
+            )
 
     def save_job(
         self,
@@ -413,6 +424,37 @@ class JobDescriptionArchive:
                 if row is not None:
                     return dict(row)
         return None
+
+    def can_retry_fetch(self, url: str, now: datetime | None = None) -> bool:
+        """Return False while a failed page is cooling down or after it failed too many times."""
+        canon = canonicalize_job_url(url)
+        with self._session() as conn:
+            row = conn.execute(
+                "SELECT failures, last_failed_at FROM fetch_failures WHERE canonical_url = ?", (canon,)
+            ).fetchone()
+        if row is None:
+            return True
+        if row["failures"] >= MAX_FETCH_FAILURES:
+            return False
+        elapsed = (now or datetime.now(timezone.utc)) - datetime.fromisoformat(row["last_failed_at"])
+        return elapsed >= FETCH_RETRY_INTERVAL
+
+    def record_fetch_failure(self, url: str, now: datetime | None = None) -> None:
+        """Remember that a vacancy page returned no text, so closed postings are not polled forever."""
+        canon = canonicalize_job_url(url)
+        if not canon:
+            return
+        failed_at = (now or datetime.now(timezone.utc)).isoformat()
+        with self._session() as conn:
+            conn.execute(
+                """
+                INSERT INTO fetch_failures (canonical_url, failures, last_failed_at) VALUES (?, 1, ?)
+                ON CONFLICT(canonical_url) DO UPDATE SET
+                    failures = failures + 1,
+                    last_failed_at = excluded.last_failed_at
+                """,
+                (canon, failed_at),
+            )
 
     def list_all(self) -> list[dict[str, Any]]:
         with self._session() as conn:

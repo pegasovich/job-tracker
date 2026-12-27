@@ -12,6 +12,8 @@ Notable project changes are recorded here.
 
 ### Fixed
 
+- Stop attaching other employers' vacancies to Jira cards in QA Skills Atlas: company names are compared by whole words, so "ICE" no longer matches "Services". Vacancies attached this way earlier are removed on the next sync (`knowledge-base/sync_vacancies.py`).
+- Read LinkedIn descriptions for vacancies linked to Jira cards in the scheduled run, up to 4 per run. Pages without text are retried once a day and skipped after 5 failures (`tracker_cron.yml`, `description_archive.py`).
 - Find QA roles that the sources had but the tracker missed:
   - Himalayas is searched by QA keywords with `country=IE` (`HIMALAYAS_QUERIES`, hourly) instead of reading the newest 100 cards of all professions. Quality roles outside software and AI-training gigs are dropped (`himalayas_scraper.py`, `config.py`, `linkedin_scraper.py`).
   - Djinni renamed its `QA Manual` category to `QA`; the old name returned the general job list (`DJINNI_KEYWORDS`).

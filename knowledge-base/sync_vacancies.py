@@ -65,6 +65,8 @@ _NON_POSTING_URL_PATTERNS = (
     "t.me/",
     "telegram.me/",
 )
+MIN_COMPANY_SIMILARITY = 0.7
+LOW_REQUIREMENT_COUNT = 2
 _MESSAGE_CARD_LABELS = {"linkedin-message", "djinni-message"}
 _NON_SOFTWARE_QUALITY_RE = re.compile(
     r"\b(?:pharma(?:ceutical)?|manufacturing|medical\s+device|biotech|gmp|cgmp|capa|aql|lot\s+release|supply\s+chain)\b",
@@ -335,17 +337,22 @@ def load_seen_jobs_index(
     return records_by_url
 
 
+def _contains_token_run(tokens: list[str], run: list[str]) -> bool:
+    """Return True when `run` appears in `tokens` as consecutive whole words."""
+    size = len(run)
+    return bool(size) and any(tokens[i:i + size] == run for i in range(len(tokens) - size + 1))
+
+
 def _company_similarity(jira_company: str, job_company: str) -> float:
     a_tokens = _clean_company_tokens(jira_company)
     b_tokens = _clean_company_tokens(job_company)
     if not a_tokens or not b_tokens:
         return 0.0
-    a_str = " ".join(a_tokens)
-    b_str = " ".join(b_tokens)
-    if a_str == b_str:
+    # Joined comparison also accepts spacing variants such as "Core Will Soft" / "CoreWillSoft".
+    if "".join(a_tokens) == "".join(b_tokens):
         return 1.0
     # Whole words only: "ICE" must not match "Services", nor "iO" match "Vision".
-    if f" {a_str} " in f" {b_str} " or f" {b_str} " in f" {a_str} ":
+    if _contains_token_run(a_tokens, b_tokens) or _contains_token_run(b_tokens, a_tokens):
         return 0.85
     overlap = len(set(a_tokens) & set(b_tokens))
     if not overlap:
@@ -393,7 +400,7 @@ def match_jira_issue_to_record(
     scored: list[tuple[float, dict[str, Any]]] = []
     for rec in records_by_url.values():
         comp_score = _company_similarity(company, rec.get("company", ""))
-        if comp_score < 0.7:
+        if comp_score < MIN_COMPANY_SIMILARITY:
             continue
         role_score = _title_similarity(role, rec.get("title", "")) if role else 0.35
         # If only part of the company name matches, the role must be close too:
@@ -409,6 +416,66 @@ def match_jira_issue_to_record(
         return None, public_urls
     scored.sort(key=lambda item: item[0], reverse=True)
     return scored[0][1], public_urls
+
+
+def _source_public_urls(source: dict[str, Any]) -> set[str]:
+    raw_urls = [source.get("url", "")]
+    for link in source.get("sourceLinks", []) or []:
+        raw_urls.append(link.get("url", "") if isinstance(link, dict) else str(link))
+    return {canon for canon in (canonicalize_job_url(url) for url in raw_urls) if canon}
+
+
+def _card_contradicts_source(issue: dict[str, Any], source: dict[str, Any]) -> bool:
+    """Return True when a Jira card names another employer and does not link to this vacancy."""
+    source_urls = _source_public_urls(source)
+    source_linkedin_ids = {lid for lid in map(extract_linkedin_job_id, source_urls) if lid}
+    for url in extract_public_urls_from_jira_issue(issue):
+        if url in source_urls or extract_linkedin_job_id(url) in source_linkedin_ids:
+            return False
+
+    summary = str((issue.get("fields") or {}).get("summary", ""))
+    card_company, card_role = parse_jira_summary(summary)
+    source_company = str(source.get("company", ""))
+    if not card_company or not card_role or not source_company:
+        return False
+    if _company_similarity(card_company, source_company) >= MIN_COMPANY_SIMILARITY:
+        return False
+    # Summaries are not always "Company — Role", so look for the employer anywhere in the text.
+    return not _contains_token_run(
+        jira_sync.normalize(summary).split(), _clean_company_tokens(source_company)
+    )
+
+
+def prune_mismatched_sources(
+    sources: list[dict[str, Any]], issues: list[dict[str, Any]]
+) -> tuple[list[dict[str, Any]], list[str]]:
+    """Drop vacancies that an earlier sync attached to another employer's Jira card.
+
+    Only low-evidence entries are touched. Curated vacancies, entries without Jira refs and
+    refs to cards that Jira did not return always stay.
+    """
+    issues_by_key = {str(issue.get("key", "")).strip(): issue for issue in issues}
+    kept: list[dict[str, Any]] = []
+    removed: list[str] = []
+    for source in sources:
+        refs = [ref for ref in (source.get("jiraRefs") or []) if isinstance(ref, dict) and ref.get("key")]
+        if not refs or len(source.get("requirements") or []) > LOW_REQUIREMENT_COUNT:
+            kept.append(source)
+            continue
+        valid_refs = [
+            ref for ref in refs
+            if ref["key"] not in issues_by_key or not _card_contradicts_source(issues_by_key[ref["key"]], source)
+        ]
+        if not valid_refs:
+            removed.append(str(source.get("company", "")))
+            continue
+        if len(valid_refs) < len(refs):
+            source = dict(source)
+            source["jiraRefs"] = valid_refs
+            source["jiraKey"] = valid_refs[0]["key"]
+            source["jiraUrl"] = valid_refs[0].get("url", "")
+        kept.append(source)
+    return kept, removed
 
 
 def _make_source_id(company: str, jira_keys: list[str], url: str) -> str:
@@ -490,6 +557,8 @@ def sync_vacancies(
         "unmatched_jira_cards": 0,
         "fetched_missing_pages": 0,
         "fetched_linkedin_pages": 0,
+        "failed_fetches": 0,
+        "removed_mismatched_vacancies": 0,
         "vacancies_with_text": 0,
         "vacancies_without_text": 0,
     }
@@ -552,6 +621,8 @@ def sync_vacancies(
 
     def _fetch_text_for_url(url: str, title: str, company: str, location: str, source_hint: str) -> str:
         nonlocal li_fetches, li_rate_limited
+        if not archive.can_retry_fetch(url):
+            return ""
         host = (urlsplit(url).hostname or "").casefold()
         if "linkedin.com" in host:
             if not (fetch_linkedin and li_scraper is not None) or li_rate_limited or li_fetches >= max_linkedin_fetches:
@@ -561,6 +632,7 @@ def sync_vacancies(
             li_fetches += 1
             text_li = fetch_linkedin_job_text(url, li_scraper)
             if getattr(li_scraper, "last_hit_rate_limit", False):
+                # Throttling says nothing about this posting, so do not count it as a failed attempt.
                 li_rate_limited = True
                 return ""
             if text_li:
@@ -570,6 +642,9 @@ def sync_vacancies(
                     description=text_li,
                     archived_from="linkedin_fetch",
                 )
+            else:
+                stats_counts["failed_fetches"] += 1
+                archive.record_fetch_failure(url)
             return text_li
 
         fetched = fetch_public_job_text(url)
@@ -586,9 +661,46 @@ def sync_vacancies(
                 description=fetched,
                 archived_from="fetched",
             )
+        else:
+            stats_counts["failed_fetches"] += 1
+            archive.record_fetch_failure(url)
         return fetched
 
-    for primary_url, entry in grouped_by_url.items():
+    old_graph_payload: dict[str, Any] | None = None
+    if output_graph.exists():
+        try:
+            parsed_graph = json.loads(output_graph.read_text(encoding="utf-8"))
+            if isinstance(parsed_graph, dict) and isinstance(parsed_graph.get("sources"), list):
+                old_graph_payload = parsed_graph
+        except (OSError, json.JSONDecodeError):
+            old_graph_payload = None
+
+    existing_sources: list[dict[str, Any]] = []
+    if not overwrite:
+        if output_vacancies.exists():
+            try:
+                old_payload = json.loads(output_vacancies.read_text(encoding="utf-8"))
+                if isinstance(old_payload.get("sources"), list):
+                    existing_sources = old_payload["sources"]
+            except (OSError, json.JSONDecodeError):
+                existing_sources = []
+        elif old_graph_payload is not None:
+            existing_sources = old_graph_payload["sources"]
+
+    # Must run before any page is fetched: text loaded for a wrong vacancy would hide the mismatch.
+    existing_sources, removed_companies = prune_mismatched_sources(existing_sources, issues)
+    stats_counts["removed_mismatched_vacancies"] = len(removed_companies)
+
+    known_requirement_counts = {
+        url: len(src.get("requirements") or [])
+        for src in existing_sources
+        for url in _source_public_urls(src)
+    }
+
+    # Fetches are capped, so vacancies without requirements go first.
+    for primary_url, entry in sorted(
+        grouped_by_url.items(), key=lambda item: known_requirement_counts.get(item[0], 0)
+    ):
         text = entry["description"] or entry["snippet"]
         if not text and fetch_missing:
             text = _fetch_text_for_url(primary_url, entry["title"], entry["company"], entry["location"], entry["source"])
@@ -637,27 +749,6 @@ def sync_vacancies(
             },
             has_text,
         ))
-
-    old_graph_payload: dict[str, Any] | None = None
-    if output_graph.exists():
-        try:
-            parsed_graph = json.loads(output_graph.read_text(encoding="utf-8"))
-            if isinstance(parsed_graph, dict) and isinstance(parsed_graph.get("sources"), list):
-                old_graph_payload = parsed_graph
-        except (OSError, json.JSONDecodeError):
-            old_graph_payload = None
-
-    existing_sources: list[dict[str, Any]] = []
-    if not overwrite:
-        if output_vacancies.exists():
-            try:
-                old_payload = json.loads(output_vacancies.read_text(encoding="utf-8"))
-                if isinstance(old_payload.get("sources"), list):
-                    existing_sources = old_payload["sources"]
-            except (OSError, json.JSONDecodeError):
-                existing_sources = []
-        elif old_graph_payload is not None:
-            existing_sources = old_graph_payload["sources"]
 
     merged_by_url: dict[str, dict[str, Any]] = {}
     alias_to_primary: dict[str, str] = {}
@@ -728,7 +819,7 @@ def sync_vacancies(
     if fetch_missing or telegram_exports or backfill_only:
         for target_url, src_item in list(merged_by_url.items()):
             existing_reqs = src_item.get("requirements") or []
-            if len(existing_reqs) > 2:
+            if len(existing_reqs) > LOW_REQUIREMENT_COUNT:
                 continue
             archived_row = archive.get_by_url(target_url)
             text_candidate = ""
@@ -770,7 +861,7 @@ def sync_vacancies(
             if isinstance(ref, dict) and ref.get("key"):
                 item_keys.add(str(ref["key"]).strip())
         covered_keys.update(item_keys)
-        if len(reqs) <= 2:
+        if len(reqs) <= LOW_REQUIREMENT_COUNT:
             low_req_keys.update(item_keys)
 
     covered_qa_keys = qa_candidate_keys & covered_keys
@@ -825,6 +916,7 @@ def sync_vacancies(
         "skills_count": len(graph["skills"]) if graph else 0,
         "extractor_mode": extractor_mode,
         "graph_changed": graph_changed,
+        "removed_companies": removed_companies,
         "covered_jira_keys_count": len(covered_keys),
         "covered_qa_keys_count": len(covered_qa_keys),
         "missing_qa_keys": missing_qa_keys,
@@ -880,6 +972,12 @@ def main() -> int:
         f"Synced {result['vacancies_count']} vacancies "
         f"(mode={result['extractor_mode']}, skills={result['skills_count']}, "
         f"covered_jira={result['covered_jira_keys_count']})."
+    )
+    stats = result["stats"]
+    print(
+        f"Descriptions fetched: {stats['fetched_linkedin_pages']} from LinkedIn, "
+        f"{stats['fetched_missing_pages']} from other sites; failed: {stats['failed_fetches']}. "
+        f"Removed mismatched vacancies: {', '.join(result['removed_companies']) or 'none'}."
     )
     if args.report_missing:
         print(f"Unmatched QA Jira keys ({len(result['missing_qa_keys'])}): {', '.join(result['missing_qa_keys']) or 'none'}")

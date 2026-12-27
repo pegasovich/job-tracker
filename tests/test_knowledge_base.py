@@ -3,6 +3,8 @@ import sys
 from io import BytesIO
 from pathlib import Path
 
+import pytest
+
 KB_DIR = Path(__file__).resolve().parent.parent / "knowledge-base"
 if str(KB_DIR) not in sys.path:
     sys.path.insert(0, str(KB_DIR))
@@ -615,6 +617,7 @@ def test_company_similarity_compares_whole_words_only():
         ("EPAM", "EPAM Systems"),
         ("8 West", "8 West Consulting"),
         ("Characters Connection LTD", "CHARACTERS CONNECTION"),
+        ("Core Will Soft", "CoreWillSoft"),
     ):
         assert sync_vacancies._company_similarity(jira_company, job_company) >= 0.7, (jira_company, job_company)
 
@@ -707,3 +710,158 @@ def test_skill_guides_cover_taxonomy_and_graph_skills():
         assert isinstance(guide.get("practice"), list) and guide["practice"], f"Empty practice for {skill_id}"
         for resource in guide.get("resources", []):
             assert resource["url"].startswith("https://"), f"Unsafe resource URL in {skill_id}: {resource['url']}"
+
+
+def _jira_issue(key, summary, url=""):
+    content = [{"type": "paragraph", "content": [{"type": "text", "text": url}]}] if url else []
+    return {
+        "key": key,
+        "fields": {
+            "summary": summary,
+            "description": {"type": "doc", "version": 1, "content": content},
+            "labels": [],
+            "comment": {"comments": []},
+        },
+    }
+
+
+def _graph_source(key, company, url, title="Software Development Engineer in Test", requirement_ids=()):
+    jira_url = f"https://pegasovich.atlassian.net/browse/{key}"
+    return {
+        "id": f"{company.casefold().replace(' ', '-')}-{key.casefold()}",
+        "jiraKey": key,
+        "jiraUrl": jira_url,
+        "jiraRefs": [{"key": key, "url": jira_url}],
+        "company": company,
+        "title": title,
+        "url": url,
+        "sourceLinks": [{"url": url, "label": "LinkedIn"}],
+        "dedupeKey": "",
+        "location": "Remote",
+        "roleType": "SDET",
+        "sourceType": "LinkedIn",
+        "requirements": [
+            {"id": rid, "name": rid, "category": "testing", "level": "required", "evidence": rid, "description": ""}
+            for rid in requirement_ids
+        ],
+    }
+
+
+def _linkedin_url(job_id):
+    return f"https://www.linkedin.com/jobs/view/sdet-{job_id}"
+
+
+def _linkedin_job(job_id, company, title):
+    return {
+        "id": job_id, "title": title, "company": company, "location": "Remote",
+        "url": _linkedin_url(job_id), "posted_date": "2026-12-20", "keyword": "SDET",
+    }
+
+
+def test_sync_removes_vacancies_attached_to_another_employers_card(tmp_path):
+    seen_db_path = tmp_path / "jobs_seen.db"
+    graph_out = tmp_path / "graph.json"
+    title = "Software Development Engineer in Test"
+    JobDatabase(str(seen_db_path)).add_job(_linkedin_job("4488403869", "ICE", title))
+
+    seed_sources = [
+        _graph_source("JA-1", "ICE", _linkedin_url("4488403869")),
+        _graph_source("JA-2", "Recruiter Client", _linkedin_url("4488403870")),
+        _graph_source("JA-3", "Curated Corp", _linkedin_url("4488403871"), requirement_ids=("sql", "python", "docker")),
+        _graph_source("JA-4", "Deleted Card Corp", _linkedin_url("4488403872")),
+        _graph_source("JA-5", "Reversed Corp", _linkedin_url("4488403873")),
+    ]
+    graph_out.write_text(
+        json.dumps(build_graph.build_graph({"meta": {"generatedAt": "2026-12-20"}, "sources": seed_sources})),
+        encoding="utf-8",
+    )
+
+    result = sync_vacancies.sync_vacancies(
+        jira_issues=[
+            _jira_issue("JA-1", f"Integrated Home Care Services — {title}"),
+            _jira_issue("JA-2", f"Some Agency — {title}", _linkedin_url("4488403870")),
+            _jira_issue("JA-3", f"Unrelated Name — {title}"),
+            _jira_issue("JA-5", f"{title} — Reversed Corp"),
+        ],
+        seen_db_path=seen_db_path,
+        archive_path=tmp_path / "job_descriptions.db",
+        output_vacancies=tmp_path / "vacancies.json",
+        output_graph=graph_out,
+    )
+
+    # Kept: linked by URL, curated requirements, card not returned by Jira, employer named after the role.
+    urls = {src["url"] for src in json.loads(graph_out.read_text(encoding="utf-8"))["sources"]}
+    assert urls == {_linkedin_url(job_id) for job_id in ("4488403870", "4488403871", "4488403872", "4488403873")}
+    assert result["removed_companies"] == ["ICE"]
+
+
+def test_prune_keeps_vacancy_and_drops_only_the_wrong_card():
+    source = _graph_source("JA-1", "ICE", _linkedin_url("4488403869"))
+    source["jiraRefs"].append({"key": "JA-2", "url": "https://pegasovich.atlassian.net/browse/JA-2"})
+
+    kept, removed = sync_vacancies.prune_mismatched_sources(
+        [source], [_jira_issue("JA-1", "Home Services — SDET"), _jira_issue("JA-2", "ICE — SDET")]
+    )
+
+    assert removed == []
+    assert [ref["key"] for ref in kept[0]["jiraRefs"]] == ["JA-2"]
+    assert kept[0]["jiraKey"] == "JA-2"
+    assert kept[0]["jiraUrl"].endswith("/JA-2")
+
+
+def _run_linkedin_sync(tmp_path, companies, **kwargs):
+    seen_db_path = tmp_path / "jobs_seen.db"
+    db = JobDatabase(str(seen_db_path))
+    issues = []
+    for index, company in enumerate(companies, start=1):
+        db.add_job(_linkedin_job(f"449000000{index}", company, "SDET"))
+        issues.append(_jira_issue(f"JA-{index}", f"{company} — SDET", _linkedin_url(f"449000000{index}")))
+    return sync_vacancies.sync_vacancies(
+        jira_issues=issues,
+        seen_db_path=seen_db_path,
+        archive_path=tmp_path / "job_descriptions.db",
+        output_vacancies=tmp_path / "vacancies.json",
+        output_graph=tmp_path / "graph.json",
+        fetch_missing=True,
+        fetch_linkedin=True,
+        **kwargs,
+    )
+
+
+def test_linkedin_fetches_are_capped_and_failed_pages_wait_a_day(monkeypatch, tmp_path):
+    requested = []
+    monkeypatch.setattr(sync_vacancies.time, "sleep", lambda _seconds: None)
+    monkeypatch.setattr(
+        sync_vacancies.LinkedInJobScraper,
+        "_make_request",
+        lambda self, url, referer="": requested.append(url),
+    )
+    companies = ["Alpha", "Bravo", "Charlie"]
+
+    first = _run_linkedin_sync(tmp_path, companies, max_linkedin_fetches=2)
+    assert len(requested) == 2
+    assert first["stats"]["failed_fetches"] == 2
+
+    # The next run skips the two pages that just failed and reaches the third one.
+    _run_linkedin_sync(tmp_path, companies, max_linkedin_fetches=2)
+    assert len(requested) == len(set(requested)) == 3
+
+    _run_linkedin_sync(tmp_path, companies, max_linkedin_fetches=2)
+    assert len(requested) == 3
+
+
+def test_linkedin_rate_limit_stops_the_run_without_counting_as_a_failure(monkeypatch, tmp_path):
+    requested = []
+
+    def throttled(self, url, referer=""):
+        requested.append(url)
+        self.last_hit_rate_limit = True
+
+    monkeypatch.setattr(sync_vacancies.time, "sleep", lambda _seconds: None)
+    monkeypatch.setattr(sync_vacancies.LinkedInJobScraper, "_make_request", throttled)
+
+    result = _run_linkedin_sync(tmp_path, ["Alpha", "Bravo"])
+
+    assert len(requested) == 1
+    assert result["stats"]["failed_fetches"] == 0
+    assert JobDescriptionArchive(tmp_path / "job_descriptions.db").can_retry_fetch(_linkedin_url("4490000001"))

@@ -34,6 +34,8 @@ python knowledge-base/sync_vacancies.py --use-gemini --fetch-missing
 python knowledge-base/sync_vacancies.py --backfill-graph --fetch-missing --fetch-linkedin --report-missing
 ```
 
+The scheduled cloud run also reads LinkedIn postings linked to Jira cards, up to 4 per run. Pages that return no text are retried once a day and skipped after 5 failures. The sync removes vacancies with at most 2 requirements whose Jira cards name another employer.
+
 Set `JIRA_EMAIL` and `JIRA_API_TOKEN` (same credentials as `gmail_jira_sync.py`), or pass `--jira-json path/to/issues.json` to run completely offline. Extracted requirements are cached in `knowledge-base/data/job_descriptions.db` by content hash so re-runs stay fast.
 
 ### Manual build from `vacancies.json`

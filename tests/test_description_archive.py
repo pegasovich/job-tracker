@@ -1,7 +1,9 @@
 import json
+from datetime import datetime, timedelta, timezone
 
 import main as tracker_main
 from description_archive import (
+    MAX_FETCH_FAILURES,
     JobDescriptionArchive,
     canonicalize_job_url,
     extract_linkedin_job_id,
@@ -142,3 +144,17 @@ def test_deliver_job_alert_archives_only_on_success(memory_db, sample_job, tmp_p
     stored = archive.get_by_url(sample_job["url"])
     assert stored is not None
     assert "Full description with pytest and Playwright" in stored["description"]
+
+
+def test_failed_fetches_cool_down_for_a_day_and_stop_after_the_limit(tmp_path):
+    archive = JobDescriptionArchive(tmp_path / "job_descriptions.db")
+    url = "https://www.linkedin.com/jobs/view/sdet-4490000001"
+    now = datetime(2026, 12, 27, 13, 0, tzinfo=timezone.utc)
+    assert archive.can_retry_fetch(url, now)
+
+    for attempt in range(MAX_FETCH_FAILURES):
+        archive.record_fetch_failure(url + "/?utm_source=x", now + timedelta(days=attempt))
+        assert not archive.can_retry_fetch(url, now + timedelta(days=attempt, hours=23))
+
+    assert not archive.can_retry_fetch(url, now + timedelta(days=60))
+    assert archive.can_retry_fetch("https://www.linkedin.com/jobs/view/sdet-4490000002", now)
