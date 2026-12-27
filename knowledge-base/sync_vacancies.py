@@ -901,6 +901,12 @@ def sync_vacancies(
             prev_reqs = prev.get("requirements") or []
             if prev_reqs and (not has_text or len(merged_src["requirements"]) < len(prev_reqs)):
                 merged_src["requirements"] = prev_reqs
+            elif prev_reqs:
+                # Reviewed entries name skills the rules do not know, such as Murex. Keep them.
+                new_ids = {req["id"] for req in merged_src["requirements"]}
+                merged_src["requirements"] = merged_src["requirements"] + [
+                    req for req in prev_reqs if req["id"] not in new_ids
+                ]
             if prev.get("roleType") and (merged_src.get("roleType") == "QA Engineer" or not has_text):
                 merged_src["roleType"] = prev["roleType"]
             if prev.get("location") and (merged_src.get("location") == "Remote" or not has_text):

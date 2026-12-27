@@ -985,3 +985,25 @@ def test_long_vacancy_text_fits_the_jira_comment_limit():
     assert len(rendered) < 32_767
     assert "The text is cut here" in rendered
     assert max(len(line) for line in rendered.splitlines()) <= sync_vacancies.VACANCY_PARAGRAPH_CHARS + 50
+
+
+def test_reading_a_posting_keeps_reviewed_requirements(monkeypatch, tmp_path):
+    source = _graph_source("JA-1", "Alpha", _linkedin_url("4490000001"), title="SDET", requirement_ids=("murex", "sql"))
+    graph_out = tmp_path / "graph.json"
+    graph_out.write_text(
+        json.dumps(build_graph.build_graph({"meta": {"generatedAt": "2026-12-20"}, "sources": [source]})),
+        encoding="utf-8",
+    )
+    posting = "<li>Playwright and Python</li><li>SQL and Docker</li><li>REST API testing</li>"
+    monkeypatch.setattr(
+        sync_vacancies.LinkedInJobScraper,
+        "_make_request",
+        lambda self, url, referer="": f'<div class="show-more-less-html__markup"><ul>{posting}</ul></div>',
+    )
+
+    _run_linkedin_sync(tmp_path, ["Alpha"])
+
+    requirements = json.loads(graph_out.read_text(encoding="utf-8"))["sources"][0]["requirements"]
+    ids = [requirement["id"] for requirement in requirements]
+    assert {"murex", "sql", "playwright", "python"} <= set(ids)
+    assert len(ids) == len(set(ids))
