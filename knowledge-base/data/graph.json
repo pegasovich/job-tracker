@@ -1,9 +1,9 @@
 {
   "meta": {
     "generatedAt": "2026-12-27",
-    "vacancyCount": 106,
+    "vacancyCount": 108,
     "requirementCount": 232,
-    "coverageNote": "Auto-sync on 2026-12-26: reviewed 247 cards in Jira project JA; QA candidates: 129; covered in graph: 103 of 129 QA cards (106 unique vacancies and 111 Jira cards total; with requirements: 100; unlinked: 26)."
+    "coverageNote": "Auto-sync on 2026-12-27: reviewed 251 cards in Jira project JA; QA candidates: 127; covered in graph: 101 of 127 QA cards (108 unique vacancies and 111 Jira cards total; with requirements: 100; unlinked: 26)."
   },
   "sources": [
     {
@@ -15893,6 +15893,56 @@
       "dedupeKey": "",
       "location": "Taipei, Taipei City, Taiwan",
       "roleType": "QA Engineer",
+      "sourceType": "LinkedIn",
+      "requirements": []
+    },
+    {
+      "id": "hire-in-solutions-4489586646",
+      "jiraKey": "JA-279",
+      "jiraUrl": "https://pegasovich.atlassian.net/browse/JA-279",
+      "jiraRefs": [
+        {
+          "key": "JA-279",
+          "url": "https://pegasovich.atlassian.net/browse/JA-279"
+        }
+      ],
+      "company": "Hire'in Solutions",
+      "title": "Automation Test Engineer/SDET",
+      "url": "https://ca.linkedin.com/jobs/view/automation-test-engineer-sdet-at-hire-in-solutions-4489586646",
+      "sourceLinks": [
+        {
+          "url": "https://ca.linkedin.com/jobs/view/automation-test-engineer-sdet-at-hire-in-solutions-4489586646",
+          "label": "LinkedIn"
+        }
+      ],
+      "dedupeKey": "",
+      "location": "Toronto, Ontario, Canada",
+      "roleType": "SDET",
+      "sourceType": "LinkedIn",
+      "requirements": []
+    },
+    {
+      "id": "hims-hers-4483188044",
+      "jiraKey": "JA-36",
+      "jiraUrl": "https://pegasovich.atlassian.net/browse/JA-36",
+      "jiraRefs": [
+        {
+          "key": "JA-36",
+          "url": "https://pegasovich.atlassian.net/browse/JA-36"
+        }
+      ],
+      "company": "hims & hers",
+      "title": "Sr. Staff SDET, Customer Engineering",
+      "url": "https://www.linkedin.com/jobs/view/sr-staff-sdet-customer-engineering-at-hims-hers-4483188044",
+      "sourceLinks": [
+        {
+          "url": "https://www.linkedin.com/jobs/view/sr-staff-sdet-customer-engineering-at-hims-hers-4483188044",
+          "label": "LinkedIn"
+        }
+      ],
+      "dedupeKey": "",
+      "location": "United States",
+      "roleType": "SDET",
       "sourceType": "LinkedIn",
       "requirements": []
     }
