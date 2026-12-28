@@ -121,9 +121,11 @@ class TestJobgetherJobScraper:
         response = BytesIO(json.dumps(payload).encode("utf-8"))
         scraper = JobgetherJobScraper()
 
-        with patch("jobgether_scraper.urllib.request.urlopen", return_value=response):
+        with patch("jobgether_scraper.urllib.request.urlopen", return_value=response) as mock_open:
             result = scraper._fetch_page(page=1, limit=25)
         assert len(result["jobs"]) == 1
+        requested_url = mock_open.call_args.args[0].full_url
+        assert "qa-automation-engineer" in requested_url
 
         with patch("jobgether_scraper.urllib.request.urlopen", side_effect=OSError("network down")):
             assert scraper._fetch_page(page=1, limit=25) == {}

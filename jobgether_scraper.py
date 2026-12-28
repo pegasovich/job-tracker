@@ -33,7 +33,7 @@ class JobgetherJobScraper:
         "QA-SDET-Job-Tracker/1.0 "
         "(+https://github.com/pegasovich/job-tracker; personal job search)"
     )
-    JOB_REFERENCES = "qa-tester,test-automation-engineer,qa-engineer"
+    JOB_REFERENCES = "qa-tester,test-automation-engineer,qa-engineer,qa-automation-engineer"
     LOCATIONS = "ireland"
     MAX_PAGES = 2
     PAGE_LIMIT = 25
