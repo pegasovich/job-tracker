@@ -1,9 +1,9 @@
 {
   "meta": {
     "generatedAt": "2026-12-29",
-    "vacancyCount": 104,
+    "vacancyCount": 107,
     "requirementCount": 232,
-    "coverageNote": "Auto-sync on 2026-12-29: reviewed 258 cards in Jira project JA; QA candidates: 129; covered in graph: 98 of 129 QA cards (104 unique vacancies and 107 Jira cards total; with requirements: 103; unlinked: 31)."
+    "coverageNote": "Auto-sync on 2026-12-29: reviewed 261 cards in Jira project JA; QA candidates: 131; covered in graph: 100 of 131 QA cards (107 unique vacancies and 109 Jira cards total; with requirements: 103; unlinked: 31)."
   },
   "sources": [
     {
@@ -17988,6 +17988,105 @@
           "description": ""
         }
       ]
+    },
+    {
+      "id": "vass-uk-i-ja293",
+      "jiraKey": "JA-293",
+      "jiraUrl": "https://pegasovich.atlassian.net/browse/JA-293",
+      "jiraRefs": [
+        {
+          "key": "JA-293",
+          "url": "https://pegasovich.atlassian.net/browse/JA-293"
+        }
+      ],
+      "company": "VASS UK&I",
+      "title": "QA Automation Engineer",
+      "url": "https://www.linkedin.com/comm/jobs/view/4507050998?trackingId=xBImchmLQf2GOcozcIVQDg%3D%3D&refId=jaUkQ6JoTU6JlBvFz4HKfA%3D%3D&lipi=urn%3Ali%3Apage%3Aemail_email_application_confirmation_with_nba_01%3BQgeJ%2FHLjSbOtHzKg2dnNXw%3D%3D&midToken=AQFLiNSuMLYaxg&midSig=3bYYNKtThhpIA1&trk=eml-email_application_confirmation_with_nba_01-application~confirmation-0-view_job&trkEmail=eml-email_application_confirmation_with_nba_01-application~confirmation-0-view_job-null-essds~my91eebd~px-null-null&eid=essds-my91eebd-px&otpToken=NDEyZDMzMWY5MDY4NGRmMDRhNDM4MjFkZTkzMmQ4ZjlkODRiOGU5NjI4ZjYzMWQwMmMyNDg3YjM0ZGEzN2I5ZmFhYzQ1ZDY0YjM1Y2YzNmM1NzU1Zjg4MDAzZThjZmExYzBhNmU3MjA4YWI5YWRkZDk2OGNiYzE1OTIxZjY1MGI2YTRmNDkzYjMzLDIsMQ%3D%3D",
+      "sourceLinks": [
+        {
+          "url": "https://www.linkedin.com/comm/jobs/view/4507050998?trackingId=xBImchmLQf2GOcozcIVQDg%3D%3D&refId=jaUkQ6JoTU6JlBvFz4HKfA%3D%3D&lipi=urn%3Ali%3Apage%3Aemail_email_application_confirmation_with_nba_01%3BQgeJ%2FHLjSbOtHzKg2dnNXw%3D%3D&midToken=AQFLiNSuMLYaxg&midSig=3bYYNKtThhpIA1&trk=eml-email_application_confirmation_with_nba_01-application~confirmation-0-view_job&trkEmail=eml-email_application_confirmation_with_nba_01-application~confirmation-0-view_job-null-essds~my91eebd~px-null-null&eid=essds-my91eebd-px&otpToken=NDEyZDMzMWY5MDY4NGRmMDRhNDM4MjFkZTkzMmQ4ZjlkODRiOGU5NjI4ZjYzMWQwMmMyNDg3YjM0ZGEzN2I5ZmFhYzQ1ZDY0YjM1Y2YzNmM1NzU1Zjg4MDAzZThjZmExYzBhNmU3MjA4YWI5YWRkZDk2OGNiYzE1OTIxZjY1MGI2YTRmNDkzYjMzLDIsMQ%3D%3D",
+          "label": "LinkedIn"
+        },
+        {
+          "url": "https://www.linkedin.com/comm/jobs/view/4404126153?trackingId=8dmc6MOpQc2qzGEIiGzgpA%3D%3D&refId=rma8Pwq8RDmyt2o4Hkxgfw%3D%3D&lipi=urn%3Ali%3Apage%3Aemail_email_application_confirmation_with_nba_01%3BQgeJ%2FHLjSbOtHzKg2dnNXw%3D%3D&midToken=AQFLiNSuMLYaxg&midSig=3bYYNKtThhpIA1&trk=eml-email_application_confirmation_with_nba_01-application~confirmation-0-view_job&trkEmail=eml-email_application_confirmation_with_nba_01-application~confirmation-0-view_job-null-essds~my91eebd~px-null-nu%E2%80%A6",
+          "label": "LinkedIn"
+        },
+        {
+          "url": "https://www.linkedin.com/comm/jobs/view/4490010040?trackingId=0lwJx7oBTRiY9XzqUypFdg%3D%3D&refId=tlPpVaI5R6OrUCKaJYJ05w%3D%3D&lipi=urn%3Ali%3Apage%3Aemail_email_application_confirmation_with_nba_01%3BQgeJ%2FHLjSbOtHzKg2dnNXw%3D%3D&midToken=AQFLiNSuMLYaxg&midSig=3bYYNKtThhpIA1&trk=eml-email_application_confirmation_with_nba_01-application~confirmation-0-view_job&trkEmail=eml-email_application_confirmation_with_nba_01-application~confirmation-0-view_job-null-essds~my91eebd~px-null-null&eid=essds-my91eebd-px&otpToken=NDEyZDMzMWY5MDY4NGRmMDRhNDM4MjFkZTkzMmQ4ZjlkODRiOGU5NjI4ZjYzMWQwMmMyNDg3YjM0ZGEzN2I5ZmFhYzQ1ZDY0YjM1Y2YzNmM1NzU1Zjg4MDAzZThjZmExYzBhNmU3MjA4YWI5YWRkZDk2OGNiYzE1OTIxZjY1MGI2YTRmNDkzYjMzLDIsMQ%3D%3D",
+          "label": "LinkedIn"
+        }
+      ],
+      "dedupeKey": "",
+      "location": "Remote",
+      "roleType": "QA Automation",
+      "sourceType": "LinkedIn",
+      "requirements": []
+    },
+    {
+      "id": "isr-recruitment-ja292",
+      "jiraKey": "JA-292",
+      "jiraUrl": "https://pegasovich.atlassian.net/browse/JA-292",
+      "jiraRefs": [
+        {
+          "key": "JA-292",
+          "url": "https://pegasovich.atlassian.net/browse/JA-292"
+        }
+      ],
+      "company": "ISR Recruitment",
+      "title": "Automation Test Engineer (GDS",
+      "url": "https://www.linkedin.com/comm/jobs/view/4506652849?trackingId=WVe2ILaqQp68S%2FqCuk%2BD4g%3D%3D&refId=5MJVwDE8StqjP%2BBaXzMFSw%3D%3D&lipi=urn%3Ali%3Apage%3Aemail_email_application_confirmation_with_nba_01%3BkzSvzX6ZSbKYc1B2t5H7jQ%3D%3D&midToken=AQFLiNSuMLYaxg&midSig=0S55zNoXRapIA1&trk=eml-email_application_confirmation_with_nba_01-application~confirmation-0-view_job&trkEmail=eml-email_application_confirmation_with_nba_01-application~confirmation-0-view_job-null-essds~my914fry~b1-null-null&eid=essds-my914fry-b1&otpToken=YzE2YTk0M2I0ZjZjOGU2NThiMjdhODMyNjZmZGVkYTg2YTAxZmMxNjAxMzU0MWJlNmYwNzhiZTgxNzgxNzI3ZmMwYzUzNDU2OGMyYjEyZjg4NjY4NmE5YTVjMzQzMjA0YjYzOTIzZWQxNjI2MzA3N2VmY2Q2MjgzOThlYmI3OTEzZDIzNDcxNzQzLDIsMQ%3D%3D",
+      "sourceLinks": [
+        {
+          "url": "https://www.linkedin.com/comm/jobs/view/4506652849?trackingId=WVe2ILaqQp68S%2FqCuk%2BD4g%3D%3D&refId=5MJVwDE8StqjP%2BBaXzMFSw%3D%3D&lipi=urn%3Ali%3Apage%3Aemail_email_application_confirmation_with_nba_01%3BkzSvzX6ZSbKYc1B2t5H7jQ%3D%3D&midToken=AQFLiNSuMLYaxg&midSig=0S55zNoXRapIA1&trk=eml-email_application_confirmation_with_nba_01-application~confirmation-0-view_job&trkEmail=eml-email_application_confirmation_with_nba_01-application~confirmation-0-view_job-null-essds~my914fry~b1-null-null&eid=essds-my914fry-b1&otpToken=YzE2YTk0M2I0ZjZjOGU2NThiMjdhODMyNjZmZGVkYTg2YTAxZmMxNjAxMzU0MWJlNmYwNzhiZTgxNzgxNzI3ZmMwYzUzNDU2OGMyYjEyZjg4NjY4NmE5YTVjMzQzMjA0YjYzOTIzZWQxNjI2MzA3N2VmY2Q2MjgzOThlYmI3OTEzZDIzNDcxNzQzLDIsMQ%3D%3D",
+          "label": "LinkedIn"
+        },
+        {
+          "url": "https://www.linkedin.com/comm/jobs/view/4404126153?trackingId=YDgEwN33RKejBk8CFGpUdA%3D%3D&refId=vA5lwwErQMWQyodIIyUxgw%3D%3D&lipi=urn%3Ali%3Apage%3Aemail_email_application_confirmation_with_nba_01%3BkzSvzX6ZSbKYc1B2t5H7jQ%3D%3D&midToken=AQFLiNSuMLYaxg&midSig=0S55zNoXRapIA1&trk=eml-email_application_confirmation_with_nba_01-application~confirmation-0-view_job&trkEmail=eml-email_application_confirmation_with_nba_01-application~confirmation-0-view_job-null-essds~my914fry~b1-null-n%E2%80%A6",
+          "label": "LinkedIn"
+        },
+        {
+          "url": "https://www.linkedin.com/comm/jobs/view/4505836641?trackingId=UT023Nx%2FSqCMw%2FJO8TzZ7Q%3D%3D&refId=M%2Bh5c371Tye4r5sMxXV41g%3D%3D&lipi=urn%3Ali%3Apage%3Aemail_email_application_confirmation_with_nba_01%3BkzSvzX6ZSbKYc1B2t5H7jQ%3D%3D&midToken=AQFLiNSuMLYaxg&midSig=0S55zNoXRapIA1&trk=eml-email_application_confirmation_with_nba_01-application~confirmation-0-view_job&trkEmail=eml-email_application_confirmation_with_nba_01-application~confirmation-0-view_job-null-essds~my914fry~b1-null-null&eid=essds-my914fry-b1&otpToken=YzE2YTk0M2I0ZjZjOGU2NThiMjdhODMyNjZmZGVkYTg2YTAxZmMxNjAxMzU0MWJlNmYwNzhiZTgxNzgxNzI3ZmMwYzUzNDU2OGMyYjEyZjg4NjY4NmE5YTVjMzQzMjA0YjYzOTIzZWQxNjI2MzA3N2VmY2Q2MjgzOThlYmI3OTEzZDIzNDcxNzQzLDIsMQ%3D%3D",
+          "label": "LinkedIn"
+        }
+      ],
+      "dedupeKey": "",
+      "location": "Remote",
+      "roleType": "QA Automation",
+      "sourceType": "LinkedIn",
+      "requirements": []
+    },
+    {
+      "id": "innovecs-ja121",
+      "jiraKey": "JA-121",
+      "jiraUrl": "https://pegasovich.atlassian.net/browse/JA-121",
+      "jiraRefs": [
+        {
+          "key": "JA-121",
+          "url": "https://pegasovich.atlassian.net/browse/JA-121"
+        }
+      ],
+      "company": "Innovecs",
+      "title": "AI QA Engineer",
+      "url": "https://www.linkedin.com/comm/jobs/view/4507026768?trackingId=%2BPfRVbsvSjaegZ%2F3ThdjOg%3D%3D&refId=qU1s3ggFQGyzpDlIurOaXA%3D%3D&lipi=urn%3Ali%3Apage%3Aemail_email_application_confirmation_with_nba_01%3BB%2FUQojJxQW2TS58JPQ4MTw%3D%3D&midToken=AQFLiNSuMLYaxg&midSig=2TzFwaLPNcpIA1&trk=eml-email_application_confirmation_with_nba_01-application~confirmation-0-view_job&trkEmail=eml-email_application_confirmation_with_nba_01-application~confirmation-0-view_job-null-essds~my916zvv~wk-null-null&eid=essds-my916zvv-wk&otpToken=YzExMWIzYjhjZDE2NzBjODJiMmVmMjA5YjY2MGViZTlhYmIxM2M4ZWM4ZDRkOTVkZGIxMTQwOTkwY2ZmZDVlN2E2NGJjNWU3NGEzYTY1NWI0ZDZjOWU5MDdjODQ1YzFhZTQyMzNjYWI0Yzg3OWNjNDk0NWFjMWYyNTY1MGY2NzU2NWM4NGQ5NTNkLDIsMQ%3D%3D",
+      "sourceLinks": [
+        {
+          "url": "https://www.linkedin.com/comm/jobs/view/4507026768?trackingId=%2BPfRVbsvSjaegZ%2F3ThdjOg%3D%3D&refId=qU1s3ggFQGyzpDlIurOaXA%3D%3D&lipi=urn%3Ali%3Apage%3Aemail_email_application_confirmation_with_nba_01%3BB%2FUQojJxQW2TS58JPQ4MTw%3D%3D&midToken=AQFLiNSuMLYaxg&midSig=2TzFwaLPNcpIA1&trk=eml-email_application_confirmation_with_nba_01-application~confirmation-0-view_job&trkEmail=eml-email_application_confirmation_with_nba_01-application~confirmation-0-view_job-null-essds~my916zvv~wk-null-null&eid=essds-my916zvv-wk&otpToken=YzExMWIzYjhjZDE2NzBjODJiMmVmMjA5YjY2MGViZTlhYmIxM2M4ZWM4ZDRkOTVkZGIxMTQwOTkwY2ZmZDVlN2E2NGJjNWU3NGEzYTY1NWI0ZDZjOWU5MDdjODQ1YzFhZTQyMzNjYWI0Yzg3OWNjNDk0NWFjMWYyNTY1MGY2NzU2NWM4NGQ5NTNkLDIsMQ%3D%3D",
+          "label": "LinkedIn"
+        },
+        {
+          "url": "https://www.linkedin.com/comm/jobs/view/4404126153?trackingId=%2BetAZ7ozSkuk7HjqakBI1g%3D%3D&refId=WVQOUYCQTi6HcrC1SzhZAQ%3D%3D&lipi=urn%3Ali%3Apage%3Aemail_email_application_confirmation_with_nba_01%3BB%2FUQojJxQW2TS58JPQ4MTw%3D%3D&midToken=AQFLiNSuMLYaxg&midSig=2TzFwaLPNcpIA1&trk=eml-email_application_confirmation_with_nba_01-application~confirmation-0-view_job&trkEmail=eml-email_application_confirmation_with_nba_01-application~confirmation-0-view_job-null-essds~my916zvv~%E2%80%A6",
+          "label": "LinkedIn"
+        },
+        {
+          "url": "https://www.linkedin.com/comm/jobs/view/4490010040?trackingId=AlPXZuE9ScqCF8zmJ0gOYQ%3D%3D&refId=T5aNJ%2BxrRFuK8NvLnw3bzQ%3D%3D&lipi=urn%3Ali%3Apage%3Aemail_email_application_confirmation_with_nba_01%3BB%2FUQojJxQW2TS58JPQ4MTw%3D%3D&midToken=AQFLiNSuMLYaxg&midSig=2TzFwaLPNcpIA1&trk=eml-email_application_confirmation_with_nba_01-application~confirmation-0-view_job&trkEmail=eml-email_application_confirmation_with_nba_01-application~confirmation-0-view_job-null-essds~my916zvv~wk-null-null&eid=essds-my916zvv-wk&otpToken=YzExMWIzYjhjZDE2NzBjODJiMmVmMjA5YjY2MGViZTlhYmIxM2M4ZWM4ZDRkOTVkZGIxMTQwOTkwY2ZmZDVlN2E2NGJjNWU3NGEzYTY1NWI0ZDZjOWU5MDdjODQ1YzFhZTQyMzNjYWI0Yzg3OWNjNDk0NWFjMWYyNTY1MGY2NzU2NWM4NGQ5NTNkLDIsMQ%3D%3D",
+          "label": "LinkedIn"
+        }
+      ],
+      "dedupeKey": "",
+      "location": "Remote",
+      "roleType": "QA Engineer",
+      "sourceType": "LinkedIn",
+      "requirements": []
     }
   ],
   "skills": [
