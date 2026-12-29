@@ -1,9 +1,9 @@
 {
   "meta": {
-    "generatedAt": "2026-12-28",
-    "vacancyCount": 103,
+    "generatedAt": "2026-12-29",
+    "vacancyCount": 104,
     "requirementCount": 232,
-    "coverageNote": "Auto-sync on 2026-12-28: reviewed 256 cards in Jira project JA; QA candidates: 128; covered in graph: 97 of 128 QA cards (103 unique vacancies and 106 Jira cards total; with requirements: 102; unlinked: 31)."
+    "coverageNote": "Auto-sync on 2026-12-29: reviewed 258 cards in Jira project JA; QA candidates: 129; covered in graph: 98 of 129 QA cards (104 unique vacancies and 107 Jira cards total; with requirements: 103; unlinked: 31)."
   },
   "sources": [
     {
@@ -17946,6 +17946,48 @@
           "description": ""
         }
       ]
+    },
+    {
+      "id": "python-ja290",
+      "jiraKey": "JA-290",
+      "jiraUrl": "https://pegasovich.atlassian.net/browse/JA-290",
+      "jiraRefs": [
+        {
+          "key": "JA-290",
+          "url": "https://pegasovich.atlassian.net/browse/JA-290"
+        }
+      ],
+      "company": "Python",
+      "title": "Message replied: 12+ Month Contract | QA Functional Test Engineer | NTT DATA – T",
+      "url": "https://www.linkedin.com/help/linkedin/answer/4788?lang=en&lipi=urn%3Ali%3Apage%3Aemail_email_hire_inmail_reply_to_member_01%3BGSMB6aVbSxu%2F2fpXhVL5nw%3D%3D&midToken=AQFLiNSuMLYaxg&midSig=0KYVLCi3G7pcA1&trk=eml-email_hire_inmail_reply_to_member_01-SecurityHelp-0-textfooterglimmer&trkEmail=eml-email_hire_inmail_reply_to_member_01-SecurityHelp-0-textfooterglimmer-null-essds~my8l0aec~la-null-null&eid=essds-my8l0aec-la",
+      "sourceLinks": [
+        {
+          "url": "https://www.linkedin.com/help/linkedin/answer/4788?lang=en&lipi=urn%3Ali%3Apage%3Aemail_email_hire_inmail_reply_to_member_01%3BGSMB6aVbSxu%2F2fpXhVL5nw%3D%3D&midToken=AQFLiNSuMLYaxg&midSig=0KYVLCi3G7pcA1&trk=eml-email_hire_inmail_reply_to_member_01-SecurityHelp-0-textfooterglimmer&trkEmail=eml-email_hire_inmail_reply_to_member_01-SecurityHelp-0-textfooterglimmer-null-essds~my8l0aec~la-null-null&eid=essds-my8l0aec-la",
+          "label": "LinkedIn"
+        },
+        {
+          "url": "https://www.linkedin.com/comm/mypreferences/u/emailunsub?action=updateEmailSubscription&lipi=urn%3Ali%3Apage%3Aemail_email_hire_inmail_reply_to_member_01%3BGSMB6aVbSxu%2F2fpXhVL5nw%3D%3D&midToken=AQFLiNSuMLYaxg&midSig=0KYVLCi3G7pcA1&trk=eml-email_hire_inmail_reply_to_member_01-unsubscribe-0-textfooterglimmer&trkEmail=eml-email_hire_inmail_reply_to_member_01-unsubscribe-0-textfooterglimmer-null-essds~my8l0aec~la-null-null&eid=essds-my8l0aec-la&loid=AQEd27byiAR5PgAAAaLBaS873PlLb6uHq0wtbetlXegwTufqAYvMuTSWyt-9r58zDIN_6J3oXc5worT1sJc2XL0r9316",
+          "label": "LinkedIn"
+        },
+        {
+          "url": "https://www.linkedin.com/help/linkedin/answer/67?lang=en&lipi=urn%3Ali%3Apage%3Aemail_email_hire_inmail_reply_to_member_01%3BGSMB6aVbSxu%2F2fpXhVL5nw%3D%3D&midToken=AQFLiNSuMLYaxg&midSig=0KYVLCi3G7pcA1&trk=eml-email_hire_inmail_reply_to_member_01-help-0-textfooterglimmer&trkEmail=eml-email_hire_inmail_reply_to_member_01-help-0-textfooterglimmer-null-essds~my8l0aec~la-null-null&eid=essds-my8l0aec-la",
+          "label": "LinkedIn"
+        }
+      ],
+      "dedupeKey": "",
+      "location": "Remote",
+      "roleType": "QA Engineer",
+      "sourceType": "LinkedIn",
+      "requirements": [
+        {
+          "id": "functional_testing",
+          "name": "Functional Testing",
+          "category": "testing",
+          "level": "required",
+          "evidence": "Message replied: 12+ Month Contract | QA Functional Test Engineer | NTT DATA – T",
+          "description": ""
+        }
+      ]
     }
   ],
   "skills": [
@@ -23818,6 +23860,138 @@
       "mentionedCount": 10
     },
     {
+      "id": "functional_testing",
+      "name": "Functional Testing",
+      "category": "testing",
+      "description": "",
+      "sources": [
+        {
+          "id": "gr8-tech-ja182",
+          "jiraKey": "JA-182",
+          "level": "required",
+          "evidence": "Listed among core testing types."
+        },
+        {
+          "id": "intec-ja110",
+          "jiraKey": "JA-110",
+          "level": "required",
+          "evidence": "Role includes functional testing of enterprise applications."
+        },
+        {
+          "id": "treaty-ja161",
+          "jiraKey": "JA-161",
+          "level": "required",
+          "evidence": "Must create and maintain automated functional tests."
+        },
+        {
+          "id": "dripify-ja96",
+          "jiraKey": "JA-96",
+          "level": "required",
+          "evidence": "Must verify new functionality, business logic, and edge cases."
+        },
+        {
+          "id": "dun-bradstreet-quality-assurance-4476196133",
+          "jiraKey": "JA-160",
+          "level": "required",
+          "evidence": "Listed in the posting as required: Functional testing."
+        },
+        {
+          "id": "covalen-test-automation-4477678958",
+          "jiraKey": "JA-151",
+          "level": "mentioned",
+          "evidence": "Support non-functional testing, including performance, load and security-related validation."
+        },
+        {
+          "id": "q1-technologies-ai-payments-4484695174",
+          "jiraKey": "JA-207",
+          "level": "required",
+          "evidence": "Listed in the posting as required: Functional testing."
+        },
+        {
+          "id": "excelgens-axiomsl-qa-lead-4484644813",
+          "jiraKey": "JA-98",
+          "level": "preferred",
+          "evidence": "Experience coordinating distributed or cross-functional testing teams."
+        },
+        {
+          "id": "dream-play-qa-engineer-859712",
+          "jiraKey": "JA-50",
+          "level": "required",
+          "evidence": "Listed in the posting as required: Functional testing."
+        },
+        {
+          "id": "aimprosoft-manual-qa-381082",
+          "jiraKey": "JA-46",
+          "level": "required",
+          "evidence": "Listed in the posting as required: Functional testing."
+        },
+        {
+          "id": "turnitin-sqe1-4467226931",
+          "jiraKey": "JA-39",
+          "level": "required",
+          "evidence": "Development Collaboration: Work closely with development teams to support code releases with functional test validations on multiple platforms and environments."
+        },
+        {
+          "id": "oxford-global-automation-tester-4493660186",
+          "jiraKey": "JA-13",
+          "level": "required",
+          "evidence": "Listed in the posting as required: Functional testing."
+        },
+        {
+          "id": "vexcash-quality-assurance-manager-236265",
+          "jiraKey": "JA-8",
+          "level": "required",
+          "evidence": "Listed in the posting as required: Functional testing."
+        },
+        {
+          "id": "sii-manual-murex-4481466475",
+          "jiraKey": "JA-43",
+          "level": "mentioned",
+          "evidence": "Mentioned in the posting: Functional testing."
+        },
+        {
+          "id": "forte-ja111",
+          "jiraKey": "JA-111",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "8west-senior-ja44",
+          "jiraKey": "JA-102",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "intec-salesforce-ja119",
+          "jiraKey": "JA-119",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "sdg-mobile-ja35",
+          "jiraKey": "JA-35",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "sdg-web-ja33",
+          "jiraKey": "JA-33",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "python-ja290",
+          "jiraKey": "JA-290",
+          "level": "required",
+          "evidence": "Message replied: 12+ Month Contract | QA Functional Test Engineer | NTT DATA – T"
+        }
+      ],
+      "sourceCount": 20,
+      "requiredCount": 17,
+      "preferredCount": 1,
+      "mentionedCount": 2
+    },
+    {
       "id": "ownership",
       "name": "Ownership & Autonomy",
       "category": "collaboration",
@@ -24080,132 +24254,6 @@
       "requiredCount": 8,
       "preferredCount": 2,
       "mentionedCount": 10
-    },
-    {
-      "id": "functional_testing",
-      "name": "Functional Testing",
-      "category": "testing",
-      "description": "",
-      "sources": [
-        {
-          "id": "gr8-tech-ja182",
-          "jiraKey": "JA-182",
-          "level": "required",
-          "evidence": "Listed among core testing types."
-        },
-        {
-          "id": "intec-ja110",
-          "jiraKey": "JA-110",
-          "level": "required",
-          "evidence": "Role includes functional testing of enterprise applications."
-        },
-        {
-          "id": "treaty-ja161",
-          "jiraKey": "JA-161",
-          "level": "required",
-          "evidence": "Must create and maintain automated functional tests."
-        },
-        {
-          "id": "dripify-ja96",
-          "jiraKey": "JA-96",
-          "level": "required",
-          "evidence": "Must verify new functionality, business logic, and edge cases."
-        },
-        {
-          "id": "dun-bradstreet-quality-assurance-4476196133",
-          "jiraKey": "JA-160",
-          "level": "required",
-          "evidence": "Listed in the posting as required: Functional testing."
-        },
-        {
-          "id": "covalen-test-automation-4477678958",
-          "jiraKey": "JA-151",
-          "level": "mentioned",
-          "evidence": "Support non-functional testing, including performance, load and security-related validation."
-        },
-        {
-          "id": "q1-technologies-ai-payments-4484695174",
-          "jiraKey": "JA-207",
-          "level": "required",
-          "evidence": "Listed in the posting as required: Functional testing."
-        },
-        {
-          "id": "excelgens-axiomsl-qa-lead-4484644813",
-          "jiraKey": "JA-98",
-          "level": "preferred",
-          "evidence": "Experience coordinating distributed or cross-functional testing teams."
-        },
-        {
-          "id": "dream-play-qa-engineer-859712",
-          "jiraKey": "JA-50",
-          "level": "required",
-          "evidence": "Listed in the posting as required: Functional testing."
-        },
-        {
-          "id": "aimprosoft-manual-qa-381082",
-          "jiraKey": "JA-46",
-          "level": "required",
-          "evidence": "Listed in the posting as required: Functional testing."
-        },
-        {
-          "id": "turnitin-sqe1-4467226931",
-          "jiraKey": "JA-39",
-          "level": "required",
-          "evidence": "Development Collaboration: Work closely with development teams to support code releases with functional test validations on multiple platforms and environments."
-        },
-        {
-          "id": "oxford-global-automation-tester-4493660186",
-          "jiraKey": "JA-13",
-          "level": "required",
-          "evidence": "Listed in the posting as required: Functional testing."
-        },
-        {
-          "id": "vexcash-quality-assurance-manager-236265",
-          "jiraKey": "JA-8",
-          "level": "required",
-          "evidence": "Listed in the posting as required: Functional testing."
-        },
-        {
-          "id": "sii-manual-murex-4481466475",
-          "jiraKey": "JA-43",
-          "level": "mentioned",
-          "evidence": "Mentioned in the posting: Functional testing."
-        },
-        {
-          "id": "forte-ja111",
-          "jiraKey": "JA-111",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        },
-        {
-          "id": "8west-senior-ja44",
-          "jiraKey": "JA-102",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        },
-        {
-          "id": "intec-salesforce-ja119",
-          "jiraKey": "JA-119",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        },
-        {
-          "id": "sdg-mobile-ja35",
-          "jiraKey": "JA-35",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        },
-        {
-          "id": "sdg-web-ja33",
-          "jiraKey": "JA-33",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        }
-      ],
-      "sourceCount": 19,
-      "requiredCount": 16,
-      "preferredCount": 1,
-      "mentionedCount": 2
     },
     {
       "id": "e2e_testing",
