@@ -1330,7 +1330,7 @@ def test_linkedin_message_creates_jira_card_sends_telegram_once_and_respects_age
     sync.update_one_email("https://pegasovich.atlassian.net", {}, "JA", dict(recent_email), issues, counts)
     assert counts["created"] == 1
     assert counts["telegram_sent"] == 1
-    assert created_payloads[0]["fields"]["labels"] == ["linkedin-message", "email-needs-review"]
+    assert created_payloads[0]["fields"]["labels"] == ["linkedin-message", "needs-reply", "email-needs-review"]
     assert created_payloads[0]["fields"]["summary"].startswith("LinkedIn (Vinayak Soni)")
     assert "Vinayak Soni" in telegram_payloads[0]["text"]
     assert "JA-201" in telegram_payloads[0]["text"]
@@ -1435,7 +1435,7 @@ def test_djinni_recruiter_message_fallback_when_body_has_no_generic_pattern():
 
     assert parsed["event"] is not None
     assert parsed["event"].event_name == "Djinni recruiter message"
-    assert parsed["event"].target_status == "Applied / Waiting"
+    assert parsed["event"].target_status == "Screening"
     assert parsed["is_djinni_message"] is True
     assert parsed["company"] == "Balto"
     assert parsed["recruiter"] == "Halyna"
@@ -1524,6 +1524,11 @@ def test_djinni_email_kind_classifies_all_known_types():
     djinni_from = {"from": "Djinni.co <magic@djinni.co>"}
 
     assert sync.djinni_email_kind(djinni_from, "Повідомлення від Halyna, Balto", "") == "recruiter_message"
+    assert sync.djinni_email_kind(djinni_from, "Повідомлення від Halyna, Balto", "Привіт! Дякуємо за відгук") == "recruiter_message"
+    assert sync.djinni_email_kind(djinni_from, "Повідомлення від Halyna, Balto", "Вам надіслали тестове завдання") == "assessment"
+    assert sync.djinni_email_kind(djinni_from, "Повідомлення від Halyna, Balto", "Запрошуємо на співбесіду") == "interview"
+    assert sync.djinni_email_kind(djinni_from, "Повідомлення від Halyna, Balto", "На жаль, ви не підійшли") == "rejection"
+    assert sync.djinni_email_kind(djinni_from, "Повідомлення від Halyna, Balto", "Пропонуємо вам роботу") == "offer"
     assert sync.djinni_email_kind(djinni_from, "Роботодавець зазначив, що ви не підійшли", "") == "rejection"
     assert sync.djinni_email_kind(djinni_from, "Нові вакансії за вашими підписками", "") == "alert"
     assert sync.djinni_email_kind(djinni_from, "Update", "Дякуємо за відгук на вакансію") == "application_ack"
@@ -1544,7 +1549,7 @@ def test_djinni_message_creates_jira_card_with_label(monkeypatch):
                 created_payloads.append(body)
             return {"key": f"JA-{300 + len(created_payloads)}"}
         if path.endswith("/transitions") and method == "GET":
-            return {"transitions": [{"id": "11", "to": {"name": "Applied / Waiting"}}]}
+            return {"transitions": [{"id": "11", "to": {"name": "Screening"}}]}
         return {}
 
     monkeypatch.setattr(sync, "jira_json", fake_jira_json)
@@ -1560,7 +1565,7 @@ def test_djinni_message_creates_jira_card_with_label(monkeypatch):
         "recipient": "me@example.com",
         "date": datetime(2026, 11, 25, 8, 33, tzinfo=timezone.utc),
         "body": "Привіт! Дякуємо за відгук та інтерес до нашої вакансії.",
-        "event": sync.EmailEvent("Applied / Waiting", "Djinni recruiter message", "Recruiter wrote via Djinni."),
+        "event": sync.EmailEvent("Screening", "Djinni recruiter message", "Recruiter wrote via Djinni."),
         "gmail_url": "https://mail.google.com/mail/u/0/#all/dj-thr-create",
         "company": "Dream Play",
         "role": "",
@@ -1576,7 +1581,7 @@ def test_djinni_message_creates_jira_card_with_label(monkeypatch):
     sync.update_one_email("https://pegasovich.atlassian.net", {}, "JA", djinni_email, issues, counts)
 
     assert counts["created"] == 1
-    assert created_payloads[0]["fields"]["labels"] == ["djinni-message"]
+    assert created_payloads[0]["fields"]["labels"] == ["djinni-message", "needs-reply"]
     assert "Dream Play" in created_payloads[0]["fields"]["summary"]
     assert "(Djinni: Viktoria)" in created_payloads[0]["fields"]["summary"]
 
@@ -1585,15 +1590,17 @@ def test_djinni_message_matches_existing_jira_card_by_company(monkeypatch):
     """When a Djinni recruiter message names a company that already has a Jira card,
     it should update that card rather than creating a new one."""
     commented: list[str] = []
+    labeled: list[tuple[str, list[str]]] = []
 
     monkeypatch.setattr(sync, "get_issue_comments", lambda base, auth, key: [])
     monkeypatch.setattr(sync, "add_comment", lambda base, auth, key, email, event, changed: commented.append(key))
+    monkeypatch.setattr(sync, "add_issue_labels", lambda base, auth, key, labels: labeled.append((key, labels)))
     monkeypatch.setattr(sync, "build_pdf", lambda email, event: b"%PDF-1.4")
     monkeypatch.setattr(sync, "upload_pdf", lambda base, auth, key, filename, data: None)
     monkeypatch.setattr(sync, "transition_issue", lambda base, auth, key, target: True)
 
     issues = [
-        {"key": "JA-50", "fields": {"summary": "Dream Play — QA Engineer", "description": {}, "status": {"name": "Applied / Waiting"}, "attachment": [], "comment": {"comments": []}, "statuscategorychangedate": "2026-11-20T00:00:00Z"}},
+        {"key": "JA-50", "fields": {"summary": "Dream Play — QA Engineer", "description": {}, "status": {"name": "Applied / Waiting"}, "labels": [], "attachment": [], "comment": {"comments": []}, "statuscategorychangedate": "2026-11-20T00:00:00Z"}},
     ]
     djinni_email = {
         "id": "dj-match-1",
@@ -1603,7 +1610,7 @@ def test_djinni_message_matches_existing_jira_card_by_company(monkeypatch):
         "recipient": "me@example.com",
         "date": datetime(2026, 11, 25, 8, 33, tzinfo=timezone.utc),
         "body": "Привіт! Дякуємо за відгук та інтерес до нашої вакансії.",
-        "event": sync.EmailEvent("Applied / Waiting", "Djinni recruiter message", "Recruiter wrote."),
+        "event": sync.EmailEvent("Screening", "Djinni recruiter message", "Recruiter wrote."),
         "gmail_url": "https://mail.google.com/mail/u/0/#all/dj-thr-match",
         "company": "Dream Play",
         "role": "",
@@ -1619,7 +1626,11 @@ def test_djinni_message_matches_existing_jira_card_by_company(monkeypatch):
 
     assert counts["created"] == 0
     assert counts["commented"] == 1
+    assert counts["status_updated"] == 1
     assert commented == ["JA-50"]
+    assert labeled == [("JA-50", ["needs-reply"])]
+    assert issues[0]["fields"]["status"]["name"] == "Screening"
+    assert "needs-reply" in issues[0]["fields"]["labels"]
 
 
 def test_rank_issue_to_top_places_new_card_before_current_first(monkeypatch):
@@ -2354,6 +2365,28 @@ def test_gemini_classifier_reclassifies_filters_noise_and_respects_confidence_an
     assert sync.classify_email_with_gemini(email_item, [], "test-gemini-key") is None
     monkeypatch.setattr(sync, "json_request", lambda *args, **kwargs: {"candidates": [{"content": {"parts": [{"text": "{bad json"}]}}]})
     assert sync.classify_email_with_gemini(email_item, [], "test-gemini-key") is None
+
+
+def test_screening_questions_and_needs_reply_apply_across_all_sources():
+    event = sync.classify_email(
+        "Follow-up on Senior QA Engineer application",
+        "Hi! Could you please clarify a few questions regarding your experience and expectations?",
+    )
+    assert event is not None
+    assert event.target_status == "Screening"
+
+    assert sync._email_needs_reply({"linkedin_kind": "", "djinni_kind": ""}, event) is True
+    assert sync._email_needs_reply({"linkedin_kind": "message", "djinni_kind": ""}, event) is True
+    assert sync._email_needs_reply({"linkedin_kind": "reply_sent", "djinni_kind": ""}, event) is False
+    assert sync._email_needs_reply({"linkedin_kind": "", "djinni_kind": "recruiter_message"}, event) is True
+    assert sync._email_needs_reply(
+        {"linkedin_kind": "", "djinni_kind": "application_ack"},
+        sync.EmailEvent("Applied / Waiting", "Application received", ""),
+    ) is False
+
+    # Ukrainian and Russian clarifying-question phrases also trigger Screening.
+    assert sync.classify_email("QA Engineer", "Хочемо уточнити кілька питань перед дзвінком").target_status == "Screening"
+    assert sync.classify_email("QA Engineer", "Хотим уточнить несколько вопросов по опыту").target_status == "Screening"
 
 
 
