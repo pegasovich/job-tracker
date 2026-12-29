@@ -2389,6 +2389,54 @@ def test_screening_questions_and_needs_reply_apply_across_all_sources():
     assert sync.classify_email("QA Engineer", "Хотим уточнить несколько вопросов по опыту").target_status == "Screening"
 
 
+def test_add_comment_includes_cleaned_and_truncated_email_body(monkeypatch):
+    posted: list[dict] = []
+    monkeypatch.setattr(sync, "jira_json", lambda base, auth, path, method="GET", body=None: posted.append(body) or {})
+
+    email = {
+        "id": "msg-comment-body",
+        "thread_id": "thr-comment-body",
+        "subject": "Повідомлення від Аліна, Uvik Software",
+        "sender": "Djinni.co <magic@djinni.co>",
+        "recipient": "me@example.com",
+        "date": datetime(2026, 12, 28, 11, 23, tzinfo=timezone.utc),
+        "body": "Hi!\n\nCould you clarify a few questions?\n> old quoted reply\n",
+        "gmail_url": "https://mail.google.com/mail/u/0/#search/rfc822msgid%3Aabc",
+        "company": "Uvik Software",
+        "role": "Senior QA Engineer",
+    }
+    event = sync.EmailEvent("Screening", "Djinni recruiter message", "Recruiter wrote via Djinni.")
+    adf = sync.add_comment("https://pegasovich.atlassian.net", {}, "JA-285", email, event, True)
+    text = sync.adf_to_text(adf)
+
+    assert "Email text:" in text
+    assert "Could you clarify a few questions?" in text
+    assert "old quoted reply" not in text
+    assert len(posted) == 1
+
+    # When body is empty (e.g. first email whose body is already in description), comment omits Email text.
+    comment_no_body = sync.add_comment("https://pegasovich.atlassian.net", {}, "JA-285", {**email, "body": ""}, event, True)
+    assert "Email text:" not in sync.adf_to_text(comment_no_body)
+
+    created_bodies: list[dict] = []
+    monkeypatch.setattr(sync, "jira_json", lambda base, auth, path, method="GET", body=None: created_bodies.append(body) or {"key": "JA-999"})
+    issue = sync.create_issue(
+        "https://pegasovich.atlassian.net",
+        {},
+        "JA",
+        {**email, "is_linkedin_message": False, "is_djinni_message": True, "djinni_kind": "recruiter_message", "linkedin_kind": "", "recruiter": "Аліна"},
+        event,
+    )
+    desc_text = sync.adf_to_text(issue["fields"]["description"])
+    assert "Email text:" in desc_text
+    assert "Could you clarify a few questions?" in desc_text
+    assert "old quoted reply" not in desc_text
+
+    long_lines = sync.format_email_body_for_comment("\n".join(f"Line {i}" for i in range(60)))
+    assert long_lines[-1] == "[truncated — see Gmail link or PDF for full email]"
+    assert len(long_lines) == sync.EMAIL_COMMENT_BODY_MAX_LINES + 1
+
+
 
 
 

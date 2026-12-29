@@ -1819,7 +1819,55 @@ def build_pdf(email: dict[str, Any], event: EmailEvent) -> bytes:
     return buffer.getvalue()
 
 
-def add_comment(base: str, auth: dict[str, str], issue_key: str, email: dict[str, Any], event: EmailEvent, status_changed: bool) -> dict[str, Any]:
+EMAIL_COMMENT_BODY_MAX_CHARS = 2500
+EMAIL_COMMENT_BODY_MAX_LINES = 40
+
+
+def format_email_body_for_comment(raw_body: str) -> list[str]:
+    cleaned = strip_quoted_reply(str(raw_body or "")).replace("\r\n", "\n").replace("\r", "\n")
+    lines = [line.strip() for line in cleaned.split("\n")]
+    compact: list[str] = []
+    for line in lines:
+        if not line:
+            if compact and compact[-1] != "":
+                compact.append("")
+            continue
+        compact.append(line)
+    while compact and compact[-1] == "":
+        compact.pop()
+    if not compact:
+        return []
+    truncated = False
+    out: list[str] = []
+    total = 0
+    for line in compact:
+        if len(out) >= EMAIL_COMMENT_BODY_MAX_LINES:
+            truncated = True
+            break
+        remaining = EMAIL_COMMENT_BODY_MAX_CHARS - total
+        if remaining <= 0:
+            truncated = True
+            break
+        if len(line) > remaining:
+            out.append(line[:remaining].rstrip() + "…")
+            truncated = True
+            break
+        out.append(line)
+        total += len(line) + 1
+    non_empty = [line for line in out if line]
+    if truncated:
+        non_empty.append("[truncated — see Gmail link or PDF for full email]")
+    return non_empty
+
+
+def add_comment(
+    base: str,
+    auth: dict[str, str],
+    issue_key: str,
+    email: dict[str, Any],
+    event: EmailEvent,
+    status_changed: bool,
+) -> dict[str, Any]:
     marker = message_marker(email)
     rows = [
         [text_node(f"Email update: {event.event_name}")],
@@ -1830,9 +1878,14 @@ def add_comment(base: str, auth: dict[str, str], issue_key: str, email: dict[str
         [text_node(f"Employer: {email['company'] or 'Not identified'}")],
         [text_node(f"Role: {email['role'] or 'Not stated in this email'}")],
         [text_node(f"Status updated to {event.target_status}. " if status_changed else f"Current status remains unchanged. "), text_node(event.reason)],
-        [text_node("Evidence: "), text_node("Open email in Gmail", email["gmail_url"])],
-        [text_node(marker)],
     ]
+    body_lines = format_email_body_for_comment(email.get("body", ""))
+    if body_lines:
+        rows.append([text_node("Email text:")])
+        for line in body_lines:
+            rows.append([text_node(line)])
+    rows.append([text_node("Evidence: "), text_node("Open email in Gmail", email["gmail_url"])])
+    rows.append([text_node(marker)])
     adf_body = make_adf(rows)
     jira_json(base, auth, f"issue/{urllib.parse.quote(issue_key)}/comment", method="POST", body={"body": adf_body})
     return adf_body
@@ -1911,6 +1964,10 @@ def create_issue(
         description_lines.insert(2, f"Djinni contact: {recruiter}")
     if review_reason:
         description_lines.append(f"Manual review required: {review_reason}")
+    body_lines = format_email_body_for_comment(email.get("body", ""))
+    if body_lines:
+        description_lines.append("Email text:")
+        description_lines.extend(body_lines)
     labels: list[str] = []
     if is_linkedin_msg:
         labels.append("linkedin-message")
@@ -2274,7 +2331,14 @@ def update_one_email(
                 fields["statuscategorychangedate"] = email["date"].isoformat()
                 counts["status_updated"] += 1
 
-    comment_body = add_comment(base, auth, issue_key, email, event, status_changed)
+    comment_body = add_comment(
+        base,
+        auth,
+        issue_key,
+        {**email, "body": ""} if created_now else email,
+        event,
+        status_changed,
+    )
     if isinstance(comment_body, dict):
         issue.setdefault("fields", {}).setdefault("comment", {}).setdefault("comments", []).append({"body": comment_body})
     counts["commented"] += 1
