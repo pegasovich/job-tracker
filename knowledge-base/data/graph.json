@@ -1,9 +1,9 @@
 {
   "meta": {
-    "generatedAt": "2026-12-30",
-    "vacancyCount": 108,
+    "generatedAt": "2026-12-31",
+    "vacancyCount": 109,
     "requirementCount": 232,
-    "coverageNote": "Auto-sync on 2026-12-30: reviewed 262 cards in Jira project JA; QA candidates: 132; covered in graph: 101 of 132 QA cards (108 unique vacancies and 110 Jira cards total; with requirements: 104; unlinked: 31)."
+    "coverageNote": "Auto-sync on 2026-12-31: reviewed 263 cards in Jira project JA; QA candidates: 133; covered in graph: 102 of 133 QA cards (109 unique vacancies and 111 Jira cards total; with requirements: 105; unlinked: 31)."
   },
   "sources": [
     {
@@ -18221,6 +18221,56 @@
           "description": ""
         }
       ]
+    },
+    {
+      "id": "revtech-ja295",
+      "jiraKey": "JA-295",
+      "jiraUrl": "https://pegasovich.atlassian.net/browse/JA-295",
+      "jiraRefs": [
+        {
+          "key": "JA-295",
+          "url": "https://pegasovich.atlassian.net/browse/JA-295"
+        }
+      ],
+      "company": "RevTech",
+      "title": "Senior QA Engineer (Python & Claude Code",
+      "url": "https://www.linkedin.com/comm/jobs/view/4505750339?trackingId=VFHCgKLPQ5eO0VE7ORWlxg%3D%3D&refId=8K4fk7hSSKKkL4ObV89VjQ%3D%3D&lipi=urn%3Ali%3Apage%3Aemail_email_application_confirmation_with_nba_01%3BQbURvgdESHC9%2BW%2BpCBNLbQ%3D%3D&midToken=AQFLiNSuMLYaxg&midSig=0zGDH8aZDsscA1&trk=eml-email_application_confirmation_with_nba_01-application~confirmation-0-view_job&trkEmail=eml-email_application_confirmation_with_nba_01-application~confirmation-0-view_job-null-essds~mybpt04w~21-null-null&eid=essds-mybpt04w-21&otpToken=ZGU1NTM5MWQ1NzZmYWZlNGQzOTk3ODQ1NWU0ODEzYzBlZDc1YzUzYmY3NDVlZDA5NmY5NjRlY2IxNmU0MmMxZTFkMWQ3MDQzZjQ3NTg2N2NiODdkMTY4ODkwMDhmZGIxNzFkOTM0MThkZmJiMzc1ODliMGQzMzEyNTIxMzRiNmFiMjk5ZmM5MmI1LDIsMQ%3D%3D",
+      "sourceLinks": [
+        {
+          "url": "https://www.linkedin.com/comm/jobs/view/4505750339?trackingId=VFHCgKLPQ5eO0VE7ORWlxg%3D%3D&refId=8K4fk7hSSKKkL4ObV89VjQ%3D%3D&lipi=urn%3Ali%3Apage%3Aemail_email_application_confirmation_with_nba_01%3BQbURvgdESHC9%2BW%2BpCBNLbQ%3D%3D&midToken=AQFLiNSuMLYaxg&midSig=0zGDH8aZDsscA1&trk=eml-email_application_confirmation_with_nba_01-application~confirmation-0-view_job&trkEmail=eml-email_application_confirmation_with_nba_01-application~confirmation-0-view_job-null-essds~mybpt04w~21-null-null&eid=essds-mybpt04w-21&otpToken=ZGU1NTM5MWQ1NzZmYWZlNGQzOTk3ODQ1NWU0ODEzYzBlZDc1YzUzYmY3NDVlZDA5NmY5NjRlY2IxNmU0MmMxZTFkMWQ3MDQzZjQ3NTg2N2NiODdkMTY4ODkwMDhmZGIxNzFkOTM0MThkZmJiMzc1ODliMGQzMzEyNTIxMzRiNmFiMjk5ZmM5MmI1LDIsMQ%3D%3D",
+          "label": "LinkedIn"
+        },
+        {
+          "url": "https://www.linkedin.com/comm/jobs/view/4490010040?trackingId=DBpgVDi8TCaVIUqbZ%2B3MGA%3D%3D&refId=ny4ooaMCSHuxt5cXZoNiPA%3D%3D&lipi=urn%3Ali%3Apage%3Aemail_email_application_confirmation_with_nba_01%3BQbURvgdESHC9%2BW%2BpCBNLbQ%3D%3D&midToken=AQFLiNSuMLYaxg&midSig=0zGDH8aZDsscA1&trk=eml-email_application_confirmation_with_nba_01-application~confirmation-0-view_job&trkEmail=eml-email_application_confirmation_with_nba_01-application~confirmation-0-view_job-null-essds~mybpt04w~21-null-null&eid=essds-mybpt04w-21&otpToken=ZGU1NTM5MWQ1NzZmYWZlNGQzOTk3ODQ1NWU0ODEzYzBlZDc1YzUzYmY3NDVlZDA5NmY5NjRlY2IxNmU0MmMxZTFkMWQ3MDQzZjQ3NTg2N2NiODdkMTY4ODkwMDhmZGIxNzFkOTM0MThkZmJiMzc1ODliMGQzMzEyNTIxMzRiNmFiMjk5ZmM5MmI1LDIsMQ%3D%3D",
+          "label": "LinkedIn"
+        },
+        {
+          "url": "https://www.linkedin.com/comm/jobs/view/4505836641?trackingId=yD7MxvwIR4maQFqaJppOTQ%3D%3D&refId=H3VduD7QTuezgacx3qhMRA%3D%3D&lipi=urn%3Ali%3Apage%3Aemail_email_application_confirmation_with_nba_01%3BQbURvgdESHC9%2BW%2BpCBNLbQ%3D%3D&midToken=AQFLiNSuMLYaxg&midSig=0zGDH8aZDsscA1&trk=eml-email_application_confirmation_with_nba_01-application~confirmation-0-view_job&trkEmail=eml-email_application_confirmation_with_nba_01-application~confirmation-0-view_job-null-essds~my%E2%80%A6",
+          "label": "LinkedIn"
+        }
+      ],
+      "dedupeKey": "",
+      "location": "Remote",
+      "roleType": "QA Engineer",
+      "sourceType": "LinkedIn",
+      "requirements": [
+        {
+          "id": "ai_testing",
+          "name": "AI-Assisted Test Generation",
+          "category": "automation",
+          "level": "required",
+          "evidence": "Senior QA Engineer (Python & Claude Code",
+          "description": ""
+        },
+        {
+          "id": "python",
+          "name": "Python",
+          "category": "languages",
+          "level": "required",
+          "evidence": "Senior QA Engineer (Python & Claude Code",
+          "description": ""
+        }
+      ]
     }
   ],
   "skills": [
@@ -20467,10 +20517,16 @@
           "jiraKey": "JA-287",
           "level": "mentioned",
           "evidence": "Core skills you’ll bring 5+ years of experience as an AQA engineer Strong experience with Playwright for end-to-end tests and Jest Familiarity with LLM behavior, limitations, and evaluation methods Practical experienc..."
+        },
+        {
+          "id": "revtech-ja295",
+          "jiraKey": "JA-295",
+          "level": "required",
+          "evidence": "Senior QA Engineer (Python & Claude Code"
         }
       ],
-      "sourceCount": 40,
-      "requiredCount": 24,
+      "sourceCount": 41,
+      "requiredCount": 25,
       "preferredCount": 4,
       "mentionedCount": 13
     },
@@ -21819,6 +21875,204 @@
       "mentionedCount": 6
     },
     {
+      "id": "python",
+      "name": "Python",
+      "category": "languages",
+      "description": "",
+      "sources": [
+        {
+          "id": "intec-ja110",
+          "jiraKey": "JA-110",
+          "level": "preferred",
+          "evidence": "Python is named among preferred languages for scripting and programming."
+        },
+        {
+          "id": "twenty8-ja166",
+          "jiraKey": "JA-166",
+          "level": "mentioned",
+          "evidence": "Python is listed among languages that can be used to write tests."
+        },
+        {
+          "id": "dun-bradstreet-quality-assurance-4476196133",
+          "jiraKey": "JA-160",
+          "level": "mentioned",
+          "evidence": "Proficiency in Java, Python or C# for test automation and scripting."
+        },
+        {
+          "id": "covalen-test-automation-4477678958",
+          "jiraKey": "JA-151",
+          "level": "mentioned",
+          "evidence": "Strong programming ability in at least one of Python, Java, C# or JavaScript/TypeScript, with the capability to build and maintain a framework rather than only write scripts."
+        },
+        {
+          "id": "druva-senior-staff-qa-4434133679",
+          "jiraKey": "JA-97",
+          "level": "required",
+          "evidence": "Coding competency in NodeJS, JavaScript and/or Python"
+        },
+        {
+          "id": "turnitin-sqe1-4467226931",
+          "jiraKey": "JA-39",
+          "level": "required",
+          "evidence": "Automation & Scripting: Proven hands-on experience in UI Web Automation and API Automation using established frameworks. (Java, Python, Jenkins, docker, Maven, github)."
+        },
+        {
+          "id": "canonical-distributed-testing-2969042",
+          "jiraKey": "JA-22",
+          "level": "required",
+          "evidence": "Listed in the posting as required: Python."
+        },
+        {
+          "id": "llinformatics-qa-automation-justjoin",
+          "jiraKey": "JA-16",
+          "level": "required",
+          "evidence": "Strong programming skills in Python and hands-on experience with PyTest and Playwright."
+        },
+        {
+          "id": "adaptiq-networking-qa-automation-856181",
+          "jiraKey": "JA-6",
+          "level": "required",
+          "evidence": "Listed in the posting as required: Python."
+        },
+        {
+          "id": "treat-ja157",
+          "jiraKey": "JA-157",
+          "level": "preferred",
+          "evidence": "Marked in the posting as preferred experience or an added advantage."
+        },
+        {
+          "id": "it-search-ja142",
+          "jiraKey": "JA-142",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "innovecs-ja121",
+          "jiraKey": "JA-121",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "upgrade-ja120",
+          "jiraKey": "JA-120",
+          "level": "mentioned",
+          "evidence": "Skill or tool is mentioned in the description; requirement level is not specified."
+        },
+        {
+          "id": "ihcs-ja123",
+          "jiraKey": "JA-123",
+          "level": "mentioned",
+          "evidence": "Skill or tool is mentioned in the description; requirement level is not specified."
+        },
+        {
+          "id": "vouched-ja81",
+          "jiraKey": "JA-81",
+          "level": "mentioned",
+          "evidence": "Skill or tool is mentioned in the description; requirement level is not specified."
+        },
+        {
+          "id": "astek-ja116",
+          "jiraKey": "JA-116",
+          "level": "mentioned",
+          "evidence": "Skill or tool is mentioned in the description; requirement level is not specified."
+        },
+        {
+          "id": "8west-senior-ja44",
+          "jiraKey": "JA-102",
+          "level": "mentioned",
+          "evidence": "Skill or tool is mentioned in the description; requirement level is not specified."
+        },
+        {
+          "id": "sdg-mobile-ja35",
+          "jiraKey": "JA-35",
+          "level": "mentioned",
+          "evidence": "Skill or tool is mentioned in the description; requirement level is not specified."
+        },
+        {
+          "id": "sysdig-ja41",
+          "jiraKey": "JA-41",
+          "level": "mentioned",
+          "evidence": "Skill or tool is mentioned in the description; requirement level is not specified."
+        },
+        {
+          "id": "sii-poland-4491151048",
+          "jiraKey": "JA-19",
+          "level": "required",
+          "evidence": "Experience in test automation using Python"
+        },
+        {
+          "id": "siriusxm-4279882930",
+          "jiraKey": "JA-195",
+          "level": "required",
+          "evidence": "Experience with Python scripts Ability to work seamlessly across both Linux and Windows development environments, and experience with cross-compilation and Android build tools"
+        },
+        {
+          "id": "ruby-labs-ja223",
+          "jiraKey": "JA-223",
+          "level": "preferred",
+          "evidence": "You will use Claude Code and agentic AI, plus Python or JavaScript/TypeScript, to automate accounts payable, accounts receivable, reconciliations, month-end close and the wider day-to-day accounting operation."
+        },
+        {
+          "id": "aurora-networks-4503961851",
+          "jiraKey": "JA-251",
+          "level": "mentioned",
+          "evidence": "Strong automation experience using Python, C/C++, Tcl, or similar languages."
+        },
+        {
+          "id": "grafana-labs-ja254",
+          "jiraKey": "JA-254",
+          "level": "mentioned",
+          "evidence": "Distinguish between theoretical findings and actionable business risks, making pragmatic trade offs to keep engineering velocity high without compromising core security postures.</li> <li><strong>AI &amp; LLM Threat M..."
+        },
+        {
+          "id": "8-west-consulting-ja102",
+          "jiraKey": "JA-102",
+          "level": "mentioned",
+          "evidence": "Strong coding, debugging and automation skills, including direct work on production test suites in C#, TypeScript/JavaScript, Python, Java or equivalent."
+        },
+        {
+          "id": "8-west-consulting-ja44",
+          "jiraKey": "JA-102",
+          "level": "required",
+          "evidence": "Able to code, debug and maintain production test suites in C#, TypeScript/JavaScript, Python, Java or equivalent; no single language is mandatory."
+        },
+        {
+          "id": "cyberhaven-ja264",
+          "jiraKey": "JA-264",
+          "level": "preferred",
+          "evidence": "Evolve our test frameworks and expand coverage using Playwright and TypeScript for web UI testing and Go for API testing. Python experience is a plus."
+        },
+        {
+          "id": "sigma-software-ja268",
+          "jiraKey": "JA-268",
+          "level": "preferred",
+          "evidence": "Provide second-line technical support for infrastructure and connectivity-related services Handle incidents, troubleshoot issues, and perform escalation management according to SLA requirements Monitor infrastructure..."
+        },
+        {
+          "id": "crowdstrike-4488234896",
+          "jiraKey": "JA-9",
+          "level": "required",
+          "evidence": "Software Development: Write and maintain code (e.g., Python) for tools, integrations, and supporting services where platform capabilities alone aren't enough."
+        },
+        {
+          "id": "jobgether-4505838208",
+          "jiraKey": "JA-294",
+          "level": "required",
+          "evidence": "Experience with scripting languages such as Bash or Python."
+        },
+        {
+          "id": "revtech-ja295",
+          "jiraKey": "JA-295",
+          "level": "required",
+          "evidence": "Senior QA Engineer (Python & Claude Code"
+        }
+      ],
+      "sourceCount": 31,
+      "requiredCount": 13,
+      "preferredCount": 5,
+      "mentionedCount": 13
+    },
+    {
       "id": "rest",
       "name": "REST API",
       "category": "api_data",
@@ -22015,198 +22269,6 @@
       "requiredCount": 24,
       "preferredCount": 1,
       "mentionedCount": 6
-    },
-    {
-      "id": "python",
-      "name": "Python",
-      "category": "languages",
-      "description": "",
-      "sources": [
-        {
-          "id": "intec-ja110",
-          "jiraKey": "JA-110",
-          "level": "preferred",
-          "evidence": "Python is named among preferred languages for scripting and programming."
-        },
-        {
-          "id": "twenty8-ja166",
-          "jiraKey": "JA-166",
-          "level": "mentioned",
-          "evidence": "Python is listed among languages that can be used to write tests."
-        },
-        {
-          "id": "dun-bradstreet-quality-assurance-4476196133",
-          "jiraKey": "JA-160",
-          "level": "mentioned",
-          "evidence": "Proficiency in Java, Python or C# for test automation and scripting."
-        },
-        {
-          "id": "covalen-test-automation-4477678958",
-          "jiraKey": "JA-151",
-          "level": "mentioned",
-          "evidence": "Strong programming ability in at least one of Python, Java, C# or JavaScript/TypeScript, with the capability to build and maintain a framework rather than only write scripts."
-        },
-        {
-          "id": "druva-senior-staff-qa-4434133679",
-          "jiraKey": "JA-97",
-          "level": "required",
-          "evidence": "Coding competency in NodeJS, JavaScript and/or Python"
-        },
-        {
-          "id": "turnitin-sqe1-4467226931",
-          "jiraKey": "JA-39",
-          "level": "required",
-          "evidence": "Automation & Scripting: Proven hands-on experience in UI Web Automation and API Automation using established frameworks. (Java, Python, Jenkins, docker, Maven, github)."
-        },
-        {
-          "id": "canonical-distributed-testing-2969042",
-          "jiraKey": "JA-22",
-          "level": "required",
-          "evidence": "Listed in the posting as required: Python."
-        },
-        {
-          "id": "llinformatics-qa-automation-justjoin",
-          "jiraKey": "JA-16",
-          "level": "required",
-          "evidence": "Strong programming skills in Python and hands-on experience with PyTest and Playwright."
-        },
-        {
-          "id": "adaptiq-networking-qa-automation-856181",
-          "jiraKey": "JA-6",
-          "level": "required",
-          "evidence": "Listed in the posting as required: Python."
-        },
-        {
-          "id": "treat-ja157",
-          "jiraKey": "JA-157",
-          "level": "preferred",
-          "evidence": "Marked in the posting as preferred experience or an added advantage."
-        },
-        {
-          "id": "it-search-ja142",
-          "jiraKey": "JA-142",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        },
-        {
-          "id": "innovecs-ja121",
-          "jiraKey": "JA-121",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        },
-        {
-          "id": "upgrade-ja120",
-          "jiraKey": "JA-120",
-          "level": "mentioned",
-          "evidence": "Skill or tool is mentioned in the description; requirement level is not specified."
-        },
-        {
-          "id": "ihcs-ja123",
-          "jiraKey": "JA-123",
-          "level": "mentioned",
-          "evidence": "Skill or tool is mentioned in the description; requirement level is not specified."
-        },
-        {
-          "id": "vouched-ja81",
-          "jiraKey": "JA-81",
-          "level": "mentioned",
-          "evidence": "Skill or tool is mentioned in the description; requirement level is not specified."
-        },
-        {
-          "id": "astek-ja116",
-          "jiraKey": "JA-116",
-          "level": "mentioned",
-          "evidence": "Skill or tool is mentioned in the description; requirement level is not specified."
-        },
-        {
-          "id": "8west-senior-ja44",
-          "jiraKey": "JA-102",
-          "level": "mentioned",
-          "evidence": "Skill or tool is mentioned in the description; requirement level is not specified."
-        },
-        {
-          "id": "sdg-mobile-ja35",
-          "jiraKey": "JA-35",
-          "level": "mentioned",
-          "evidence": "Skill or tool is mentioned in the description; requirement level is not specified."
-        },
-        {
-          "id": "sysdig-ja41",
-          "jiraKey": "JA-41",
-          "level": "mentioned",
-          "evidence": "Skill or tool is mentioned in the description; requirement level is not specified."
-        },
-        {
-          "id": "sii-poland-4491151048",
-          "jiraKey": "JA-19",
-          "level": "required",
-          "evidence": "Experience in test automation using Python"
-        },
-        {
-          "id": "siriusxm-4279882930",
-          "jiraKey": "JA-195",
-          "level": "required",
-          "evidence": "Experience with Python scripts Ability to work seamlessly across both Linux and Windows development environments, and experience with cross-compilation and Android build tools"
-        },
-        {
-          "id": "ruby-labs-ja223",
-          "jiraKey": "JA-223",
-          "level": "preferred",
-          "evidence": "You will use Claude Code and agentic AI, plus Python or JavaScript/TypeScript, to automate accounts payable, accounts receivable, reconciliations, month-end close and the wider day-to-day accounting operation."
-        },
-        {
-          "id": "aurora-networks-4503961851",
-          "jiraKey": "JA-251",
-          "level": "mentioned",
-          "evidence": "Strong automation experience using Python, C/C++, Tcl, or similar languages."
-        },
-        {
-          "id": "grafana-labs-ja254",
-          "jiraKey": "JA-254",
-          "level": "mentioned",
-          "evidence": "Distinguish between theoretical findings and actionable business risks, making pragmatic trade offs to keep engineering velocity high without compromising core security postures.</li> <li><strong>AI &amp; LLM Threat M..."
-        },
-        {
-          "id": "8-west-consulting-ja102",
-          "jiraKey": "JA-102",
-          "level": "mentioned",
-          "evidence": "Strong coding, debugging and automation skills, including direct work on production test suites in C#, TypeScript/JavaScript, Python, Java or equivalent."
-        },
-        {
-          "id": "8-west-consulting-ja44",
-          "jiraKey": "JA-102",
-          "level": "required",
-          "evidence": "Able to code, debug and maintain production test suites in C#, TypeScript/JavaScript, Python, Java or equivalent; no single language is mandatory."
-        },
-        {
-          "id": "cyberhaven-ja264",
-          "jiraKey": "JA-264",
-          "level": "preferred",
-          "evidence": "Evolve our test frameworks and expand coverage using Playwright and TypeScript for web UI testing and Go for API testing. Python experience is a plus."
-        },
-        {
-          "id": "sigma-software-ja268",
-          "jiraKey": "JA-268",
-          "level": "preferred",
-          "evidence": "Provide second-line technical support for infrastructure and connectivity-related services Handle incidents, troubleshoot issues, and perform escalation management according to SLA requirements Monitor infrastructure..."
-        },
-        {
-          "id": "crowdstrike-4488234896",
-          "jiraKey": "JA-9",
-          "level": "required",
-          "evidence": "Software Development: Write and maintain code (e.g., Python) for tools, integrations, and supporting services where platform capabilities alone aren't enough."
-        },
-        {
-          "id": "jobgether-4505838208",
-          "jiraKey": "JA-294",
-          "level": "required",
-          "evidence": "Experience with scripting languages such as Bash or Python."
-        }
-      ],
-      "sourceCount": 30,
-      "requiredCount": 12,
-      "preferredCount": 5,
-      "mentionedCount": 13
     },
     {
       "id": "integration_testing",
