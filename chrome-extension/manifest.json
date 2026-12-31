@@ -58,6 +58,13 @@
       "js": ["content.js"],
       "css": ["content.css"],
       "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://mail.google.com/mail/*"
+      ],
+      "js": ["gmail-auto-open.js"],
+      "run_at": "document_idle"
     }
   ],
   "icons": {
