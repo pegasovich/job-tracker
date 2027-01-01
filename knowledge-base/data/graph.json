@@ -1,9 +1,9 @@
 {
   "meta": {
     "generatedAt": "2027-01-01",
-    "vacancyCount": 111,
+    "vacancyCount": 112,
     "requirementCount": 232,
-    "coverageNote": "Auto-sync on 2027-01-01: reviewed 265 cards in Jira project JA; QA candidates: 134; covered in graph: 103 of 134 QA cards (111 unique vacancies and 112 Jira cards total; with requirements: 107; unlinked: 31)."
+    "coverageNote": "Auto-sync on 2027-01-01: reviewed 266 cards in Jira project JA; QA candidates: 135; covered in graph: 104 of 135 QA cards (112 unique vacancies and 113 Jira cards total; with requirements: 108; unlinked: 31)."
   },
   "sources": [
     {
@@ -18491,6 +18491,84 @@
           "description": ""
         }
       ]
+    },
+    {
+      "id": "g-p-ja298",
+      "jiraKey": "JA-298",
+      "jiraUrl": "https://pegasovich.atlassian.net/browse/JA-298",
+      "jiraRefs": [
+        {
+          "key": "JA-298",
+          "url": "https://pegasovich.atlassian.net/browse/JA-298"
+        }
+      ],
+      "company": "G-P",
+      "title": "Senior Application Security Engineer",
+      "url": "https://www.globalization-partners.com/meridian-suite",
+      "sourceLinks": [
+        {
+          "url": "https://www.globalization-partners.com/meridian-suite",
+          "label": "vacancy"
+        },
+        {
+          "url": "https://www.globalization-partners.com/employer-of-record-solutions",
+          "label": "vacancy"
+        },
+        {
+          "url": "https://www.globalization-partners.com/gia",
+          "label": "vacancy"
+        },
+        {
+          "url": "https://www.globalization-partners.com/meridian-contractor",
+          "label": "vacancy"
+        }
+      ],
+      "dedupeKey": "",
+      "location": "Remote",
+      "roleType": "QA Engineer",
+      "sourceType": "vacancy",
+      "requirements": [
+        {
+          "id": "regulatory_compliance",
+          "name": "Regulatory Compliance",
+          "category": "domains",
+          "level": "required",
+          "evidence": "G-P’s USD 599/month platform fee is the same flat rate across all 180+ countries. But each country has its own mandatory government taxes and compliance costs, which are factored into your total cost of employment.",
+          "description": ""
+        },
+        {
+          "id": "mcp_integrations",
+          "name": "MCP & Agent Integrations",
+          "category": "api_data",
+          "level": "mentioned",
+          "evidence": "G-P Platform Integrations G-P API G-P Embedded G-P MCP Server Security & Compliance",
+          "description": ""
+        },
+        {
+          "id": "ai_agent_testing",
+          "name": "AI Agent Testing",
+          "category": "testing",
+          "level": "mentioned",
+          "evidence": "Agentic Reporting & Analytics",
+          "description": ""
+        },
+        {
+          "id": "communication",
+          "name": "Communication & Collaboration",
+          "category": "collaboration",
+          "level": "mentioned",
+          "evidence": "“ Our team agreed that having a harmonious approach to international employment was crucial... We researched different partners, and for us, the best decision was to collaborate with G-P. We are truly happy with that...",
+          "description": ""
+        },
+        {
+          "id": "accessibility_wcag",
+          "name": "Accessibility & WCAG",
+          "category": "testing",
+          "level": "mentioned",
+          "evidence": "Accessibility",
+          "description": ""
+        }
+      ]
     }
   ],
   "skills": [
@@ -19267,12 +19345,18 @@
           "jiraKey": "JA-294",
           "level": "mentioned",
           "evidence": "Investigate bugs, analyze root causes, and collaborate with relevant teams to support effective resolution."
+        },
+        {
+          "id": "g-p-ja298",
+          "jiraKey": "JA-298",
+          "level": "mentioned",
+          "evidence": "“ Our team agreed that having a harmonious approach to international employment was crucial... We researched different partners, and for us, the best decision was to collaborate with G-P. We are truly happy with that..."
         }
       ],
-      "sourceCount": 60,
+      "sourceCount": 61,
       "requiredCount": 40,
       "preferredCount": 3,
-      "mentionedCount": 17
+      "mentionedCount": 18
     },
     {
       "id": "ci_cd",
@@ -25003,12 +25087,18 @@
           "jiraKey": "JA-297",
           "level": "mentioned",
           "evidence": "We build B2C mobile products AI-first: small product teams of a product manager and few AI-fullstack engineers own the product, its delivery and quality, with an AI agentic development toolkit and tests from specifica..."
+        },
+        {
+          "id": "g-p-ja298",
+          "jiraKey": "JA-298",
+          "level": "mentioned",
+          "evidence": "Agentic Reporting & Analytics"
         }
       ],
-      "sourceCount": 19,
+      "sourceCount": 20,
       "requiredCount": 10,
       "preferredCount": 2,
-      "mentionedCount": 7
+      "mentionedCount": 8
     },
     {
       "id": "e2e_testing",
@@ -26343,6 +26433,108 @@
       "mentionedCount": 4
     },
     {
+      "id": "regulatory_compliance",
+      "name": "Regulatory Compliance",
+      "category": "domains",
+      "description": "",
+      "sources": [
+        {
+          "id": "akvelon-middle-sdet-4492607808",
+          "jiraKey": "JA-105",
+          "level": "required",
+          "evidence": "Automate validation for personal trading, holdings monitoring, and compliance workflows;"
+        },
+        {
+          "id": "akvelon-middle-qa-automation-4492615366",
+          "jiraKey": "JA-103",
+          "level": "required",
+          "evidence": "Automate validation for personal trading, holdings monitoring, and compliance workflows;"
+        },
+        {
+          "id": "q1-technologies-ai-payments-4484695174",
+          "jiraKey": "JA-207",
+          "level": "mentioned",
+          "evidence": "Ensure compliance with banking and payment industry standards and messaging formats."
+        },
+        {
+          "id": "bd-software-quality-engineer-4462704251",
+          "jiraKey": "JA-21",
+          "level": "required",
+          "evidence": "Listed in the posting as required: Regulatory compliance."
+        },
+        {
+          "id": "llinformatics-qa-automation-justjoin",
+          "jiraKey": "JA-16",
+          "level": "mentioned",
+          "evidence": "We specialize in delivering complex projects on time, with exceptional quality, and always meeting the highest compliance standards."
+        },
+        {
+          "id": "sii-manual-murex-4481466475",
+          "jiraKey": "JA-43",
+          "level": "preferred",
+          "evidence": "At Sii, we promote a diverse and inclusive work environment, in full compliance with applicable anti-discrimination laws."
+        },
+        {
+          "id": "total-talent-ja173",
+          "jiraKey": "JA-173",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "pe-global-ja159",
+          "jiraKey": "JA-159",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "dps-ja156",
+          "jiraKey": "JA-156",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "edwards-ja106",
+          "jiraKey": "JA-106",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "jobgether-ja29",
+          "jiraKey": "JA-29",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "sii-poland-4491151048",
+          "jiraKey": "JA-19",
+          "level": "preferred",
+          "evidence": "At Sii, we promote a diverse and inclusive work environment, in full compliance with applicable anti-discrimination laws."
+        },
+        {
+          "id": "siriusxm-4279882930",
+          "jiraKey": "JA-195",
+          "level": "required",
+          "evidence": "Develop, implement, maintain, and enhance test plans, test scripts, traceability matrices, and test methodologies that ensure exhaustive testing of all assigned software systems to ensure compliance with software/syst..."
+        },
+        {
+          "id": "jobgether-4505838208",
+          "jiraKey": "JA-294",
+          "level": "mentioned",
+          "evidence": "This processing is based on legitimate interest and pre-contractual measures under applicable data protection laws (including GDPR)."
+        },
+        {
+          "id": "g-p-ja298",
+          "jiraKey": "JA-298",
+          "level": "required",
+          "evidence": "G-P’s USD 599/month platform fee is the same flat rate across all 180+ countries. But each country has its own mandatory government taxes and compliance costs, which are factored into your total cost of employment."
+        }
+      ],
+      "sourceCount": 15,
+      "requiredCount": 10,
+      "preferredCount": 2,
+      "mentionedCount": 3
+    },
+    {
       "id": "web_testing",
       "name": "Web Application Testing",
       "category": "testing",
@@ -26539,102 +26731,6 @@
       "requiredCount": 3,
       "preferredCount": 1,
       "mentionedCount": 10
-    },
-    {
-      "id": "regulatory_compliance",
-      "name": "Regulatory Compliance",
-      "category": "domains",
-      "description": "",
-      "sources": [
-        {
-          "id": "akvelon-middle-sdet-4492607808",
-          "jiraKey": "JA-105",
-          "level": "required",
-          "evidence": "Automate validation for personal trading, holdings monitoring, and compliance workflows;"
-        },
-        {
-          "id": "akvelon-middle-qa-automation-4492615366",
-          "jiraKey": "JA-103",
-          "level": "required",
-          "evidence": "Automate validation for personal trading, holdings monitoring, and compliance workflows;"
-        },
-        {
-          "id": "q1-technologies-ai-payments-4484695174",
-          "jiraKey": "JA-207",
-          "level": "mentioned",
-          "evidence": "Ensure compliance with banking and payment industry standards and messaging formats."
-        },
-        {
-          "id": "bd-software-quality-engineer-4462704251",
-          "jiraKey": "JA-21",
-          "level": "required",
-          "evidence": "Listed in the posting as required: Regulatory compliance."
-        },
-        {
-          "id": "llinformatics-qa-automation-justjoin",
-          "jiraKey": "JA-16",
-          "level": "mentioned",
-          "evidence": "We specialize in delivering complex projects on time, with exceptional quality, and always meeting the highest compliance standards."
-        },
-        {
-          "id": "sii-manual-murex-4481466475",
-          "jiraKey": "JA-43",
-          "level": "preferred",
-          "evidence": "At Sii, we promote a diverse and inclusive work environment, in full compliance with applicable anti-discrimination laws."
-        },
-        {
-          "id": "total-talent-ja173",
-          "jiraKey": "JA-173",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        },
-        {
-          "id": "pe-global-ja159",
-          "jiraKey": "JA-159",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        },
-        {
-          "id": "dps-ja156",
-          "jiraKey": "JA-156",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        },
-        {
-          "id": "edwards-ja106",
-          "jiraKey": "JA-106",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        },
-        {
-          "id": "jobgether-ja29",
-          "jiraKey": "JA-29",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        },
-        {
-          "id": "sii-poland-4491151048",
-          "jiraKey": "JA-19",
-          "level": "preferred",
-          "evidence": "At Sii, we promote a diverse and inclusive work environment, in full compliance with applicable anti-discrimination laws."
-        },
-        {
-          "id": "siriusxm-4279882930",
-          "jiraKey": "JA-195",
-          "level": "required",
-          "evidence": "Develop, implement, maintain, and enhance test plans, test scripts, traceability matrices, and test methodologies that ensure exhaustive testing of all assigned software systems to ensure compliance with software/syst..."
-        },
-        {
-          "id": "jobgether-4505838208",
-          "jiraKey": "JA-294",
-          "level": "mentioned",
-          "evidence": "This processing is based on legitimate interest and pre-contractual measures under applicable data protection laws (including GDPR)."
-        }
-      ],
-      "sourceCount": 14,
-      "requiredCount": 9,
-      "preferredCount": 2,
-      "mentionedCount": 3
     },
     {
       "id": "sdlc",
@@ -28377,6 +28473,66 @@
       "mentionedCount": 5
     },
     {
+      "id": "mcp_integrations",
+      "name": "MCP и интеграции с агентами",
+      "category": "api_data",
+      "description": "",
+      "sources": [
+        {
+          "id": "llinformatics-qa-automation-justjoin",
+          "jiraKey": "JA-16",
+          "level": "required",
+          "evidence": "Ability to write effective prompts, structure context for AI agents, and work with agent instruction files, custom commands, skills, and MCP integrations."
+        },
+        {
+          "id": "innovecs-ja121",
+          "jiraKey": "JA-121",
+          "level": "required",
+          "evidence": "The posting includes this skill in required qualifications or core duties."
+        },
+        {
+          "id": "upgrade-ja120",
+          "jiraKey": "JA-120",
+          "level": "mentioned",
+          "evidence": "Skill or tool is mentioned in the description; requirement level is not specified."
+        },
+        {
+          "id": "astek-ja116",
+          "jiraKey": "JA-116",
+          "level": "preferred",
+          "evidence": "Marked in the posting as preferred experience or an added advantage."
+        },
+        {
+          "id": "ruby-labs-ja223",
+          "jiraKey": "JA-223",
+          "level": "preferred",
+          "evidence": "Hands-on experience building automations with Python or JavaScript/TypeScript (either is fine) Daily, hands-on use of AI coding tools, ideally Claude Code, with solid engineering basics, shipping working scripts and a..."
+        },
+        {
+          "id": "grafana-labs-ja254",
+          "jiraKey": "JA-254",
+          "level": "mentioned",
+          "evidence": "Lead threat modeling, architecture reviews, and design reviews for AI products, agentic workflows, and tool integrations (e.g., Model Context Protocol / MCP servers).</li> <li><strong>Hands-On Software Development:</s..."
+        },
+        {
+          "id": "avenga-ja287",
+          "jiraKey": "JA-287",
+          "level": "mentioned",
+          "evidence": "Core skills you’ll bring 5+ years of experience as an AQA engineer Strong experience with Playwright for end-to-end tests and Jest Familiarity with LLM behavior, limitations, and evaluation methods Practical experienc..."
+        },
+        {
+          "id": "g-p-ja298",
+          "jiraKey": "JA-298",
+          "level": "mentioned",
+          "evidence": "G-P Platform Integrations G-P API G-P Embedded G-P MCP Server Security & Compliance"
+        }
+      ],
+      "sourceCount": 8,
+      "requiredCount": 2,
+      "preferredCount": 2,
+      "mentionedCount": 4
+    },
+    {
       "id": "dotnet",
       "name": ".NET",
       "category": "languages",
@@ -28698,60 +28854,6 @@
       "sourceCount": 7,
       "requiredCount": 3,
       "preferredCount": 1,
-      "mentionedCount": 3
-    },
-    {
-      "id": "mcp_integrations",
-      "name": "MCP и интеграции с агентами",
-      "category": "api_data",
-      "description": "",
-      "sources": [
-        {
-          "id": "llinformatics-qa-automation-justjoin",
-          "jiraKey": "JA-16",
-          "level": "required",
-          "evidence": "Ability to write effective prompts, structure context for AI agents, and work with agent instruction files, custom commands, skills, and MCP integrations."
-        },
-        {
-          "id": "innovecs-ja121",
-          "jiraKey": "JA-121",
-          "level": "required",
-          "evidence": "The posting includes this skill in required qualifications or core duties."
-        },
-        {
-          "id": "upgrade-ja120",
-          "jiraKey": "JA-120",
-          "level": "mentioned",
-          "evidence": "Skill or tool is mentioned in the description; requirement level is not specified."
-        },
-        {
-          "id": "astek-ja116",
-          "jiraKey": "JA-116",
-          "level": "preferred",
-          "evidence": "Marked in the posting as preferred experience or an added advantage."
-        },
-        {
-          "id": "ruby-labs-ja223",
-          "jiraKey": "JA-223",
-          "level": "preferred",
-          "evidence": "Hands-on experience building automations with Python or JavaScript/TypeScript (either is fine) Daily, hands-on use of AI coding tools, ideally Claude Code, with solid engineering basics, shipping working scripts and a..."
-        },
-        {
-          "id": "grafana-labs-ja254",
-          "jiraKey": "JA-254",
-          "level": "mentioned",
-          "evidence": "Lead threat modeling, architecture reviews, and design reviews for AI products, agentic workflows, and tool integrations (e.g., Model Context Protocol / MCP servers).</li> <li><strong>Hands-On Software Development:</s..."
-        },
-        {
-          "id": "avenga-ja287",
-          "jiraKey": "JA-287",
-          "level": "mentioned",
-          "evidence": "Core skills you’ll bring 5+ years of experience as an AQA engineer Strong experience with Playwright for end-to-end tests and Jest Familiarity with LLM behavior, limitations, and evaluation methods Practical experienc..."
-        }
-      ],
-      "sourceCount": 7,
-      "requiredCount": 2,
-      "preferredCount": 2,
       "mentionedCount": 3
     },
     {
@@ -29391,6 +29493,48 @@
       "mentionedCount": 3
     },
     {
+      "id": "accessibility_wcag",
+      "name": "Accessibility & WCAG",
+      "category": "testing",
+      "description": "",
+      "sources": [
+        {
+          "id": "nlb-services-ux-ui-tester-4483876056",
+          "jiraKey": "JA-174",
+          "level": "required",
+          "evidence": "Listed in the posting as required: Accessibility & WCAG."
+        },
+        {
+          "id": "turnitin-sqe1-4467226931",
+          "jiraKey": "JA-39",
+          "level": "preferred",
+          "evidence": "Familiarity with AWS services (S3, Lambda, EC2, CloudWatch) or security/accessibility testing."
+        },
+        {
+          "id": "8-west-consulting-ja102",
+          "jiraKey": "JA-102",
+          "level": "mentioned",
+          "evidence": "Performance/load, security, accessibility (WCAG), API contracts, complex integrations or data-heavy application testing."
+        },
+        {
+          "id": "b-works-ja243",
+          "jiraKey": "JA-243",
+          "level": "required",
+          "evidence": "Freelance QA Engineer, Drupal and Accessibility (m/f/d), part-time, remote"
+        },
+        {
+          "id": "g-p-ja298",
+          "jiraKey": "JA-298",
+          "level": "mentioned",
+          "evidence": "Accessibility"
+        }
+      ],
+      "sourceCount": 5,
+      "requiredCount": 2,
+      "preferredCount": 1,
+      "mentionedCount": 2
+    },
+    {
       "id": "bdd",
       "name": "BDD",
       "category": "testing",
@@ -29725,42 +29869,6 @@
       "requiredCount": 5,
       "preferredCount": 0,
       "mentionedCount": 0
-    },
-    {
-      "id": "accessibility_wcag",
-      "name": "Accessibility & WCAG",
-      "category": "testing",
-      "description": "",
-      "sources": [
-        {
-          "id": "nlb-services-ux-ui-tester-4483876056",
-          "jiraKey": "JA-174",
-          "level": "required",
-          "evidence": "Listed in the posting as required: Accessibility & WCAG."
-        },
-        {
-          "id": "turnitin-sqe1-4467226931",
-          "jiraKey": "JA-39",
-          "level": "preferred",
-          "evidence": "Familiarity with AWS services (S3, Lambda, EC2, CloudWatch) or security/accessibility testing."
-        },
-        {
-          "id": "8-west-consulting-ja102",
-          "jiraKey": "JA-102",
-          "level": "mentioned",
-          "evidence": "Performance/load, security, accessibility (WCAG), API contracts, complex integrations or data-heavy application testing."
-        },
-        {
-          "id": "b-works-ja243",
-          "jiraKey": "JA-243",
-          "level": "required",
-          "evidence": "Freelance QA Engineer, Drupal and Accessibility (m/f/d), part-time, remote"
-        }
-      ],
-      "sourceCount": 4,
-      "requiredCount": 2,
-      "preferredCount": 1,
-      "mentionedCount": 1
     },
     {
       "id": "kafka",
