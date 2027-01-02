@@ -1,9 +1,9 @@
 {
   "meta": {
-    "generatedAt": "2027-01-01",
+    "generatedAt": "2027-01-02",
     "vacancyCount": 112,
     "requirementCount": 232,
-    "coverageNote": "Auto-sync on 2027-01-01: reviewed 266 cards in Jira project JA; QA candidates: 135; covered in graph: 104 of 135 QA cards (112 unique vacancies and 113 Jira cards total; with requirements: 108; unlinked: 31)."
+    "coverageNote": "Auto-sync on 2027-01-02: reviewed 266 cards in Jira project JA; QA candidates: 135; covered in graph: 104 of 135 QA cards (112 unique vacancies and 113 Jira cards total; with requirements: 108; unlinked: 31)."
   },
   "sources": [
     {
@@ -14137,6 +14137,14 @@
         {
           "url": "https://ie.linkedin.com/jobs/view/sr-software-qa-analyst-automation-at-mckesson-4492078102",
           "label": "LinkedIn"
+        },
+        {
+          "url": "https://mckesson.wd3.myworkdayjobs.com/External_Careers",
+          "label": "vacancy"
+        },
+        {
+          "url": "https://talentcommunity.mckesson.com/flows/talentcommunity",
+          "label": "vacancy"
         }
       ],
       "dedupeKey": "",
