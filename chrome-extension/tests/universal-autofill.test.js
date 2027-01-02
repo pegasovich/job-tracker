@@ -6,7 +6,7 @@ const vm = require("node:vm");
 
 const script = fs.readFileSync(path.join(__dirname, "..", "universal-autofill.js"), "utf8");
 
-function createHarness(profile, elements, extraElements = []) {
+function createHarness(profile, elements, extraElements = [], hostname = "example.com") {
   const listeners = [];
   const attributes = new Set();
 
@@ -48,7 +48,10 @@ function createHarness(profile, elements, extraElements = []) {
       querySelectorAll: selector => selector === "input, textarea, select" ? elements : extraElements,
       getElementById: () => null
     },
-    window: { getComputedStyle: () => ({ display: "block", visibility: "visible" }) },
+    window: {
+      location: { hostname },
+      getComputedStyle: () => ({ display: "block", visibility: "visible" })
+    },
     HTMLInputElement,
     HTMLTextAreaElement,
     HTMLSelectElement,
@@ -274,4 +277,77 @@ test("selects the international prefix in PeopleHR's custom phone widget", async
   assert.equal(control.textContent, "Ireland +353");
   assert.equal(phoneInput.value, "83 395 9693", "the existing national number should stay unchanged");
   assert.equal(result.filledCount, 1);
+});
+
+test("does not fill phone number into mobile test automation questions", async () => {
+  const fields = [
+    createField({
+      label: "Which mobile test automation frameworks (e.g. Maestro, Espresso, XCTest, Appium) do you have professional, hands-on experience with?*"
+    }),
+    createField({ label: "Mobile testing experience" }),
+    createField({ label: "Mobile" }),
+    createField({ label: "Mobile Number" })
+  ];
+  const harness = createHarness({ candidatePhone: "+353 83 395 9693" }, fields);
+
+  const result = await harness.fill();
+
+  assert.equal(result.filledCount, 2);
+  assert.equal(fields[0].value, "", "screening question about mobile frameworks must stay empty");
+  assert.equal(fields[1].value, "", "mobile testing experience field must stay empty");
+  assert.equal(fields[2].value, "83 395 9693", "plain Mobile label should still be filled");
+  assert.equal(fields[3].value, "83 395 9693", "Mobile Number label should still be filled");
+});
+
+test("skips phone extension fields and uses Irish local phone format and County Kerry on Workday", async () => {
+  const fields = [
+    createField({ label: "Phone Number*", value: "+353 83 395 9693" }),
+    createField({ label: "Phone Extension" }),
+    createField({ label: "Phone Ext." }),
+    createField({ label: "Work Phone", autocomplete: "tel-extension" }),
+    createField({ label: "County*" }),
+    createField({
+      tag: "SELECT",
+      label: "County",
+      value: "",
+      options: [
+        { value: "", text: "Select One" },
+        { value: "County Cork", text: "County Cork" },
+        { value: "County Kerry", text: "County Kerry" }
+      ]
+    })
+  ];
+  const harness = createHarness({
+    candidatePhone: "+353 83 395 9693",
+    candidateCounty: "Kerry"
+  }, fields, [], "mckesson.wd3.myworkdayjobs.com");
+
+  const result = await harness.fill();
+
+  assert.equal(result.filledCount, 3);
+  assert.equal(fields[0].value, "083 395 9693", "Workday should reformat +353 prefill to local Irish format");
+  assert.equal(fields[1].value, "", "Phone Extension must stay empty");
+  assert.equal(fields[2].value, "", "Phone Ext. must stay empty");
+  assert.equal(fields[3].value, "", "tel-extension autocomplete must stay empty");
+  assert.equal(fields[4].value, "County Kerry", "Workday County input should use County Kerry");
+  assert.equal(fields[5].value, "County Kerry", "Workday County select should pick County Kerry");
+});
+
+test("matches Kerry select option when profile county is County Kerry", async () => {
+  const countySelect = createField({
+    tag: "SELECT",
+    label: "County",
+    value: "",
+    options: [
+      { value: "", text: "Select One" },
+      { value: "Cork", text: "Cork" },
+      { value: "Kerry", text: "Kerry" }
+    ]
+  });
+  const harness = createHarness({ candidateCounty: "County Kerry" }, [countySelect], [], "mckesson.wd3.myworkdayjobs.com");
+
+  const result = await harness.fill();
+
+  assert.equal(result.filledCount, 1);
+  assert.equal(countySelect.value, "Kerry");
 });

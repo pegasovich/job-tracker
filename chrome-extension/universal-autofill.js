@@ -19,14 +19,18 @@
       "candidateCity", "candidateCounty", "candidatePostcode", "candidateOtherContactDetails",
       "candidateLinkedin", "candidateGithub"
     ]);
+    const workday = isWorkdayForm();
     const phone = splitInternationalPhone(profile.candidatePhone || "+353 83 395 9693");
+    const phoneValue = workday && phone.countryCode === "353" && phone.nationalNumber && !phone.nationalNumber.startsWith("0")
+      ? `0${phone.nationalNumber}`
+      : phone.nationalNumber;
     const linkedin = profile.candidateLinkedin || "https://www.linkedin.com/in/oleg-kryvokobylskyi/";
     const github = profile.candidateGithub || "https://github.com/pegasovich";
     const data = {
       firstName: profile.firstName || "Oleg",
       lastName: profile.lastName || "Kryvokobylskyi",
       email: profile.candidateEmail || "pegasovich@gmail.com",
-      phone: phone.nationalNumber,
+      phone: phoneValue,
       phoneCountryCode: phone.countryCode,
       phoneCountry: phone.country,
       country: profile.candidateCountry || "Ireland",
@@ -34,7 +38,7 @@
       addressLine1: profile.candidateAddressLine1 || "",
       addressLine2: profile.candidateAddressLine2 || "",
       city: profile.candidateCity || "Cahersiveen",
-      county: profile.candidateCounty || "Kerry",
+      county: formatCountyValue(profile.candidateCounty || "Kerry", workday),
       postcode: profile.candidatePostcode || "",
       linkedin,
       otherContactDetails: profile.candidateOtherContactDetails !== undefined
@@ -51,6 +55,10 @@
       const autocomplete = (element.getAttribute("autocomplete") || "").toLowerCase();
       const phoneCodeField = element.tagName === "SELECT" && isPhoneCodeField(element, context, autocomplete);
       const profileNameField = element.tagName !== "SELECT" && isProfileNameField(context, autocomplete);
+      const workdayPhoneWithPrefix = workday &&
+        element.tagName !== "SELECT" &&
+        isPhoneField(context, autocomplete, element.type) &&
+        /^\+\d/.test(String(element.value || "").trim());
 
       // PeopleHR uses an intl-tel-input combobox instead of a native <select>.
       if (data.phoneCountryCode && isPhoneField(context, autocomplete, element.type) &&
@@ -59,14 +67,16 @@
       }
 
       // Phone-code controls often start with a non-matching default such as +44.
-      // Name fields are refreshed from the saved profile; other existing values stay untouched.
-      if (isAlreadyFilled(element) && !phoneCodeField && !profileNameField) continue;
+      // Name fields are refreshed from the saved profile; Workday phone fields starting with + are reformatted.
+      if (isAlreadyFilled(element) && !phoneCodeField && !profileNameField && !workdayPhoneWithPrefix) continue;
 
       if (element.tagName === "SELECT") {
         if (phoneCodeField) {
           if (data.phoneCountryCode && choosePhoneCode(element, data.phoneCountryCode, data.phoneCountry)) filledCount++;
         } else if (isCountryField(context, autocomplete)) {
           if (chooseOption(element, [data.country, "Ireland", "Republic of Ireland", "IE", "IRL"])) filledCount++;
+        } else if (isCountyField(context, autocomplete)) {
+          if (chooseOption(element, getCountyOptions(data.county))) filledCount++;
         } else {
           const value = getAddressFieldValue(context, autocomplete, data);
           if (value && chooseOption(element, [value])) filledCount++;
@@ -214,12 +224,57 @@
       Array.from(element.options || []).some(option => /\+\s*\d{1,3}/.test(`${option.text || ""} ${option.value || ""}`));
   }
 
+  function isWorkdayForm() {
+    const hostname = window.location?.hostname || "";
+    return /(?:^|\.)myworkday(?:jobs)?\.com$/i.test(hostname);
+  }
+
+  function isCountyField(context, autocomplete) {
+    const normalized = normalize(context);
+    return autocomplete === "address-level1" || hasAny(normalized, ["county", "state", "province", "region"]);
+  }
+
+  function formatCountyValue(county, workday) {
+    const value = String(county || "").trim();
+    if (!value) return "";
+    if (!workday) return value;
+    return /^(?:county|co\.?)\s+/i.test(value) ? value : `County ${value}`;
+  }
+
+  function getCountyOptions(county) {
+    const value = String(county || "").trim();
+    if (!value) return [];
+    const bare = value.replace(/^(?:county|co\.?)\s+/i, "").trim();
+    const withPrefix = bare ? `County ${bare}` : value;
+    return [...new Set([value, withPrefix, bare].filter(Boolean))];
+  }
+
+  function isPhoneExtensionField(normalized, autocomplete) {
+    return autocomplete === "tel-extension" ||
+      /\b(?:phone|telephone|tel)\s+ext(?:ension)?\b/.test(normalized) ||
+      /\b(?:extension|ext)\b/.test(normalized);
+  }
+
   function isPhoneField(context, autocomplete, type) {
     const normalized = normalize(context);
+    if (isPhoneExtensionField(normalized, autocomplete)) return false;
     const peopleHrPhoneInput = normalized.split(" ").includes("txtothercontact");
-    return autocomplete === "tel" || type === "tel" || peopleHrPhoneInput ||
-      (hasAny(normalized, ["phone number", "phone", "mobile", "telephone"]) &&
-        !hasAny(normalized, ["phone code", "country code", "dialing code", "dialling code", "phone prefix"]));
+    if (autocomplete === "tel" || type === "tel" || peopleHrPhoneInput) return true;
+    if (hasAny(normalized, ["phone code", "country code", "dialing code", "dialling code", "phone prefix"])) return false;
+    if (hasAny(normalized, [
+      "phone number", "phone", "telephone",
+      "mobile number", "mobile no", "mobile num", "mobile phone",
+      "mobile tel", "mobile telephone", "mobile contact",
+      "phone mobile", "cell mobile", "mobile cell"
+    ])) {
+      return true;
+    }
+    return /\bmobile\b/.test(normalized) && !isNonPhoneMobileContext(normalized);
+  }
+
+  function isNonPhoneMobileContext(normalized) {
+    if (normalized.includes("?")) return true;
+    return /\b(?:test|testing|automation|frameworks?|apps?|applications?|devices?|platforms?|experience|hands on|ios|android|appium|espresso|xctest|maestro|simulators?|emulators?|development|developer|engineer(?:ing)?|web|qa|sdk|which|what|how|describe|explain)\b/.test(normalized);
   }
 
   function splitInternationalPhone(phone) {
